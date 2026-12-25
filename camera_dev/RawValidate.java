@@ -12,9 +12,11 @@ public final class RawValidate {
   return hex(d.digest());
  }
  static final class Result {
-  String hash,pixels,model;int w,h,compression;long[] counts=new long[4],clipped=new long[4],blackOrBelow=new long[4],sum=new long[4];
+  String hash,pixels,model,firmware;int w,h,compression,bits,white;int[] cfa,black;
+  long[] counts=new long[4],clipped=new long[4],blackOrBelow=new long[4],sum=new long[4];
   int[] min={65536,65536,65536,65536},max={-1,-1,-1,-1};
   public String toString(){return "source_sha256="+hash+" decoded_le16_sha256="+pixels+" model="+model+" decoded="+w+"x"+h+" compression="+compression+
+  " firmware="+firmware+" bits="+bits+" cfa="+Arrays.toString(cfa)+" black="+Arrays.toString(black)+" white="+white+
   " phase_counts="+Arrays.toString(counts)+" phase_min="+Arrays.toString(min)+" phase_max="+Arrays.toString(max)+" phase_sum="+Arrays.toString(sum)+
   " phase_at_or_above_white="+Arrays.toString(clipped)+" phase_at_or_below_black="+Arrays.toString(blackOrBelow)+" provenance=unverified";}
  }
@@ -24,6 +26,9 @@ public final class RawValidate {
   try{
    if(!"ILCE-7M2".equals(r.model)||!"SONY".equalsIgnoreCase(r.make))throw new IOException("Unexpected camera metadata");
    out.model=r.model;out.w=r.width;out.h=r.height;out.compression=r.compression;
+   String software=RawFile.ascii(r.ifd0.get(0x0131));
+   out.firmware=software.matches("ILCE-7M2 v[0-9]+\\.[0-9]+") ? software.substring("ILCE-7M2 v".length()) : "unknown";
+   out.bits=r.bitsPerSample;out.cfa=r.cfa.clone();out.black=r.black.clone();out.white=r.white;
    int[] row=new int[r.width];byte[] bytes=new byte[r.width*2];
    for(int y=0;y<r.height;y++){
     Arrays.fill(row,-1);r.readRow(y,row);

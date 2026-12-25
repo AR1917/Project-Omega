@@ -1,5 +1,7 @@
 package com.github.ronyx2.omkamera;
 import java.io.*;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.file.*;
 import java.util.Arrays;
 public final class AlphaSprint9Test {
@@ -20,6 +22,17 @@ public final class AlphaSprint9Test {
    for(int i=0;i<4;i++)c(r.counts[i]==16&&r.min[i]==1500&&r.max[i]==1500&&r.sum[i]==24000&&r.clipped[i]==0&&r.blackOrBelow[i]==0);
    c(Arrays.equals(original,Files.readAllBytes(f.toPath())));
    c(RawValidate.validate(f).pixels.equals(r.pixels));
+   byte[] sony=original.clone();
+   ByteBuffer tags=ByteBuffer.wrap(sony).order(ByteOrder.LITTLE_ENDIAN);
+   tags.putShort(8,(short)4);
+   tags.position(46);
+   AlphaSprint8Test.entry(tags,0xc634,1,4,192);
+   tags.putInt(0);
+   Files.write(f.toPath(),sony);
+   c(RawValidate.validate(f).pixels.equals(r.pixels));
+   tags.putInt(54,sony.length);
+   Files.write(f.toPath(),sony);
+   try{RawValidate.validate(f);throw new AssertionError("invalid private pointer accepted");}catch(IOException expected){c(expected.getMessage().contains("private directory"));}
    c(r.toString().contains("provenance=unverified"));
    File bad=dir.resolve("invalid.ARW").toFile();Files.write(bad.toPath(),AlphaSprint8Test.fixture(0x03010100,256,1,42,1500));
    try{RawValidate.validate(bad);throw new AssertionError("invalid CFA accepted");}catch(IOException expected){c(expected.getMessage().contains("CFA"));}

@@ -1,0 +1,98 @@
+{
+  "manifest_sha256": "43940ab47cf0e32fedcbcff18c568a06ee155ed130abf38ac5f49bee0ab84b9c",
+  "provenance": "CC0 ILCE-7M2 originals and published SHA-256 checksums from raw.pixls.us",
+  "provenance_independently_verified": false,
+  "rawpy_version": "0.28.0",
+  "libraw_version": [
+    0,
+    22,
+    2
+  ],
+  "required_firmware": null,
+  "samples": [
+    {
+      "name": "851.arw",
+      "source": "https://raw.pixls.us/getfile.php/851/nice/Sony%20-%20ILCE-7M2%20-%2014bit%2014bit%20uncompressed%20%283%3A2%29.ARW",
+      "model": "ILCE-7M2",
+      "firmware_metadata": "2.00",
+      "compression": "uncompressed",
+      "bits_per_sample": 14,
+      "source_sha256": "a37752f65c1fabb48178bfbe2a81f1e7dc705a3363652e984792527b43700ada",
+      "geometry": [
+        6024,
+        4024
+      ],
+      "cfa": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "black": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "white": 15360,
+      "pixels_compared": 24240576,
+      "decoded_le16_sha256": "21742774c71cf76666c1071efdb39539d33719fbdd9d555bb69f57708d6b802b"
+    },
+    {
+      "name": "967.arw",
+      "source": "https://raw.pixls.us/getfile.php/967/nice/Sony%20-%20ILCE-7M2%20-%2014bit%2014bit%20compressed%20%283%3A2%29.arw",
+      "model": "ILCE-7M2",
+      "firmware_metadata": "1.21",
+      "compression": "compressed",
+      "bits_per_sample": 14,
+      "source_sha256": "891b098c6cad16f01af4cbbe229d89652008b0108ad343079a4fc688b320fa14",
+      "geometry": [
+        6024,
+        4024
+      ],
+      "cfa": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "black": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "white": 15360,
+      "pixels_compared": 24240576,
+      "decoded_le16_sha256": "ebf21e44923be4c77e459dcf6c953fb61a1832dceddc8170b0096ff47b8f78e1"
+    },
+    {
+      "name": "968.arw",
+      "source": "https://raw.pixls.us/getfile.php/968/nice/Sony%20-%20ILCE-7M2%20-%2012bit%2012bit%20compressed%20%283%3A2%29.arw",
+      "model": "ILCE-7M2",
+      "firmware_metadata": "1.21",
+      "compression": "compressed",
+      "bits_per_sample": 12,
+      "source_sha256": "c9a827adf0cd6fd14e47b1d6400c87ecc3e558642831e1ba34e310426ce01fd8",
+      "geometry": [
+        6024,
+        4024
+      ],
+      "cfa": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "black": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "white": 15360,
+      "pixels_compared": 24240576,
+      "decoded_le16_sha256": "1599c90b45f4532589d23b930df61484d78df271535a55df4d442fd471d7ee39"
+    }
+  ]
+}

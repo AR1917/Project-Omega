@@ -1,5 +1,7 @@
 # ALPHA UNLOCKED — v0.3 camera-app source candidate
 
+See the current Sprint 9 [continuous development setup](camera_dev/DEVELOPMENT.md) for the verified build checkpoint and 4.01 evidence requirements. The notes below describe the original source candidate.
+
 Target: ILCE-7M2 body firmware 4.01 exclusively. This is a modified OM Kamera 0.18.4 source tree (MIT license, original copyright and license retained), not firmware and not an APK. Upstream ZIP SHA256: 5cd26005dc42384025cb3e486fa6d630b27a75c6fd28a9d7810db8219124a05c. The source archive was user-supplied; no independent commit or build provenance available. Original source files and prebuilt native dependencies are included unchanged except the files listed below.
 
 Changes:

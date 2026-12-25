@@ -94,7 +94,7 @@ public class RawFile {
             throw new IOException("keine RAW-Daten gefunden");
         }
         if ((e = ifd0.get(0xc634)) != null) {
-            readSr2(directoryOffset(e));
+            readSr2(sonyPrivateOffset(e));
         }
         make = ascii(ifd0.get(0x010f));
         model = ascii(ifd0.get(0x0110));
@@ -513,6 +513,18 @@ public class RawFile {
         long off=u32(e.data,0);
         if (off<8) throw new IOException("Invalid TIFF directory pointer");
         return off;
+    }
+
+    private long sonyPrivateOffset(Entry entry) throws IOException {
+        // Sony ARW stores this tag's offset as four BYTEs in TIFF byte order.
+        if (entry.type == 1 && entry.count == 4 && entry.data.length == 4) {
+            long offset = u32(entry.data, 0);
+            if (offset < 8 || offset > raf().length() - 2) {
+                throw new IOException("Invalid Sony private directory pointer");
+            }
+            return offset;
+        }
+        return directoryOffset(entry);
     }
 
     private long metadataBytes;

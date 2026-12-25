@@ -5,6 +5,7 @@ plugins {
 android {
     namespace = 'com.github.ronyx2.omkamera'
     compileSdk = 35
+    buildToolsVersion = '35.0.0'
 
     defaultConfig {
         applicationId = 'com.github.ronyx2.omkamera.a7ii'
@@ -19,6 +20,18 @@ android {
     buildFeatures {
         // Version shown in the system tab
         buildConfig = true
+    }
+
+    buildTypes {
+        release {
+            vcsInfo.include = false
+        }
+    }
+
+    packaging {
+        jniLibs {
+            excludes += ['**/libomkroot.so']
+        }
     }
 
     compileOptions {
