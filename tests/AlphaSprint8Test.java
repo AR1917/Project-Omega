@@ -63,7 +63,7 @@ public final class AlphaSprint8Test {
     c(RawTools.sumSample(10,2,500,16383)==0);c(RawTools.sumSample(40000,2,500,16383)==16383);
    }finally{sum.close();}
    RawTools.Rows mean=RawTools.combine(Arrays.asList(first,second),RawTools.Mode.MEAN);
-   try{int[] row=new int[8];mean.row(2,row);c(row[0]==1500&&row[7]==1500);}finally{mean.close();}
+   try{int[] row=new int[8];mean.row(2,row);c(row[0]==1000&&row[7]==1000);}finally{mean.close();}
    RawTools.Rows src=RawTools.single(new RawFile(first));
    try{
     File dng=root.resolve("out.DNG").toFile(), tif=root.resolve("out.TIF").toFile(), png=root.resolve("out.PNG").toFile();

@@ -613,6 +613,10 @@ public final class RawTools {
 
     /** Opens the files and checks that they fit together (same camera, same size) */
     public static Rows combine(List<File> files, Mode mode) throws IOException {
+        return combine(files, mode, null);
+    }
+
+    public static Rows combine(List<File> files, Mode mode, Progress screening) throws IOException {
         // Bound signed 32-bit accumulators even for full 16-bit source values.
         if (files==null || mode==null || files.size()<2 || files.size()>4096)
             throw new IOException("RAW stack requires 2–4096 frames");
@@ -635,7 +639,8 @@ public final class RawTools {
                     f[i].dropMeta();
                 }
             }
-        } catch (IOException e) {
+            if (mode == Mode.MEAN) return guardedMean(f, screening);
+        } catch (IOException | RuntimeException | Error e) {
             for (RawFile r : f) {
                 if (r != null) {
                     r.close();
@@ -647,6 +652,51 @@ public final class RawTools {
             return new FocusStack(f);
         }
         return new Simple(f, mode);
+    }
+
+    private static Rows guardedMean(RawFile[] files, Progress progress) throws IOException {
+        long[] scores = new long[files.length];
+        int[] reference = null;
+        int best = 0;
+        int total = 2 * files.length;
+        for (int i = 0; i < files.length; i++) {
+            checkScreening(progress, i, total);
+            int[] samples = AlphaRawStackQuality.sample(files[i]);
+            scores[i] = AlphaRawStackQuality.detail(samples);
+            if (i == 0 || scores[i] > scores[best]) {
+                best = i;
+                reference = samples;
+            }
+        }
+        java.util.ArrayList<RawFile> kept = new java.util.ArrayList<RawFile>();
+        // Preserve the selected reference's original metadata even when it was opened as a secondary frame.
+        RawFile selected = files[best];
+        if (best != 0) {
+            RawFile restored = new RawFile(selected.file);
+            selected.close();
+            files[best] = restored;
+            restored.transientIo = true;
+            selected = restored;
+        }
+        kept.add(selected);
+        for (int i = 0; i < files.length; i++) {
+            checkScreening(progress, files.length + i, total);
+            if (i == best) continue;
+            if (reference != null && scores[best] > 0 && AlphaRawStackQuality.compatible(
+                    reference, AlphaRawStackQuality.sample(files[i]), scores[best], scores[i])) {
+                kept.add(files[i]);
+            } else {
+                files[i].close();
+            }
+        }
+        checkScreening(progress, total, total);
+        Log.info("RAW mean retained " + kept.size() + "/" + files.length
+                + ", reference " + selected.file.getName());
+        return kept.size() == 1 ? single(selected) : new Simple(kept.toArray(new RawFile[0]), Mode.MEAN);
+    }
+
+    private static void checkScreening(Progress progress, int done, int total) throws IOException {
+        if (progress != null && !progress.step(done, total)) throw new IOException("abgebrochen");
     }
 
     /** Reject mismatched mosaics, camera identities, and incompatible sample calibration. */

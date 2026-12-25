@@ -249,7 +249,13 @@ public class Processor {
         RawTools.Rows src = null;
         try {
             src = j.kind.combines()
-                    ? RawTools.combine(j.files, RawTools.Mode.valueOf(j.kind.name()))
+                    ? RawTools.combine(j.files, RawTools.Mode.valueOf(j.kind.name()), new RawTools.Progress() {
+                        @Override
+                        public boolean step(int done, int total) {
+                            host.keepAwake();
+                            return !cancel;
+                        }
+                    })
                     : RawTools.single(new RawFile(first));
             Log.info("process " + j.kind + " " + src.meta().describe() + " -> " + out.getPath() + ", Dekoder " + RawCore.STATUS);
             TiffOut.Lens lens = host.lens();
