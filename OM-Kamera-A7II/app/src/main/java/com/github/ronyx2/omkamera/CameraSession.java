@@ -6,9 +6,13 @@ import android.os.Looper;
 import android.view.SurfaceHolder;
 
 import android.graphics.Rect;
+import android.graphics.Point;
+import android.os.SystemClock;
 
 import com.sony.scalar.hardware.CameraEx;
 import com.sony.scalar.hardware.avio.DisplayManager;
+import com.sony.scalar.meta.EyeBlinkStatus;
+import com.sony.scalar.meta.FaceInfo;
 import com.github.ronyx2.omkamera.AlphaSessionCapabilities.Feature;
 import com.github.ronyx2.omkamera.AlphaSessionCapabilities.Observation;
 
@@ -966,28 +970,54 @@ public class CameraSession {
     }
 
     private final AlphaPortraitState portraitState = new AlphaPortraitState();
-    public String portraitHint() {
-        AlphaPortraitState.Observation o=portraitState.get(android.os.SystemClock.uptimeMillis());
-        if(o==null)return "";
-        return (o.face.eyes ? "Face + eye landmarks reported" : "Face reported") + (o.speed > 0.5 ? " | Motion: consider faster shutter" : "");
+
+    AlphaPortraitState.Observation portraitObservation(long now) {
+        return capturing ? null : portraitState.get(now);
     }
+
+    public String portraitHint() {
+        AlphaPortraitState.Observation o = portraitObservation(SystemClock.uptimeMillis());
+        if(o==null)return "";
+        return (o.stable() ? "Face tracked" : "Face reported")
+                + (o.speed > 0.5 ? " | Motion: consider faster shutter" : "");
+    }
+
+    private static AlphaSubject.Eye eye(Point point, EyeBlinkStatus blink) {
+        return point == null ? null : new AlphaSubject.Eye(point.x, point.y,
+                blink == null ? 0 : blink.score, blink != null && blink.blinking);
+    }
+
+    private static AlphaSubject.Face portraitFace(FaceInfo face) {
+        Rect rect = face.rect;
+        if (rect == null) return null;
+        AlphaSubject.Eye left = null, right = null;
+        try {
+            left = eye(face.leftEye, face.leftEyeBlink);
+            right = eye(face.rightEye, face.rightEyeBlink);
+        } catch (LinkageError ignored) {
+            // A camera can expose face rectangles without the landmark fields.
+        }
+        return new AlphaSubject.Face(face.id, face.score, rect.left, rect.top, rect.right, rect.bottom, left, right);
+    }
+
     private void registerPortraitListener() {
         final long token=portraitState.start();
         final CameraEx source = cameraEx;
         try {
             source.setFaceDetectionListener(new CameraEx.FaceDetectionListener() {
-                public void onFaceDetected(com.sony.scalar.meta.FaceInfo[] faces, CameraEx ex) {
-                    if (ex != source || source != cameraEx) return;
+                public void onFaceDetected(FaceInfo[] faces, CameraEx ex) {
+                    long received = SystemClock.uptimeMillis();
+                    if (ex != source || source != cameraEx || capturing) return;
                     if (faces != null) capabilities.record(source, Feature.FACES, Observation.OBSERVED);
                     AlphaSubject.Face[] candidates = new AlphaSubject.Face[faces == null ? 0 : Math.min(faces.length,32)];
                     for (int i=0;i<candidates.length;i++) {
-                        com.sony.scalar.meta.FaceInfo f=faces[i];
-                        if(f!=null && f.rect!=null) candidates[i]=new AlphaSubject.Face(f.id,f.score,f.rect.left,f.rect.top,f.rect.right,f.rect.bottom,f.leftEye!=null && f.rightEye!=null && f.rect.contains(f.leftEye.x,f.leftEye.y) && f.rect.contains(f.rightEye.x,f.rightEye.y) && !f.leftEye.equals(f.rightEye));
+                        FaceInfo f = faces[i];
+                        if (f != null) candidates[i] = portraitFace(f);
                         if (candidates[i] != null && candidates[i].valid() && candidates[i].eyes) {
                             capabilities.record(source, Feature.EYES, Observation.OBSERVED);
                         }
                     }
-                    portraitState.update(token,candidates,android.os.SystemClock.uptimeMillis());
+                    if (!capturing && source == cameraEx) portraitState.update(token, candidates, received);
                 }
             });
             capabilities.record(source, Feature.FACES, Observation.REGISTERED);
@@ -1175,11 +1205,17 @@ public class CameraSession {
         try {
             cameraEx.setAutoFocusDoneListener(new CameraEx.AutoFocusDoneListener() {
                 @Override
-                public void onDone(final int status, final int[] indices, CameraEx ex) {
+                public void onDone(final int status, int[] indices, final CameraEx ex) {
+                    if (ex != cameraEx) return;
+                    final long generation = alphaAfRequest.feedbackGeneration();
+                    final int[] reported = indices == null ? new int[0] : indices.clone();
                     post(new Runnable() {
                         @Override
                         public void run() {
-                            listener.onFocus(status, indices != null ? indices : new int[0]);
+                            if (ex == cameraEx && !capturing && (directShutter || focusing)
+                                    && alphaAfRequest.currentFeedback(generation)) {
+                                listener.onFocus(status, reported);
+                            }
                         }
                     });
                 }
@@ -1389,6 +1425,7 @@ public class CameraSession {
         }
         alphaAfRequest.cancel(); // invalidate UI callback, do not cancel native focus
         capturing = true;
+        portraitState.clear(SystemClock.uptimeMillis());
         // In BULB the shutter stays open while the button is held, like a burst
         burstCapture = burst || isBulb();
         int appTimer = appTimerSeconds();
@@ -1553,6 +1590,7 @@ public class CameraSession {
      * the next burstableTakePicture fails (as the camera's own apps do it).
      */
     private void onShutter(int status) {
+        portraitState.clear(SystemClock.uptimeMillis());
         Log.info("shutter status=" + status + (burstCapture ? " (burst)" : "") + (selfTimerEnd != 0 ? " (self-timer)" : ""));
         selfTimerEnd = 0;
         if (status == 0) {

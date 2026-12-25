@@ -729,14 +729,15 @@ public class Ui {
     // ---- autofocus ----
 
     public void onFocus(int status, int[] indices) {
-        boolean newLock = status == 1 && focusStatus != 1;
+        boolean direct = session.isDirectShutter();
+        boolean newLock = direct && status == 1 && focusStatus != 1;
         focusStatus = status;
         focusIndices = indices;
         if (newLock) {
             confirmFocus();
         }
         if (status == 0) {
-            focusResult = FocusResult.NONE;
+            if (direct) focusResult = FocusResult.NONE;
             // The AF area may have moved (flexible spot), read it again next time
             session.invalidateFocusFrames();
         }
@@ -1713,7 +1714,7 @@ public class Ui {
         }));
         out.add(Row.header("Belichtungs- und Fokushilfen"));
         final String[] scopes = {"Off", "Waveform", "False color", "1.33x preview", "1.5x preview",
-                "2x preview", "Sharpness and motion"};
+                "2x preview", "Sharpness and motion", "Portrait assist"};
         out.add(Row.action("Alpha scope", scopes[alphaScope], new Runnable() {
             @Override
             public void run() {

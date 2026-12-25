@@ -1,6 +1,37 @@
 package com.github.ronyx2.omkamera;
 /** Experimental calibrated coordinate transform. Never issues camera commands. */
 public final class AlphaEyeTarget {
+ static final class Guide {
+  final float x, y;
+  final boolean eye;
+
+  Guide(float x, float y, boolean eye) {
+   this.x = x;
+   this.y = y;
+   this.eye = eye;
+  }
+ }
+
+ /** A relative target inside the reported face rectangle. */
+ static Guide guide(AlphaPortraitState.Observation observation, long now) {
+  if (observation == null || observation.face == null || !observation.face.valid()
+          || !AlphaSubject.fresh(now, observation.time)) {
+   return null;
+  }
+  AlphaSubject.Face face = observation.face;
+  AlphaSubject.Eye left = face.leftEye, right = face.rightEye;
+  if (observation.stable() && face.eyes && now - observation.time <= 150 && left != null && right != null) {
+   double width = (double) face.r - face.l, height = (double) face.b - face.t;
+   double distance = Math.hypot(((double) left.x - right.x) / width, ((double) left.y - right.y) / height);
+   AlphaSubject.Eye target = left.reportedOpen() ? left : right.reportedOpen() ? right : null;
+   if (target != null && distance >= 0.10) {
+    return new Guide((float) ((target.x - (double) face.l) / width),
+            (float) ((target.y - (double) face.t) / height), true);
+   }
+  }
+  return new Guide(0.5f, 0.5f, false);
+ }
+
  public static int[] map(double x,double y,double[] m,int l,int t,int r,int b,boolean calibrated){
   if(!calibrated||m==null||m.length!=6||l>=r||t>=b||!finite(x)||!finite(y))return null;
   for(double v:m)if(!finite(v))return null;

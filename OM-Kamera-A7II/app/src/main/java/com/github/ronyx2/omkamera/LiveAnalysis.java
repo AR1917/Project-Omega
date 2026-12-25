@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class LiveAnalysis {
     static final int SHARPNESS_SCOPE = 6;
+    static final int PORTRAIT_SCOPE = 7;
 
     static boolean desqueezed(int scope) {
         return scope >= 3 && scope <= 5;
@@ -90,7 +91,7 @@ public class LiveAnalysis {
     }
 
     public synchronized void update() {
-        boolean want = host.zebraLevel() > 0 || host.peakingLevel() > 0 || host.rgbHistogram() || host.alphaScope()!=0;
+        boolean want = needsJpeg();
         if (want && !running) {
             running = true;
             thread = new Thread(new Runnable() {
@@ -110,6 +111,12 @@ public class LiveAnalysis {
             Log.info("live analysis off");
             host.maskReady();
         }
+    }
+
+    private boolean needsJpeg() {
+        int scope = host.alphaScope();
+        return host.zebraLevel() > 0 || host.peakingLevel() > 0 || host.rgbHistogram()
+                || (scope > 0 && scope <= SHARPNESS_SCOPE);
     }
 
     public synchronized void stop() {
@@ -135,7 +142,7 @@ public class LiveAnalysis {
         Thread me = Thread.currentThread();
         while (running && thread == me) {
             long t0 = android.os.SystemClock.elapsedRealtime();
-            if (host.zebraLevel() == 0 && host.peakingLevel() == 0 && !host.rgbHistogram() && host.alphaScope()==0) {
+            if (!needsJpeg()) {
                 // Nothing left to do, e.g. the camera started delivering colour histograms itself
                 synchronized (this) {
                     if (thread == me) {

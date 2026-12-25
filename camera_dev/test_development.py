@@ -111,3 +111,31 @@ def test_physical_evidence_binds_observations_to_candidate(tmp_path):
     (tmp_path / stage.evidence[0]).write_text("edited")
     with pytest.raises(dev.Blocked):
         dev.verify_observations(manifest, stage, "a" * 64)
+
+
+def test_host_delivery_preserves_raw_and_camera_gates(repository, monkeypatch):
+    original = dev.resolved_ref("HEAD")
+    record_path = dev.ROOT / dev.RECORD
+    record_path.parent.mkdir(parents=True)
+    candidates = {"10-camera": "a" * 64, "11-camera": "b" * 64, "12-camera": "c" * 64}
+    artifact = {"signed_debug_sha256": "c" * 64, "unsigned_clean_builds_identical": True}
+    dev.write_json(record_path, {
+        "version": 1, "completed": ["9-apk"], "run_id": "f" * 32,
+        "apk": artifact, "host_candidates": candidates, "base": original,
+    })
+    dev.git("add", dev.RECORD)
+    dev.git("-c", "user.name=Test", "-c", "user.email=test@localhost", "-c", "commit.gpgsign=false",
+            "commit", "-m", "host delivery")
+    dev.git("update-ref", dev.REF, "HEAD")
+    assert repository.cycle() == "blocked"
+    assert repository.state["stage"] == "9-raw"
+
+    repository.inputs.mkdir()
+    (repository.inputs / "sprint9-raw.json").write_text("mock for this lifecycle test")
+    monkeypatch.setattr(repository, "attempt", verify_stub)
+    assert repository.cycle() == "checkpointed"
+    assert repository.cycle() == "blocked"
+    assert repository.state["stage"] == "10-camera"
+    _, record = dev.latest_checkpoint()
+    assert record["host_candidates"] == candidates
+    assert dev.camera_candidate(record, dev.ROADMAP[3]) == "a" * 64

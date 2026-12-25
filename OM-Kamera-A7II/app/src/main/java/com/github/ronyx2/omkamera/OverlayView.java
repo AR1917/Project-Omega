@@ -387,6 +387,10 @@ public class OverlayView extends View {
 
     /** Preview-only readout; detail is a relative center texture metric, not AF lock. */
     private void drawAlphaPreview(Canvas c) {
+        if (ui.alphaScope() == LiveAnalysis.PORTRAIT_SCOPE) {
+            drawPortraitAssist(c);
+            return;
+        }
         if (ui.alphaScope() == LiveAnalysis.SHARPNESS_SCOPE) {
             LiveAnalysis.Snapshot s = analysis == null ? null : analysis.snapshot();
             if (s != null) drawSharpness(c, s);
@@ -440,6 +444,32 @@ public class OverlayView extends View {
         drawText(c, sharpness, left + 8 * u, top + 16 * u, Theme.TEXT);
         drawText(c, shift, left + 8 * u, top + 34 * u, Theme.TEXT);
         if (!advice.isEmpty()) drawText(c, advice, left + 8 * u, top + 52 * u, Theme.TEXT);
+    }
+
+    private void drawPortraitAssist(Canvas c) {
+        long now = android.os.SystemClock.uptimeMillis();
+        AlphaPortraitState.Observation observed = ui.session().portraitObservation(now);
+        AlphaEyeTarget.Guide guide = AlphaEyeTarget.guide(observed, now);
+        textSize(Theme.TEXT_SMALL);
+        float left = Theme.PAD * u, top = getHeight() * 0.24f, padding = 8 * u;
+        if (guide == null) {
+            String waiting = "Waiting for face detection";
+            roundRect(c, left, top, left + text.measureText(waiting) + 2 * padding, top + 24 * u, Theme.PANEL);
+            drawText(c, waiting, left + padding, top + 16 * u, Theme.TEXT);
+        } else {
+            String tracking = observed.stable() ? "Face tracked" : "Face detected";
+            String target = guide.eye ? "Eye guide" : "Face center";
+            float size = 54 * u;
+            float textWidth = Math.max(text.measureText(tracking), text.measureText(target));
+            roundRect(c, left, top, left + size + textWidth + 3 * padding, top + size + 2 * padding, Theme.PANEL);
+            float x = left + padding, y = top + padding;
+            outline(c, x, y, x + size, y + size, Theme.GUIDE, u);
+            fill.setColor(guide.eye ? Theme.ACCENT : Theme.TEXT_DIM);
+            c.drawCircle(x + size * guide.x, y + size * guide.y, 3 * u, fill);
+            drawText(c, tracking, x + size + padding, y + 17 * u, Theme.TEXT);
+            drawText(c, target, x + size + padding, y + 36 * u, Theme.TEXT);
+        }
+        postInvalidateDelayed(120);
     }
 
     /** Centre cross, aspect frame for a later crop and safe zone */
@@ -903,10 +933,11 @@ public class OverlayView extends View {
         }
         int status = ui.focusStatus();
         int[] focused = ui.focusIndices();
-        boolean warn = status == 2 || ui.focusResult() == Ui.FocusResult.FAILED;
+        boolean direct = ui.session().isDirectShutter();
+        boolean warn = (direct && status == 2) || ui.focusResult() == Ui.FocusResult.FAILED;
         boolean succeeded = ui.focusResult() == Ui.FocusResult.OK;
         // AF-S reports the focused frames; AF-C (status 4) reports none, then the active frames turn green
-        boolean byIndex = (status == 1 || status == 4) && focused.length > 0;
+        boolean byIndex = (direct || succeeded) && (status == 1 || status == 4) && focused.length > 0;
         boolean locked = byIndex || succeeded;
 
         // Single frames (index > 0) that are active. With many of them (wide, zone) only the area is shown.

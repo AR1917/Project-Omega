@@ -48,6 +48,12 @@ ROADMAP = (
           evidence=("paired_autofocus_trials", "subject_tracking", "eye_target_assistance", "capture_restore")),
 )
 
+HOST_IMPLEMENTATIONS = {
+    "10-camera": "10-api",
+    "11-camera": "11-sharpness",
+    "12-camera": "12-autofocus",
+}
+
 
 class Interrupted(Exception):
     pass
@@ -103,6 +109,22 @@ def resolved_ref(ref):
     return result.stdout.strip() if result.returncode == 0 else None
 
 
+def staged_roadmap(record):
+    candidates = record.get("host_candidates", {})
+    if not isinstance(candidates, dict) or any(
+        name not in HOST_IMPLEMENTATIONS or not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{64}", sha)
+        for name, sha in candidates.items()
+    ):
+        raise RuntimeError("Invalid host candidate record")
+    implemented = {HOST_IMPLEMENTATIONS[name] for name in candidates}
+    return [stage for stage in ROADMAP if stage.name not in implemented]
+
+
+def camera_candidate(record, stage):
+    pinned = record.get("host_candidates", {}).get(stage.name)
+    return pinned if pinned is not None else record["apk"]["signed_debug_sha256"]
+
+
 def latest_checkpoint():
     published = resolved_ref(REF)
     if not published:
@@ -113,7 +135,7 @@ def latest_checkpoint():
         return None, {}
     record = json.loads(git("show", f"{published}:{RECORD}").stdout)
     completed = record["completed"]
-    prefix = [stage.name for stage in ROADMAP[:len(completed)]]
+    prefix = [stage.name for stage in staged_roadmap(record)[:len(completed)]]
     if (completed != prefix or not re.fullmatch(r"[0-9a-f]{32}", record["run_id"])
             or not record["apk"]["unsigned_clean_builds_identical"]):
         raise RuntimeError("Invalid checkpoint record")
@@ -293,7 +315,7 @@ The separate on-camera validation phase remains required."""
             try:
                 observation = verify_observations(
                     self.inputs / f"sprint{stage.name.split('-')[0]}-camera.json",
-                    stage, prior["apk"]["signed_debug_sha256"],
+                    stage, camera_candidate(prior, stage),
                 )
             except (KeyError, OSError, TypeError, ValueError) as error:
                 raise Blocked(f"Physical evidence cannot be verified: {error}") from error
@@ -321,6 +343,8 @@ The separate on-camera validation phase remains required."""
             "created_at": now(), "run_id": run_id, "result": result,
             "apk": json.loads((output / "apk.json").read_text()), "evidence_sha256": artifacts,
         }
+        if "host_candidates" in previous:
+            record["host_candidates"] = previous["host_candidates"]
         path = tree / RECORD
         path.parent.mkdir(parents=True, exist_ok=True)
         write_json(path, record)
@@ -343,7 +367,7 @@ The separate on-camera validation phase remains required."""
                 git("worktree", "remove", "--force", str(old_tree))
         base = published or resolved_ref("HEAD")
         completed = previous.get("completed", [])
-        stage = next((stage for stage in ROADMAP if stage.name not in completed), None)
+        stage = next((stage for stage in staged_roadmap(previous) if stage.name not in completed), None)
         if stage is None:
             self.status(phase="complete", checkpoint=published)
             return "complete"

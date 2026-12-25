@@ -9,5 +9,7 @@ final class AlphaAfRequest {
     synchronized long begin() { source=null; active=true; return ++generation; }
     synchronized void cancel() { source=null; active=false; ++generation; }
     synchronized boolean accept(long token) { return source==null && consume(token); }
+    synchronized long feedbackGeneration() { return generation; }
+    synchronized boolean currentFeedback(long token) { return token == generation; }
     private boolean consume(long token) { if (!active || token!=generation) return false; active=false; source=null; return true; }
 }

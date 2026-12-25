@@ -1,16 +1,22 @@
 {
-  "version": 2,
-  "stage": "9-apk",
+  "version": 3,
+  "stage": "12-autofocus",
   "completed": [
     "9-apk"
   ],
-  "base": "f0a555ab0370340567b45e13681133f8f2d33df0",
-  "created_at": "2026-12-25T23:20:26+00:00",
-  "run_id": "80293b994def403fa52f23f70f6b05cc",
+  "host_candidates": {
+    "10-camera": "7dbad9a681f29470fea3bb5acec55aa83efa6bc4b7379b4d933c8487023bfcbc",
+    "11-camera": "be4f168495ea30c78421043ac52e920a37b771853958f981273d2f65a6ec7864",
+    "12-camera": "c5bfd322374fe92e1439c7f6473fbd65cbb4ca5996c479c99303d9b28534280e"
+  },
+  "base": "fd8c4fd3f768551a835d3736b4f42825072b4021",
+  "created_at": "2026-12-25T23:35:02+00:00",
+  "run_id": "718b59593d7446a7b0557d202c9cb5fc",
   "result": {
-    "summary": "Removed generated Python bytecode and verified host regressions. The Android source and build inputs exactly match v0001, whose APK verification evidence is retained.",
+    "summary": "Published host-verified source and APK candidates through Sprint 12.",
     "limitations": [
-      "Host validation does not establish on-camera compatibility."
+      "The 4.01 camera profile and exact-firmware ARW validation were deferred.",
+      "Camera observations remain pending for all three versioned candidates."
     ],
     "phase_complete": true
   },
@@ -30,8 +36,8 @@
       "openmemories-framework.jar": "4b58bcf57556f5b5f5deb5821bccd54afddd7dc3b8ddcf96534a01734055b2c0",
       "openmemories-stubs.jar": "469a365be1272ae8b86c342dc76c13a1ca38c5bf0060ba89336512ed1ea80a83"
     },
-    "unsigned_sha256": "0b63613ce3b66c8de297f10693e281c46cb287bf2f4516d10260030f030d146d",
-    "signed_debug_sha256": "6a454dcfc66996e21b79daeae03c9a13794e60069f7706d5a95470378d7edc3a",
+    "unsigned_sha256": "676cc76e67e62c7280bf83fb58b505b2602383c265f31847ecbff20a621595f1",
+    "signed_debug_sha256": "c5bfd322374fe92e1439c7f6473fbd65cbb4ca5996c479c99303d9b28534280e",
     "debug_signer_certificate_sha256": "28805cd276905301dde71e5dabc11955f8f00db17fc135741c2a5cf2f986c532",
     "unsigned_clean_builds_identical": true,
     "native": {
@@ -42,20 +48,20 @@
   },
   "evidence_sha256": {
     "apk-signature.log": "6cadcbf1d56c4d5e42f7fbfbf6a00ba49c88c7a678541bfd58adc292198277a9",
-    "apk.json": "42f879d5132a4d79ebd6ff7da9690451dd59c7e5c0b9c2b38e4611e967a6debf",
-    "app-debug.apk": "6a454dcfc66996e21b79daeae03c9a13794e60069f7706d5a95470378d7edc3a",
-    "app-release-unsigned.apk": "0b63613ce3b66c8de297f10693e281c46cb287bf2f4516d10260030f030d146d",
-    "build-1.log": "d731cd610dea4ccf8419f5c3091cc0c7bc3c12a24a608478baaf14eaa081789f",
-    "build-2.log": "d42c63cecc23f63dd85184f3eaa57b82af70e9baca9f41668a1cb3df95c32e47",
-    "build-verify.log": "a6fe6f499acb839fd9d5c2ed29153ff2382913622dea52a4f3e63292e390fc2a",
-    "dependencies.log": "a5017ce37cf85b2bba15b05b3e04a01348762b53605c3aaa80833f199e7f6d7c",
+    "apk.json": "321fe123c3fb21a1d166f468585b3599b01b2b267f822d3269f60a73ab359366",
+    "app-debug.apk": "c5bfd322374fe92e1439c7f6473fbd65cbb4ca5996c479c99303d9b28534280e",
+    "app-release-unsigned.apk": "676cc76e67e62c7280bf83fb58b505b2602383c265f31847ecbff20a621595f1",
+    "build-1.log": "3aee534260aec825c851ceec9ecda871d6b0c89987e2a0c89dc1316b853ffbe9",
+    "build-2.log": "2f3337095e2dc8282d92a65668ed1a8cd97f2302bc881c12be47e6fc3be46247",
+    "dependencies.log": "212fb9a5730eb7d358e540ff86faba5252032c29af0590af926073c596bcb226",
     "gradle-version.log": "c95e45c274fb9439c0ba0b9c57fed4aa6d9e48d0e3f44d971c0fc5db08f774fc",
     "java-version.log": "290c788b0ef53c7787706a0dcb153bbe1b7dcfb72f2590b779c9c59fa5d424ea",
-    "java.log": "cc4e76f7b1de479e1478332e8840d5e5f898ec820f1e2d0857499965ebea8336",
-    "manifest-debug.log": "824d3b4c140577b91158784c763dda2f2c3c5b83900e88959b1c71919b923344",
-    "manifest-release.log": "433f25f0557821b12e45c0a3eea174e1cd4e02a3d30cb6e5abaae0210e484136",
+    "java.log": "e049333caeadddd631411095d36b82dfa3f84c817a48f441bdcdb7e44a5c4e7a",
+    "manifest-debug.log": "9973c4d3264e07b873cf630d90da4ff5351ce8964ebc83d42aaf9e1dd35c8e4a",
+    "manifest-release.log": "fb7da3abbfef4196cf8fbc16a7ce8454e10a7a17d8ea489cd0832acf4703dcb3",
     "preflight.json": "b2d40e07d94afb2d645814de712f8fc6db5fe5ee92c5094f2e358e20c99fb592",
-    "python.log": "e1e88045e534fdaa2b9233b6f1d6348a8535422295e5cb2843f3489111c3d728",
+    "python.log": "a4ebb067614c56f338187ebb4e5eaef0959ff2de155f1f8a4a40750fa62764a4",
+    "stub-inventory.json": "9389fa2e7cd53677f8d165153d72eaeece6d9f0eaa23ae55aad05e792402f505",
     "zipalign-debug.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "zipalign-release.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   }

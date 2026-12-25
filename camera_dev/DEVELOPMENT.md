@@ -2,15 +2,17 @@
 
 The runner targets Sony ILCE-7M2 firmware 4.01. Each cycle uses one detached Git worktree. The runner picks the first unfinished roadmap phase, keeps an implementation attempt and its test logs together, runs host regressions and offline APK verification, then publishes a commit and a local version tag. It waits 30 seconds between cycles. Build and implementation commands can run to completion. A failed attempt is retried up to three times, with the source edits available for repair. The original checkout stays available for local work.
 
-The shipped checkpoint passes host APK verification. Three public originals from the same model pass full decoder comparison against LibRaw. The samples cover 14-bit uncompressed and 12- and 14-bit compressed files. Their recorded firmware versions are 1.21 and 2.00. The next phase waits for 4.01 originals. See [sample provenance](evidence/sprint9-public-samples.json) and [parity results](evidence/sprint9-public-raw-parity.json).
+The Sprints 10–12 handoff includes host-verified implementations and a distinct APK for each sprint. The 4.01 camera profile, original ARW pair and camera trials were deferred. The runner resumes at the Sprint 9 RAW evidence gate, then goes through the pending Sprint 10, 11 and 12 camera trials using the application hashes pinned in the handoff. [Sprint 10](../SPRINT10_RELEASE.md) · [Sprint 11](../SPRINT11_RELEASE.md) · [Sprint 12](../SPRINT12_RELEASE.md)
+
+Three public originals from the same model pass full decoder comparison against LibRaw. The samples cover 14-bit uncompressed and 12- and 14-bit compressed files. Their recorded firmware versions are 1.21 and 2.00. See [sample provenance](evidence/sprint9-public-samples.json) and [parity results](evidence/sprint9-public-raw-parity.json).
 
 ## Start on macOS
 
 Clone the provided Git bundle into an empty directory and keep your existing Sprint 9 files in place. The bundle includes the baseline, the source changes, and the versioned checkpoint. If you already have your own Git checkout and intend to use it as the baseline, import the changes and run the commands from that checkout's root.
 
 ```sh
-git clone /path/to/ALPHA_UNLOCKED_SPRINT9.bundle ~/Developer/ALPHA_UNLOCKED/sprint9-runner
-cd ~/Developer/ALPHA_UNLOCKED/sprint9-runner
+git clone -b alpha-dev/sprints-10-12 /path/to/ALPHA_UNLOCKED_SPRINTS_10_12.bundle ~/Developer/ALPHA_UNLOCKED/sprint12
+cd ~/Developer/ALPHA_UNLOCKED/sprint12
 export JAVA_HOME=$(/usr/libexec/java_home -v 17)
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 export PATH="$JAVA_HOME/bin:$PATH"
@@ -49,7 +51,7 @@ The gate checks input identity, camera model, firmware metadata, compression, ge
 
 ## Later physical checks
 
-After each software checkpoint in Sprints 10 through 12, store a corresponding `.alpha-inputs/sprint10-camera.json`, `sprint11-camera.json`, or `sprint12-camera.json`. Use the signed debug APK hash in the preceding checkpoint. Each check needs a distinct nonempty capture or observation log and its SHA-256 hash. Record outcomes from actual camera observations.
+Store `.alpha-inputs/sprint10-camera.json`, `sprint11-camera.json`, or `sprint12-camera.json` for the corresponding camera trial. Use that sprint's signed debug APK hash from `SPRINT10_CHECKPOINT.json`, `SPRINT11_CHECKPOINT.json`, or `SPRINT12_CHECKPOINT.json`. Each check needs a distinct nonempty capture or observation log and its SHA-256 hash. Record outcomes from actual camera observations.
 
 | Sprint | Check keys |
 | --- | --- |
