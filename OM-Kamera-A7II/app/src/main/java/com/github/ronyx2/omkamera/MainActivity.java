@@ -583,6 +583,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
 
     @Override
     public void onParamsChanged() {
+        if (liveAnalysis != null) liveAnalysis.invalidateInput();
         redraw();
     }
 
@@ -625,6 +626,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
 
     @Override
     public void onShot() {
+        if (liveAnalysis != null) liveAnalysis.invalidateInput();
         sequencer.onShot();
         writeMonitor.onShot();
     }
@@ -661,6 +663,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
     @Override
     public void applyDisplay() {
         session.setHistogramEnabled(ui.histo() != Ui.Histo.OFF);
+        liveAnalysis.invalidateInput();
         liveAnalysis.update();
         if (ui.levelEnabled()) {
             startLevel();
@@ -689,6 +692,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
 
     @Override
     public void onMagnificationChanged(boolean on) {
+        if (liveAnalysis != null) liveAnalysis.invalidateInput();
         ui.onMagnificationChanged(on);
     }
 

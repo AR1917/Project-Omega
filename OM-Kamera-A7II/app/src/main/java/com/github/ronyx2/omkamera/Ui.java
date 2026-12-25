@@ -1712,7 +1712,15 @@ public class Ui {
             }
         }));
         out.add(Row.header("Belichtungs- und Fokushilfen"));
-        out.add(Row.action("Alpha scope", new String[]{"Off","Waveform","False color","1.33x preview","1.5x preview","2x preview"}[alphaScope], new Runnable(){public void run(){alphaScope=(alphaScope+1)%6;host.applyDisplay();}}));
+        final String[] scopes = {"Off", "Waveform", "False color", "1.33x preview", "1.5x preview",
+                "2x preview", "Sharpness and motion"};
+        out.add(Row.action("Alpha scope", scopes[alphaScope], new Runnable() {
+            @Override
+            public void run() {
+                alphaScope = (alphaScope + 1) % scopes.length;
+                host.applyDisplay();
+            }
+        }));
         out.add(Row.info("180 degree shutter", "24p 1/48 · 25p 1/50 · 30p 1/60 · 60p 1/120"));
         out.add(Row.action("Zebra", zebraLabel(), new Runnable() {
             @Override

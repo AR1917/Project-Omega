@@ -2,6 +2,7 @@ package com.github.ronyx2.omkamera;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Zebra, focus peaking and the RGB histogram in software: the live view JPEG frames (640 px wide) are decoded at
@@ -10,6 +11,11 @@ import android.graphics.BitmapFactory;
  * live view is visible; about 3–5 masks per second.
  */
 public class LiveAnalysis {
+    static final int SHARPNESS_SCOPE = 6;
+
+    static boolean desqueezed(int scope) {
+        return scope >= 3 && scope <= 5;
+    }
 
     public interface Host {
         /** Zebra threshold as luma 0..255, 0 = off */
@@ -34,16 +40,31 @@ public class LiveAnalysis {
     private final Host host;
     private volatile boolean running;
     private volatile Thread thread;
-    private static final class Snapshot {
+    static final class Snapshot {
         final Bitmap mask; final int[] wave; final short[][] rgb;
         final AlphaPreview preview; final AlphaPhoto photo; final AlphaFocus focus; final boolean oscillation;
-        Snapshot(Bitmap m,int[] w,short[][] r,AlphaPreview p,AlphaPhoto ph,AlphaFocus f,boolean o){
+        final int revision, sharpness;
+        final AlphaPreviewMotion motion;
+        Snapshot(Bitmap m,int[] w,short[][] r,AlphaPreview p,AlphaPhoto ph,AlphaFocus f,boolean o,
+                 int revision, int sharpness, AlphaPreviewMotion motion){
             mask=m;wave=w;rgb=r;preview=p;photo=ph;focus=f;oscillation=o;
+            this.revision = revision;
+            this.sharpness = sharpness;
+            this.motion = motion;
         }
     }
     private final AlphaPreviewPublication<Snapshot> publication = new AlphaPreviewPublication<>();
+    private final AtomicInteger inputRevision = new AtomicInteger();
     private volatile long lastMs;
-    private Snapshot snapshot(){return publication.get(android.os.SystemClock.elapsedRealtime(),running && host.liveVisible() && !session.isCapturing());}
+    Snapshot snapshot(){
+        Snapshot s = publication.get(android.os.SystemClock.elapsedRealtime(),
+                running && host.liveVisible() && !session.isCapturing());
+        return s != null && s.revision == inputRevision.get() ? s : null;
+    }
+
+    void invalidateInput() {
+        inputRevision.incrementAndGet();
+    }
     int[] waveform(){Snapshot s=snapshot();return s!=null && host.alphaScope()==1?s.wave:null;}
     boolean detailOscillation(){Snapshot s=snapshot();return s!=null&&s.oscillation;}
     AlphaFocus focus(){Snapshot s=snapshot();return s==null?null:s.focus;}
@@ -107,6 +128,7 @@ public class LiveAnalysis {
         int[] out = null;
         int[] previous = null;
         int previousW=0, previousH=0;
+        int previousRevision = -1;
         long previousAt=0;
         int count = 0;
         AlphaFocusAssist assist = new AlphaFocusAssist();
@@ -132,7 +154,9 @@ public class LiveAnalysis {
                 sleep(300);
                 continue;
             }
+            int revision = inputRevision.get();
             byte[] jpeg = session.liveFrame();
+            long received = android.os.SystemClock.elapsedRealtime();
             if (!AlphaPreviewBudget.jpegAllowed(jpeg)) {
                 publication.clear(me); previous=null; assist.reset();
                 sleep(200);
@@ -166,7 +190,7 @@ public class LiveAnalysis {
             if (scope==2) {
                 for(int i=0;i<px.length;i++)out[i]=AlphaCinema.falseColor(px[i]);
                 m=Bitmap.createBitmap(out,w,h,Bitmap.Config.ARGB_8888);
-            } else if(scope>=3){
+            } else if(desqueezed(scope)){
                 m=Bitmap.createBitmap(px,w,h,Bitmap.Config.ARGB_8888);
             } else if (zebra > 0 || peak > 0) {
                 analyse(px, out, w, h, zebra, AlphaFocusAssist.threshold(px,w,h,peak), host.peakingColor());
@@ -177,17 +201,23 @@ public class LiveAnalysis {
             }
             // The previous mask is left to the GC: the overlay may still be drawing it
             int[] wave=scope==1?AlphaCinema.waveform(px,w,h):null;
-            boolean continuous = AlphaFocusAssist.continuous(previous!=null,previousW,previousH,w,h,previousAt,t0);
+            boolean continuous = revision == previousRevision
+                    && AlphaFocusAssist.continuous(previous != null, previousW, previousH, w, h, previousAt, received);
             if (!continuous) assist.reset();
             AlphaPhoto photo = AlphaPhoto.measure(px,w,h,continuous ? previous:null);
+            int sharpness = scope == SHARPNESS_SCOPE ? AlphaSharpness.measure(px, w, h) : -1;
+            long interval = received - previousAt;
+            AlphaPreviewMotion motion = scope == SHARPNESS_SCOPE && continuous && interval >= 20 && interval <= 500
+                    ? AlphaPreviewMotion.measure(previous, px, w, h) : null;
             if(previous==null || previous.length!=px.length)previous=new int[px.length];
             System.arraycopy(px,0,previous,0,px.length);
-            previousW=w;previousH=h;previousAt=t0;
+            previousW=w;previousH=h;previousAt=received;previousRevision=revision;
             AlphaFocus focus = w>=9 && h>=9 ? AlphaFocus.measure(px,w,h) : null;
             boolean detailOscillation=assist.update(focus,photo.change);
             AlphaPreview preview = AlphaPreview.measure(px,w,h);
-            if (host.liveVisible() && !session.isCapturing()) {
-                publication.publish(me,t0,android.os.SystemClock.elapsedRealtime(),new Snapshot(m,wave,rgb,preview,photo,focus,detailOscillation));
+            if (host.liveVisible() && !session.isCapturing() && revision == inputRevision.get()) {
+                publication.publish(me, received, android.os.SystemClock.elapsedRealtime(),
+                        new Snapshot(m, wave, rgb, preview, photo, focus, detailOscillation, revision, sharpness, motion));
             } else { publication.clear(me); previous=null; assist.reset(); }
             host.maskReady();
             lastMs = android.os.SystemClock.elapsedRealtime() - t0;

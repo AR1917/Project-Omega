@@ -13,8 +13,8 @@ android {
         minSdk = 10
         //noinspection ExpiredTargetSdkVersion
         targetSdk = 10
-        versionCode = 111
-        versionName = '1.0-sprint10'
+        versionCode = 112
+        versionName = '1.0-sprint11'
     }
 
     buildFeatures {

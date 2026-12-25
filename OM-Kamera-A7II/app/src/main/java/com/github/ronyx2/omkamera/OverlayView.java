@@ -377,7 +377,7 @@ public class OverlayView extends View {
         android.graphics.Rect v = ui.session().videoArea(getWidth(), getHeight());
         rect.set(v.left * pixelAspect, v.top, v.right * pixelAspect, v.bottom);
         int scope=ui.alphaScope();
-        if(scope>=3){float factor=scope==3?1.33f:scope==4?1.5f:2f;
+        if(LiveAnalysis.desqueezed(scope)){float factor=scope==3?1.33f:scope==4?1.5f:2f;
             float h=rect.width()*m.getHeight()/(m.getWidth()*factor);
             if(h<rect.height()){float cy=rect.centerY();rect.top=cy-h/2;rect.bottom=cy+h/2;}
             else {float w=rect.height()*m.getWidth()*factor/m.getHeight();float cx=rect.centerX();rect.left=cx-w/2;rect.right=cx+w/2;}
@@ -387,6 +387,11 @@ public class OverlayView extends View {
 
     /** Preview-only readout; detail is a relative center texture metric, not AF lock. */
     private void drawAlphaPreview(Canvas c) {
+        if (ui.alphaScope() == LiveAnalysis.SHARPNESS_SCOPE) {
+            LiveAnalysis.Snapshot s = analysis == null ? null : analysis.snapshot();
+            if (s != null) drawSharpness(c, s);
+            return;
+        }
         AlphaPreview a = analysis == null ? null : analysis.preview();
         if (a == null) return;
         int[] wave=analysis.waveform();
@@ -419,6 +424,22 @@ public class OverlayView extends View {
         drawText(c,motion,l+8*u,top+70*u,Theme.TEXT);
         drawText(c,detail,l+8*u,top+88*u,Theme.TEXT);
         drawText(c,exposure,l+8*u,top+106*u,Theme.TEXT);
+    }
+
+    private void drawSharpness(Canvas c, LiveAnalysis.Snapshot s) {
+        String sharpness = s.sharpness < 0 ? "Center sharpness: insufficient detail"
+                : "Center sharpness: " + s.sharpness + " / 100";
+        String shift = s.motion == null ? "Preview shift: unavailable"
+                : "Preview shift: " + s.motion.dx + ", " + s.motion.dy + " px";
+        CameraSession session = ui.session();
+        String advice = AlphaPreviewMotion.shutterAdvice(s.motion, session.focalLength(), session.shutterSeconds());
+        textSize(Theme.TEXT_SMALL);
+        float width = Math.max(text.measureText(sharpness), Math.max(text.measureText(shift), text.measureText(advice)));
+        float left = Theme.PAD * u, top = getHeight() * 0.24f;
+        roundRect(c, left, top, left + width + 16 * u, top + (advice.isEmpty() ? 42 : 60) * u, Theme.PANEL);
+        drawText(c, sharpness, left + 8 * u, top + 16 * u, Theme.TEXT);
+        drawText(c, shift, left + 8 * u, top + 34 * u, Theme.TEXT);
+        if (!advice.isEmpty()) drawText(c, advice, left + 8 * u, top + 52 * u, Theme.TEXT);
     }
 
     /** Centre cross, aspect frame for a later crop and safe zone */
