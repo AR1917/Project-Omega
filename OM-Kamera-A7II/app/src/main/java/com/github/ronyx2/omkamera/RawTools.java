@@ -687,13 +687,23 @@ public final class RawTools {
             selected = restored;
         }
         kept.add(selected);
+        java.util.ArrayList<int[]> shifts = new java.util.ArrayList<int[]>();
+        shifts.add(null);
+        boolean aligned = false;
         for (int i = 0; i < files.length; i++) {
             checkScreening(progress, files.length + i, total);
             if (i == best) continue;
-            String reason = AlphaRawStackQuality.rejection(reference,
-                    cached == null ? AlphaRawStackQuality.sample(files[i]) : cached[i], scores[best], scores[i]);
-            if (reason == null) {
+            int[] samples = cached == null ? AlphaRawStackQuality.sample(files[i]) : cached[i];
+            String reason = AlphaRawStackQuality.rejection(reference, samples, scores[best], scores[i]);
+            int[] shift = cached != null && "sampled region disagreement".equals(reason)
+                    ? AlphaRawStackQuality.shift(files[i], reference, scores[best], samples) : null;
+            if (reason == null || shift != null) {
                 kept.add(files[i]);
+                shifts.add(shift);
+                if (shift != null) {
+                    aligned = true;
+                    Log.info("RAW mean aligned " + files[i].file.getName() + " by " + shift[0] + "," + shift[1]);
+                }
             } else {
                 Log.info("RAW mean rejected " + files[i].file.getName() + ": " + reason);
                 files[i].close();
@@ -702,7 +712,8 @@ public final class RawTools {
         checkScreening(progress, total, total);
         Log.info("RAW mean retained " + kept.size() + "/" + files.length
                 + ", reference " + selected.file.getName());
-        return kept.size() == 1 ? single(selected) : new Simple(kept.toArray(new RawFile[0]), Mode.MEAN);
+        return kept.size() == 1 ? single(selected) : new Simple(kept.toArray(new RawFile[0]), Mode.MEAN,
+                aligned ? shifts.toArray(new int[0][]) : null);
     }
 
     private static void checkScreening(Progress progress, int done, int total) throws IOException {
@@ -746,10 +757,29 @@ public final class RawTools {
         private int[] tmp;
         private int bandY = -1, bandN;
 
+        private final int[][] shifts;
+        private int left, right, top, bottom;
+
         Simple(RawFile[] f, Mode mode) {
+            this(f, mode, null);
+        }
+
+        Simple(RawFile[] f, Mode mode, int[][] shifts) {
             this.f = f;
+            this.shifts = shifts;
             this.mode = mode;
             w = f[0].width;
+            right = w;
+            bottom = f[0].height;
+            if (shifts != null) {
+                for (int[] shift : shifts) {
+                    if (shift == null) continue;
+                    left = Math.max(left, -shift[0]);
+                    right = Math.min(right, w - shift[0]);
+                    top = Math.max(top, -shift[1]);
+                    bottom = Math.min(bottom, f[0].height - shift[1]);
+                }
+            }
             int b = 128;
             int[] a = null;
             // 128 rows of a 24 MP file: 3 MB; fall back to smaller bands if the heap is short
@@ -786,6 +816,10 @@ public final class RawTools {
             readMs += System.currentTimeMillis() - t0;
             for (int i = 1; i < f.length; i++) {
                 t0 = System.currentTimeMillis();
+                if (shifts != null) {
+                    addAlignedBand(i, y0, n);
+                    continue;
+                }
                 // Native: decode and combine in one pass, row by row in the decoder threads
                 if (f[i].combineBand(y0, n, acc, mode == Mode.MAX ? 1 : 0)) {
                     readMs += System.currentTimeMillis() - t0;
@@ -818,6 +852,22 @@ public final class RawTools {
             bandN = n;
         }
 
+        private void addAlignedBand(int frame, int y0, int n) throws IOException {
+            int start = Math.max(y0, top);
+            int rows = Math.min(y0 + n, bottom) - start;
+            if (rows <= 0) return;
+            if (tmp == null) tmp = new int[band * w];
+            int[] shift = shifts[frame];
+            int dx = shift == null ? 0 : shift[0];
+            int dy = shift == null ? 0 : shift[1];
+            f[frame].readBand(start + dy, rows, tmp);
+            for (int y = 0; y < rows; y++) {
+                int dst = (start + y - y0) * w;
+                int src = y * w + dx;
+                for (int x = left; x < right; x++) acc[dst + x] += tmp[src + x];
+            }
+        }
+
         @Override
         public void row(int y, int[] out) throws IOException {
             if (bandY < 0 || y < bandY || y >= bandY + bandN) {
@@ -825,6 +875,12 @@ public final class RawTools {
             }
             System.arraycopy(acc, (y - bandY) * w, out, 0, w);
             if (mode == Mode.MAX) {
+                return;
+            }
+            if (shifts != null) {
+                if (y >= top && y < bottom) {
+                    for (int x = left; x < right; x++) out[x] = (out[x] + f.length / 2) / f.length;
+                }
                 return;
             }
             if (mode == Mode.MEAN) {

@@ -12,6 +12,10 @@ final class AlphaRawStackQuality {
     private AlphaRawStackQuality() {}
 
     static int[] sample(RawFile raw) throws IOException {
+        return sample(raw, 0, 0);
+    }
+
+    private static int[] sample(RawFile raw, int offsetX, int offsetY) throws IOException {
         if (raw.cropW < GRID * BAND || raw.cropH < GRID * BAND) return null;
         int[] band = new int[raw.width * BAND];
         boolean offset = raw.cropW >= 96 && raw.cropH >= 96;
@@ -22,9 +26,13 @@ final class AlphaRawStackQuality {
             int count = GRID - pass;
             for (int row = 0; row < count; row++) {
                 int y0 = raw.cropY + (raw.cropH * (2 * row + 1 + pass) / (2 * GRID) - SIDE);
+                y0 += offsetY;
+                if (y0 < 0 || y0 + BAND > raw.height) return null;
                 raw.readBand(y0, BAND, band);
                 for (int col = 0; col < count; col++) {
                     int x0 = raw.cropX + (raw.cropW * (2 * col + 1 + pass) / (2 * GRID) - SIDE);
+                    x0 += offsetX;
+                    if (x0 < 0 || x0 + BAND > raw.width) return null;
                     for (int y = 0; y < BAND; y += 2) {
                         for (int x = x0; x < x0 + BAND; x += 2) {
                             int sum = 0;
@@ -44,6 +52,38 @@ final class AlphaRawStackQuality {
             }
         }
         return values;
+    }
+
+    // Even sensor offsets preserve the phase of every Bayer sample.
+    static int[] shift(RawFile raw, int[] reference, long detail, int[] baseline) throws IOException {
+        if (reference == null || baseline == null || detail == 0) return null;
+        int best = error(reference, baseline);
+        int next = Integer.MAX_VALUE;
+        int[] shift = null;
+        for (int dy = -2; dy <= 2; dy += 2) {
+            for (int dx = -2; dx <= 2; dx += 2) {
+                if (dx == 0 && dy == 0) continue;
+                int[] candidate = sample(raw, dx, dy);
+                if (candidate == null) continue;
+                int error = error(reference, candidate);
+                if (error < best) {
+                    next = best;
+                    best = error;
+                    shift = rejection(reference, candidate, detail, detail(candidate)) == null
+                            ? new int[]{dx, dy} : null;
+                } else {
+                    next = Math.min(next, error);
+                }
+            }
+        }
+        return shift != null && next - best >= 2 * reference.length
+                && best * 5L <= next * 4L ? shift : null;
+    }
+
+    private static int error(int[] reference, int[] candidate) {
+        int sum = 0;
+        for (int i = 0; i < reference.length; i++) sum += Math.abs(reference[i] - candidate[i]);
+        return sum;
     }
 
     static long detail(int[] values) {
