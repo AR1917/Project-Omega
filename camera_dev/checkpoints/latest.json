@@ -1,14 +1,14 @@
 {
-  "version": 1,
+  "version": 2,
   "stage": "9-apk",
   "completed": [
     "9-apk"
   ],
-  "base": "f27a43eba23af87d4dc03a09726286ae2694575c",
-  "created_at": "2026-12-25T23:19:02+00:00",
-  "run_id": "435eb4d7a9434a40919922c0cdfa8153",
+  "base": "f0a555ab0370340567b45e13681133f8f2d33df0",
+  "created_at": "2026-12-25T23:20:26+00:00",
+  "run_id": "80293b994def403fa52f23f70f6b05cc",
   "result": {
-    "summary": "Verify the APK, offline build reproducibility and all host regressions.",
+    "summary": "Removed generated Python bytecode and verified host regressions. The Android source and build inputs exactly match v0001, whose APK verification evidence is retained.",
     "limitations": [
       "Host validation does not establish on-camera compatibility."
     ],
@@ -55,7 +55,7 @@
     "manifest-debug.log": "824d3b4c140577b91158784c763dda2f2c3c5b83900e88959b1c71919b923344",
     "manifest-release.log": "433f25f0557821b12e45c0a3eea174e1cd4e02a3d30cb6e5abaae0210e484136",
     "preflight.json": "b2d40e07d94afb2d645814de712f8fc6db5fe5ee92c5094f2e358e20c99fb592",
-    "python.log": "a979444ddb01e331d0ba140fafabd1c678a80bd7c7249399fba6dbbcc31d9ea3",
+    "python.log": "e1e88045e534fdaa2b9233b6f1d6348a8535422295e5cb2843f3489111c3d728",
     "zipalign-debug.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "zipalign-release.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   }

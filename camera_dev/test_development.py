@@ -16,7 +16,8 @@ def repository(tmp_path, monkeypatch):
     dev.git("init", "-b", "main")
     (root / "seed.txt").write_text("baseline")
     dev.git("add", "seed.txt")
-    dev.git("-c", "user.name=Test", "-c", "user.email=test@localhost", "commit", "-m", "baseline")
+    dev.git("-c", "user.name=Test", "-c", "user.email=test@localhost", "-c", "commit.gpgsign=false",
+            "commit", "-m", "baseline")
     storage = root / ".git" / "alpha-test"
     storage.mkdir()
     with (storage / "test.lock").open("a") as lock:
