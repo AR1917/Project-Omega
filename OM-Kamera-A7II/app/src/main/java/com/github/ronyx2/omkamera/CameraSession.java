@@ -9,9 +9,12 @@ import android.graphics.Rect;
 
 import com.sony.scalar.hardware.CameraEx;
 import com.sony.scalar.hardware.avio.DisplayManager;
+import com.github.ronyx2.omkamera.AlphaSessionCapabilities.Feature;
+import com.github.ronyx2.omkamera.AlphaSessionCapabilities.Observation;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Owns the camera: opening, live view, reading and writing parameters, exposure values.
@@ -106,7 +109,7 @@ public class CameraSession {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Listener listener;
 
-    private CameraEx cameraEx;
+    private volatile CameraEx cameraEx;
     private Camera camera;
     private DisplayManager displayManager;
     /** Built-in flash popped up / external flash attached, as reported by the equipment callback */
@@ -133,6 +136,20 @@ public class CameraSession {
     }
 
     private final LiveView liveView = new LiveView();
+    private final AlphaSessionCapabilities capabilities = new AlphaSessionCapabilities();
+    private Map<Feature, String> capabilityDeclarations;
+
+    List<String[]> capabilityDetails() {
+        if (capabilityDeclarations == null) {
+            capabilityDeclarations = AlphaSessionCapabilities.declarations(getClass().getClassLoader());
+        }
+        Map<Feature, Observation> observed = capabilities.snapshot();
+        List<String[]> rows = new ArrayList<String[]>();
+        for (Feature feature : Feature.values()) {
+            rows.add(new String[]{feature.label, capabilityDeclarations.get(feature) + " / " + observed.get(feature).label});
+        }
+        return rows;
+    }
 
     private java.util.Map<String, String> probe;
 
@@ -154,7 +171,13 @@ public class CameraSession {
             // The RAW experiment owns the camera sequence
             return null;
         }
-        return liveView.frame(cameraEx);
+        CameraEx source = cameraEx;
+        byte[] jpeg = liveView.frame(source);
+        if (jpeg != null && jpeg.length >= 3 && (jpeg[0] & 255) == 255
+                && (jpeg[1] & 255) == 216 && (jpeg[2] & 255) == 255) {
+            capabilities.record(source, Feature.PREVIEW, Observation.OBSERVED);
+        }
+        return jpeg;
     }
 
     private volatile RawLab rawLab;
@@ -217,6 +240,7 @@ public class CameraSession {
         Log.info("open camera");
         cameraEx = CameraEx.open(0, null);
         camera = cameraEx.getNormalCamera();
+        capabilities.open(cameraEx);
         try {
             displayManager = new DisplayManager();
             readPixelAspect();
@@ -949,18 +973,24 @@ public class CameraSession {
     }
     private void registerPortraitListener() {
         final long token=portraitState.start();
+        final CameraEx source = cameraEx;
         try {
-            cameraEx.setFaceDetectionListener(new CameraEx.FaceDetectionListener() {
+            source.setFaceDetectionListener(new CameraEx.FaceDetectionListener() {
                 public void onFaceDetected(com.sony.scalar.meta.FaceInfo[] faces, CameraEx ex) {
-                    if (ex != cameraEx) return;
+                    if (ex != source || source != cameraEx) return;
+                    if (faces != null) capabilities.record(source, Feature.FACES, Observation.OBSERVED);
                     AlphaSubject.Face[] candidates = new AlphaSubject.Face[faces == null ? 0 : Math.min(faces.length,32)];
                     for (int i=0;i<candidates.length;i++) {
                         com.sony.scalar.meta.FaceInfo f=faces[i];
                         if(f!=null && f.rect!=null) candidates[i]=new AlphaSubject.Face(f.id,f.score,f.rect.left,f.rect.top,f.rect.right,f.rect.bottom,f.leftEye!=null && f.rightEye!=null && f.rect.contains(f.leftEye.x,f.leftEye.y) && f.rect.contains(f.rightEye.x,f.rightEye.y) && !f.leftEye.equals(f.rightEye));
+                        if (candidates[i] != null && candidates[i].valid() && candidates[i].eyes) {
+                            capabilities.record(source, Feature.EYES, Observation.OBSERVED);
+                        }
                     }
                     portraitState.update(token,candidates,android.os.SystemClock.uptimeMillis());
                 }
             });
+            capabilities.record(source, Feature.FACES, Observation.REGISTERED);
         } catch (Throwable t) { portraitState.stop(); Log.error("portrait listener",t); }
     }
 
@@ -1547,6 +1577,7 @@ public class CameraSession {
     }
 
     public void close() {
+        capabilities.close();
         shutterGate.clear();
         clearAppTimerTick();
         selfTimerEnd=0;
@@ -1773,7 +1804,10 @@ public class CameraSession {
                     }
                 }
             }
-            if(!out.isEmpty())focusFramesKey=key;
+            if (!out.isEmpty()) {
+                focusFramesKey = key;
+                capabilities.record(cameraEx, Feature.FOCUS_AREAS, Observation.OBSERVED);
+            }
             Log.info("focus frames mode=" + mode + " aspect=" + aspect + " count=" + out.size()
                     + (point != null ? " point=" + point[0] + "," + point[1] : "") + " range=" + flexRange);
         } catch (Throwable t) {

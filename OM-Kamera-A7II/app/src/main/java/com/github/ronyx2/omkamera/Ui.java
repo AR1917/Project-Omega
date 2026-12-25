@@ -2156,6 +2156,19 @@ public class Ui {
         out.add(Row.info("Plattform (API)", String.valueOf(d.getApiVersion())));
         out.add(Row.info("Android", Build.VERSION.RELEASE));
         out.add(Row.info("App-Version", BuildConfig.VERSION_NAME));
+        out.add(Row.sub("Sony API", "Session evidence", new Sub() {
+            @Override
+            public String title() { return "Sony API"; }
+
+            @Override
+            public List<Row> rows() {
+                List<Row> rows = new ArrayList<Row>();
+                for (String[] entry : session.capabilityDetails()) {
+                    rows.add(Row.info(entry[0], entry[1]));
+                }
+                return rows;
+            }
+        }));
         out.add(Row.action("App beenden", "", new Runnable() {
             @Override
             public void run() {
