@@ -1,0 +1,19 @@
+{
+  "release": "Camera Sprint 4",
+  "parent": "ALPHA_UNLOCKED_CAMERA_SPRINT3.zip",
+  "parent_sha256": "9f329d22cf39f07e64d6bcd2e60f0b2f1f9a52312d65a3bf7ed77c9b502ae11d",
+  "tests": {
+    "java": "passed, 24 new checks",
+    "python": "171 passed",
+    "preview_stub_compile": "passed",
+    "android_build": "not run",
+    "hardware": "not run"
+  },
+  "next": [
+    "SDK build preflight",
+    "capture restoration integration",
+    "preview geometry",
+    "lens metadata units",
+    "RAW buffer ownership"
+  ]
+}

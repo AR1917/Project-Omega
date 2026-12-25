@@ -1,0 +1,4 @@
+ANDROID_HOME=unset
+ANDROID_SDK_ROOT=unset
+adb absent
+/usr/bin/java

@@ -1,0 +1,9 @@
+# DEV22 — Integrated Photographic Quality
+Parent DEV21; independently reran baseline 136 tests. Six new tests, 142 total passed. Java regression rerun. Five improvements:
+1. Streaming calibration evidence schema 2 integrated into quality_workflow.raw_review; legacy schema 1 remains supported. Exact re-verification with stored row size and file hashes. Calibration remains diagnostic, not applied to pixels.
+2. Verify development records against reconstructed exact RGB16 output hashes and common declared source hash. This detects inconsistencies, not coordinated tampering or authenticity of source/algorithm claims.
+3. Read-only memory-mapped review of NPZ members via private scratch disk; member allowlist, 2 GiB uncompressed cap, 4 MiB report cap; chunked linear sample validation. No full-resolution memory benchmark; disk usage increases and original creation still allocates full images.
+4. Local manifest-driven fixture runner with source SHA256 and expected shape; staged review verified before exclusive publication. Mock backend tests only; actual ARW fixtures, rawpy and ExifTool unvalidated. Earlier successful fixtures remain if later fixture fails.
+5. Read-only Tk native pixel side-by-side review, explicit linear sRGB only, display transfer applied to preview only. Preview logic tested; GUI syntax checked, actual GUI/macOS not run.
+
+From computational/: `python integrated_quality.py verify review.npz`; `python integrated_quality.py fixtures manifest.json output_dir --approve-experimental`; `python quality_review_gui.py`. Manifest schema 1, fixtures array with path (relative to manifest), sha256 and shape [height,width,3]. Existing default processing and camera source unchanged. No actual photographic improvement claimed. Next: real fixture intake, memory profiling, provenance replay, quality review usability, capture-side diagnostics.

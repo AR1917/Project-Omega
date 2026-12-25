@@ -1,0 +1,120 @@
+{
+  "archive": "/workspace/scratch/72bc1171590f/sprint9/OM-Kamera-A7II/app/libs/openmemories-stubs.jar",
+  "sha256": "469a365be1272ae8b86c342dc76c13a1ca38c5bf0060ba89336512ed1ea80a83",
+  "checks": [
+    {
+      "owner": "com/sony/scalar/hardware/CameraSequence",
+      "kind": "method",
+      "name": "open",
+      "descriptor": "(Lcom/sony/scalar/hardware/CameraEx;)Lcom/sony/scalar/hardware/CameraSequence;",
+      "declared_directly": true,
+      "declared_in": "com/sony/scalar/hardware/CameraSequence"
+    },
+    {
+      "owner": "com/sony/scalar/hardware/CameraSequence",
+      "kind": "method",
+      "name": "storeImage",
+      "descriptor": "(Lcom/sony/scalar/hardware/CameraSequence$RawData;Z)V",
+      "declared_directly": true,
+      "declared_in": "com/sony/scalar/hardware/CameraSequence"
+    },
+    {
+      "owner": "com/sony/scalar/hardware/CameraSequence",
+      "kind": "method",
+      "name": "release",
+      "descriptor": "()V",
+      "declared_directly": true,
+      "declared_in": "com/sony/scalar/hardware/CameraSequence"
+    },
+    {
+      "owner": "com/sony/scalar/hardware/CameraSequence$BaseDevelopFilter",
+      "kind": "method",
+      "name": "addSource",
+      "descriptor": "(Lcom/sony/scalar/hardware/CameraSequence$RawData;Z)V",
+      "declared_directly": true,
+      "declared_in": "com/sony/scalar/hardware/CameraSequence$BaseDevelopFilter"
+    },
+    {
+      "owner": "com/sony/scalar/hardware/CameraSequence$BaseDevelopFilter",
+      "kind": "method",
+      "name": "execute",
+      "descriptor": "()Z",
+      "declared_directly": false,
+      "declared_in": "com/sony/scalar/graphics/imagefilter/ImageFilter"
+    },
+    {
+      "owner": "com/sony/scalar/hardware/CameraSequence$BaseDevelopFilter",
+      "kind": "method",
+      "name": "getNumberOfOutputs",
+      "descriptor": "()I",
+      "declared_directly": false,
+      "declared_in": "com/sony/scalar/graphics/imagefilter/ImageFilter"
+    },
+    {
+      "owner": "com/sony/scalar/hardware/CameraSequence$RawData",
+      "kind": "method",
+      "name": "getRawDataInfo",
+      "descriptor": "()Lcom/sony/scalar/hardware/CameraSequence$RawDataInfo;",
+      "declared_directly": true,
+      "declared_in": "com/sony/scalar/hardware/CameraSequence$RawData"
+    },
+    {
+      "owner": "com/sony/scalar/hardware/CameraSequence$RawDataInfo",
+      "kind": "field",
+      "name": "validSizeX",
+      "descriptor": "I",
+      "declared_directly": true,
+      "declared_in": "com/sony/scalar/hardware/CameraSequence$RawDataInfo"
+    },
+    {
+      "owner": "com/sony/scalar/hardware/CameraSequence$RawDataInfo",
+      "kind": "field",
+      "name": "validSizeY",
+      "descriptor": "I",
+      "declared_directly": true,
+      "declared_in": "com/sony/scalar/hardware/CameraSequence$RawDataInfo"
+    },
+    {
+      "owner": "com/sony/scalar/hardware/CameraSequence$RawDataInfo",
+      "kind": "field",
+      "name": "firstColor",
+      "descriptor": "I",
+      "declared_directly": true,
+      "declared_in": "com/sony/scalar/hardware/CameraSequence$RawDataInfo"
+    },
+    {
+      "owner": "com/sony/scalar/hardware/CameraEx",
+      "kind": "method",
+      "name": "getLensInfo",
+      "descriptor": "()Lcom/sony/scalar/hardware/CameraEx$LensInfo;",
+      "declared_directly": true,
+      "declared_in": "com/sony/scalar/hardware/CameraEx"
+    },
+    {
+      "owner": "com/sony/scalar/hardware/CameraEx",
+      "kind": "method",
+      "name": "setTrackingFocusListener",
+      "descriptor": "(Lcom/sony/scalar/hardware/CameraEx$TrackingFocusListener;)V",
+      "declared_directly": true,
+      "declared_in": "com/sony/scalar/hardware/CameraEx"
+    },
+    {
+      "owner": "com/sony/scalar/hardware/CameraEx$LensInfo",
+      "kind": "field",
+      "name": "LensId",
+      "descriptor": "J",
+      "declared_directly": true,
+      "declared_in": "com/sony/scalar/hardware/CameraEx$LensInfo"
+    },
+    {
+      "owner": "com/sony/scalar/hardware/CameraEx$LensInfo",
+      "kind": "field",
+      "name": "LensName",
+      "descriptor": "Ljava/lang/String;",
+      "declared_directly": true,
+      "declared_in": "com/sony/scalar/hardware/CameraEx$LensInfo"
+    }
+  ],
+  "runtime_verified": false,
+  "note": "Public declarations, including inherited declarations resolved within this archive. No proof of device API presence or behavior."
+}

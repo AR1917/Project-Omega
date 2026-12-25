@@ -1,0 +1,59 @@
+Compiled from "CameraSequence$RawDataInfo.j"
+public class com.sony.scalar.hardware.CameraSequence$RawDataInfo {
+  public int canvasSizeX;
+  public int canvasSizeY;
+  public int clpB;
+  public int clpGb;
+  public int clpGr;
+  public int clpOfst;
+  public int clpR;
+  public int compMode;
+  public int ddithOn;
+  public int ddithRstmod;
+  public int decompMode;
+  public int dithOn;
+  public int dithRstmod;
+  public int dp0;
+  public int dp1;
+  public int dp2;
+  public int dp3;
+  public int dth0;
+  public int dth1;
+  public int dth2;
+  public int dth3;
+  public int expBit;
+  public int firstColor;
+  public int marginOffsetX;
+  public int marginOffsetY;
+  public int marginSizeX;
+  public int marginSizeY;
+  public int p0;
+  public int p1;
+  public int p2;
+  public int p3;
+  public int rndBit;
+  public int th0;
+  public int th1;
+  public int th2;
+  public int th3;
+  public long unitDataOffset;
+  public int validOffsetX;
+  public int validOffsetY;
+  public int validSizeX;
+  public int validSizeY;
+  public int wbB;
+  public int wbR;
+  public com.sony.scalar.hardware.CameraSequence$RawDataInfo();
+}
+Compiled from "CameraEx$TrackingFocusInfo.j"
+public class com.sony.scalar.hardware.CameraEx$TrackingFocusInfo {
+  public static final java.lang.String DETECTED;
+  public static final java.lang.String OFF;
+  public static final java.lang.String SCANNING;
+  public static final java.lang.String TRACK_OFF;
+  public static final java.lang.String TRACK_ON;
+  public java.lang.String face;
+  public java.lang.String object;
+  public java.lang.String state;
+  public com.sony.scalar.hardware.CameraEx$TrackingFocusInfo();
+}

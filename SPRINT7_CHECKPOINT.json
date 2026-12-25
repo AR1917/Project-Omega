@@ -1,0 +1,10 @@
+{
+  "release": "Camera Sprint 7",
+  "parent_sha256": "596e52b1c40a20a9eceb878b29f970a8390de24fc824a7bbd0536529a6e0bece",
+  "mac_sha256": "64784e1569a25160334bdaef6b1a0335bbded1d75fcf01bc52a557a7ff7ca083",
+  "java_new_assertions": 23,
+  "python_passed": 171,
+  "android_build": false,
+  "hardware_test": false,
+  "next_batch_target": 50
+}

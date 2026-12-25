@@ -1,0 +1,8 @@
+# DEV28 — Standalone Camera Reliability Engine (host preview)
+Parent: DEV27. Five opt-in additions; no live camera wiring, no firmware or RAW changes.
+1. AlphaPreviewLifecycle: synchronized generation invalidation and monotonic frame admission; first frame seeds history, old tokens and out-of-order frames rejected. Caller must invalidate on every relevant transition.
+2. reliability.strict_json and verify_session: reject duplicate keys, nonstandard JSON constants, malformed metadata types, hashes and relative paths before existing session replay. Not authentication; use strict_json explicitly.
+3. patch_provenance: re-develop RAW with recorded default linear RGB16 options, compare exact green samples at explicit native ROI against NPY, fingerprint both inputs. Does not yet connect to MTF coverage (which uses normalized float patches); backend mock only.
+4. android_inventory: reads Gradle configuration, checks SDK platform, tools, wrapper and three JAR archives, records hashes. SDK and adb absent here. Not a build or dependency resolution.
+5. AlphaRestoreGuard: single-setting host transaction, readback before work and after restoration, tests partial writes, mismatches, failed restore, read failure, cancellation and timeout exceptions. No actual timeout scheduler, crash recovery or Sony API integration; callers must serialize access and inspect both result flags.
+Tests: 171 Python passed; Java suite passed, including 20 new assertions. Initial and second test runs failed on Gradle parser not accepting equals sign; corrected and reran. All logs included. Real ARW, full Android build, Mac and camera tests pending. No claims of improved photographic quality.

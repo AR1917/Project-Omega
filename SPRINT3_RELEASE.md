@@ -1,0 +1,10 @@
+# Camera Sprint 3 — host-tested source preview
+Parent: Camera Sprint 2; embedded Mac DEV31 ZIP preserved unchanged. No desktop photo editing changes.
+
+1. App-owned shutter callback receipt-generation guard, armed before native shutter requests and cleared on cancellation, failure, completion and close. Rejects callbacks queued in an old generation. Native direct-shutter idle callback path retained. Cannot distinguish an old native callback first delivered during a new capture; no native sequence ID available. CameraSession integration not SDK-compiled.
+2. Preview resource budget: reject empty or >4 MiB JPEG input and decoded dimensions exceeding 4096 per axis or 1,048,576 pixels before allocating analysis arrays. Recycle rejected decoded bitmap and clear stale analysis. Does not bound allocation within native acquisition or bitmap decoding itself. Limits chosen conservatively, not calibrated on hardware.
+3. Bidirectional preview peaking noise heuristic: use larger of horizontal and vertical lower-quartile second differences, cap threshold adjustment at 32, saturate integer addition. Synthetic stripes verified; not a sensor noise model or a measured autofocus improvement.
+4. Fixed-exposure RAW stack comparison rejects infinite shutter values, avoiding Infinity <= Infinity false acceptance. Existing tolerance unchanged; no new RAW capture method.
+5. Metadata-only reflection for RAW data info, valid width/height, unit offset and lens ID. Local javap confirms declarations, not runtime support or semantics. No field reads or new native invocations.
+
+Actual checks: full Java regression suite including 28 new assertions, 171 Python regression tests, LiveAnalysis compile with local stubs. No Android SDK/ADB available; no full APK or CameraSession compilation, no physical camera tests, no firmware changes. No physical image quality gain claimed. Keep factory protections. Before installation, verify Android build, model/firmware, backup originals, uninstall path and actual capture behavior. Native memory ownership and late callbacks remain unresolved; do not call undocumented native functions based on signatures alone.

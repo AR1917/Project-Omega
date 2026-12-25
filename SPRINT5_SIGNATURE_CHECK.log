@@ -1,0 +1,9 @@
+PASS java.lang.String LensType;
+PASS java.lang.String PhaseShiftSensor;
+PASS boolean FixedAperture;
+PASS int wide;
+PASS int tele;
+PASS boolean isRawFileStoreEnabled();
+PASS int getSize();
+PASS int read(java.nio.ByteBuffer, int, int);
+PASS boolean isValid();

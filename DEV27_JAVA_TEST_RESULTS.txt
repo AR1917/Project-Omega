@@ -1,0 +1,27 @@
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+3 warnings
+14 assertions passed
+5 preview test cases passed
+9 cinema assertions passed
+8 photo checks passed
+7 focus checks passed
+10 focus assist checks passed
+10 capture planning checks passed
+AlphaQuality: 9 checks passed
+AlphaBracket: 8 checks passed
+AlphaStackCapture: 10 checks passed
+AlphaAfRequest: 5 checks passed
+6 native metadata probe checks passed
+10 RAW lifecycle checks passed
+AlphaRawPipeline: 5 checks passed
+AlphaSubject: 10 checks passed
+AlphaEyeTarget: 10 checks passed
+AlphaMotion: 6 checks passed
+AlphaCfaRows: 6 checks passed
+AlphaEnhancedTiff: 42 checks passed
+AlphaRgbRows: 12 checks passed
+AlphaGeometryRows: identity, radial direction, channel separation, center, singleton, budget, invalid and incomplete stream checks passed
+AlphaPreviewGeometryTest: 4 checks passed
+AlphaPreviewGateTest: 9 checks passed

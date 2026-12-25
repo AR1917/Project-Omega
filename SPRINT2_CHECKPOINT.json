@@ -1,0 +1,31 @@
+{
+  "release": "CAMERA_SPRINT2",
+  "parent": "ALPHA_UNLOCKED_CAMERA_SPRINT1.zip",
+  "archive": "ALPHA_UNLOCKED_CAMERA_SPRINT2.zip",
+  "batch_completed": 5,
+  "python_tests": 171,
+  "java_regression": "passed",
+  "improvements": [
+    "sequence and BULB AF callback invalidation",
+    "generation-scoped app timer",
+    "atomic face observation",
+    "preview near-clipping and any-channel clipping",
+    "metadata-only native preview probe"
+  ],
+  "next": [
+    "Android SDK build validation",
+    "same-session shutter callback investigation",
+    "preview overlay geometry validation",
+    "native buffer ownership research",
+    "capture setting restoration integration"
+  ],
+  "blockers": [
+    "real ARW fixtures absent",
+    "rawpy and ExifTool unvalidated",
+    "native preview timestamps and ROI unavailable",
+    "full Android build, macOS and physical camera untested"
+  ],
+  "policy": "experimental opt-in; preserve originals; no firmware changes",
+  "mac_branch": "ALPHA_UNLOCKED_Mac_DEV31.zip",
+  "new_java_checks": 22
+}

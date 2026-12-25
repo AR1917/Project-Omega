@@ -1,0 +1,159 @@
+........................................................................ [ 62%]
+......................FF..F.................                             [100%]
+=================================== FAILURES ===================================
+_______________________________ test_projection ________________________________
+
+    def test_projection():
+        a,fs=fixture(); b=cv2.resize(fs[0],(64,64)); f=a[1::2,1::2].copy()
+>       r=heldout(a,b,f,(.5,.5),np.ones((64,64)),[[1]])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test_resolution_review.py:18: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+candidate = array([[[0.66350204, 0.6655586 , 0.4607279 ],
+        [0.30006096, 0.13775149, 0.36835822],
+        [0.38593125, 0.131...70495, 0.71905434, 0.27158487],
+        [0.46111572, 0.69033486, 0.45658436]]],
+      shape=(64, 64, 3), dtype=float32)
+baseline = array([[[0.66350204, 0.6655586 , 0.4607279 ],
+        [0.59410936, 0.5320921 , 0.3790785 ],
+        [0.45532393, 0.265...26504, 0.4276058 , 0.48296043],
+        [0.6321173 , 0.39503008, 0.55020314]]],
+      shape=(64, 64, 3), dtype=float32)
+frame = array([[[0.24104644, 0.61291385, 0.27579078],
+        [0.754762  , 0.3555938 , 0.22308637],
+        [0.39235756, 0.521...7682 , 0.6824181 , 0.13641128],
+        [0.46111572, 0.69033486, 0.45658436]]],
+      shape=(32, 32, 3), dtype=float32)
+shift = (0.5, 0.5)
+support = array([[1., 1., 1., ..., 1., 1., 1.],
+       [1., 1., 1., ..., 1., 1., 1.],
+       [1., 1., 1., ..., 1., 1., 1.],
+    ... 1., 1., ..., 1., 1., 1.],
+       [1., 1., 1., ..., 1., 1., 1.],
+       [1., 1., 1., ..., 1., 1., 1.]], shape=(64, 64))
+psf = [[1]]
+
+    def heldout(candidate, baseline, frame, shift, support, psf):
+        """Forward-project both 2x grids using supplied high-grid PSF and translation.
+        Only fully supported PSF footprints count; no independent resolution proof.
+        """
+        a,b,f=map(linear,(candidate,baseline,frame)); h,w=f.shape[:2]
+        k=np.asarray(psf,np.float32); s=np.asarray(support); d=np.asarray(shift,float)
+        if a.shape!=b.shape or a.shape!=(2*h,2*w,3) or s.shape!=a.shape[:2] or not np.isfinite(s).all() or np.any(s<0) or d.shape!=(2,) or not np.isfinite(d).all() or np.any(abs(d)>64) or k.ndim!=2 or any(n%2!=1 or n>15 for n in k.shape) or not np.isfinite(k).all() or np.any(k<0) or k.sum()<=0:
+            raise ValueError('Invalid projection calibration')
+        k=k/k.sum(); y,x=np.indices((h,w),dtype=np.float32); x=2*(x+d[0]); y=2*(y+d[1]);
+        valid=cv2.erode((s>0).astype(np.uint8),np.ones(k.shape,np.uint8),borderType=cv2.BORDER_CONSTANT,borderValue=0)
+>       mask=cv2.remap(valid.astype(np.float32),x,y,cv2.INTER_LINEAR)>.9999
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       cv2.error: OpenCV(4.13.0) /io/opencv/modules/imgproc/src/imgwarp.cpp:1670: error: (-215:Assertion failed) ((map1.type() == CV_32FC2 || map1.type() == CV_16SC2) && map2.empty()) || (map1.type() == CV_32FC1 && map2.type() == CV_32FC1) in function 'remap'
+
+resolution_review.py:36: error
+__________________________ test_projection_no_support __________________________
+
+    def test_projection_no_support():
+        a,fs=fixture()
+>       with pytest.raises(ValueError): heldout(a,a,fs[0],(0,0),np.zeros((64,64)),[[1]])
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test_resolution_review.py:23: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+candidate = array([[[0.66350204, 0.6655586 , 0.4607279 ],
+        [0.30006096, 0.13775149, 0.36835822],
+        [0.38593125, 0.131...70495, 0.71905434, 0.27158487],
+        [0.46111572, 0.69033486, 0.45658436]]],
+      shape=(64, 64, 3), dtype=float32)
+baseline = array([[[0.66350204, 0.6655586 , 0.4607279 ],
+        [0.30006096, 0.13775149, 0.36835822],
+        [0.38593125, 0.131...70495, 0.71905434, 0.27158487],
+        [0.46111572, 0.69033486, 0.45658436]]],
+      shape=(64, 64, 3), dtype=float32)
+frame = array([[[0.66350204, 0.6655586 , 0.4607279 ],
+        [0.38593125, 0.13169263, 0.1341304 ],
+        [0.4044633 , 0.781...70825, 0.5253329 , 0.28123233],
+        [0.6321173 , 0.39503008, 0.55020314]]],
+      shape=(32, 32, 3), dtype=float32)
+shift = (0, 0)
+support = array([[0., 0., 0., ..., 0., 0., 0.],
+       [0., 0., 0., ..., 0., 0., 0.],
+       [0., 0., 0., ..., 0., 0., 0.],
+    ... 0., 0., ..., 0., 0., 0.],
+       [0., 0., 0., ..., 0., 0., 0.],
+       [0., 0., 0., ..., 0., 0., 0.]], shape=(64, 64))
+psf = [[1]]
+
+    def heldout(candidate, baseline, frame, shift, support, psf):
+        """Forward-project both 2x grids using supplied high-grid PSF and translation.
+        Only fully supported PSF footprints count; no independent resolution proof.
+        """
+        a,b,f=map(linear,(candidate,baseline,frame)); h,w=f.shape[:2]
+        k=np.asarray(psf,np.float32); s=np.asarray(support); d=np.asarray(shift,float)
+        if a.shape!=b.shape or a.shape!=(2*h,2*w,3) or s.shape!=a.shape[:2] or not np.isfinite(s).all() or np.any(s<0) or d.shape!=(2,) or not np.isfinite(d).all() or np.any(abs(d)>64) or k.ndim!=2 or any(n%2!=1 or n>15 for n in k.shape) or not np.isfinite(k).all() or np.any(k<0) or k.sum()<=0:
+            raise ValueError('Invalid projection calibration')
+        k=k/k.sum(); y,x=np.indices((h,w),dtype=np.float32); x=2*(x+d[0]); y=2*(y+d[1]);
+        valid=cv2.erode((s>0).astype(np.uint8),np.ones(k.shape,np.uint8),borderType=cv2.BORDER_CONSTANT,borderValue=0)
+>       mask=cv2.remap(valid.astype(np.float32),x,y,cv2.INTER_LINEAR)>.9999
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       cv2.error: OpenCV(4.13.0) /io/opencv/modules/imgproc/src/imgwarp.cpp:1670: error: (-215:Assertion failed) ((map1.type() == CV_32FC2 || map1.type() == CV_16SC2) && map2.empty()) || (map1.type() == CV_32FC1 && map2.type() == CV_32FC1) in function 'remap'
+
+resolution_review.py:36: error
+_________________________________ test_review __________________________________
+
+    def test_review():
+        a,fs=fixture(); f=cv2.remap(a,*[z.astype(np.float32) for z in np.meshgrid(np.arange(32)*2+.5,np.arange(32)*2+.5)],cv2.INTER_LINEAR)
+>       out,s,r=review(fs,SH,[1]*4,f,(.25,.25),[[1]])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test_resolution_review.py:36: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+resolution_review.py:85: in review
+    report=dict(sampling=p,projection=heldout(out,base,f,holdout_shift,s,psf),texture=texture(base,out),supported_fraction=float(np.mean(s>0)),automatic_master_export=False)
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+candidate = array([[[0.66350204, 0.6655586 , 0.4607279 ],
+        [0.30006096, 0.13775149, 0.36835822],
+        [0.38593125, 0.131...70495, 0.71905434, 0.27158487],
+        [0.46111572, 0.69033486, 0.45658436]]],
+      shape=(64, 64, 3), dtype=float32)
+baseline = array([[[0.66350204, 0.6655586 , 0.4607279 ],
+        [0.59410936, 0.5320921 , 0.3790785 ],
+        [0.45532393, 0.265...26504, 0.4276058 , 0.48296043],
+        [0.6321173 , 0.39503008, 0.55020314]]],
+      shape=(64, 64, 3), dtype=float32)
+frame = array([[[0.37416324, 0.46451685, 0.4626473 ],
+        [0.54387695, 0.34265915, 0.19657983],
+        [0.3969459 , 0.455...05936, 0.47992563, 0.34573537],
+        [0.5392096 , 0.6243237 , 0.45895088]]],
+      shape=(32, 32, 3), dtype=float32)
+shift = (0.25, 0.25)
+support = array([[1., 1., 1., ..., 1., 1., 1.],
+       [1., 1., 1., ..., 1., 1., 1.],
+       [1., 1., 1., ..., 1., 1., 1.],
+    ...., 1., 1.],
+       [1., 1., 1., ..., 1., 1., 1.],
+       [1., 1., 1., ..., 1., 1., 1.]], shape=(64, 64), dtype=float32)
+psf = [[1]]
+
+    def heldout(candidate, baseline, frame, shift, support, psf):
+        """Forward-project both 2x grids using supplied high-grid PSF and translation.
+        Only fully supported PSF footprints count; no independent resolution proof.
+        """
+        a,b,f=map(linear,(candidate,baseline,frame)); h,w=f.shape[:2]
+        k=np.asarray(psf,np.float32); s=np.asarray(support); d=np.asarray(shift,float)
+        if a.shape!=b.shape or a.shape!=(2*h,2*w,3) or s.shape!=a.shape[:2] or not np.isfinite(s).all() or np.any(s<0) or d.shape!=(2,) or not np.isfinite(d).all() or np.any(abs(d)>64) or k.ndim!=2 or any(n%2!=1 or n>15 for n in k.shape) or not np.isfinite(k).all() or np.any(k<0) or k.sum()<=0:
+            raise ValueError('Invalid projection calibration')
+        k=k/k.sum(); y,x=np.indices((h,w),dtype=np.float32); x=2*(x+d[0]); y=2*(y+d[1]);
+        valid=cv2.erode((s>0).astype(np.uint8),np.ones(k.shape,np.uint8),borderType=cv2.BORDER_CONSTANT,borderValue=0)
+>       mask=cv2.remap(valid.astype(np.float32),x,y,cv2.INTER_LINEAR)>.9999
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       cv2.error: OpenCV(4.13.0) /io/opencv/modules/imgproc/src/imgwarp.cpp:1670: error: (-215:Assertion failed) ((map1.type() == CV_32FC2 || map1.type() == CV_16SC2) && map2.empty()) || (map1.type() == CV_32FC1 && map2.type() == CV_32FC1) in function 'remap'
+
+resolution_review.py:36: error
+=========================== short test summary info ============================
+FAILED test_resolution_review.py::test_projection - cv2.error: OpenCV(4.13.0) /io/opencv/modules/imgproc/src/imgwarp.cpp:1670: error: (-215:Assertion failed) ((map1.type() == CV_32FC2 || map1.type() == CV_16SC2) && map2.empty()) || (map1.type() == CV_32FC1 && map2.type() == CV_32FC1) in function 'remap'
+FAILED test_resolution_review.py::test_projection_no_support - cv2.error: OpenCV(4.13.0) /io/opencv/modules/imgproc/src/imgwarp.cpp:1670: error: (-215:Assertion failed) ((map1.type() == CV_32FC2 || map1.type() == CV_16SC2) && map2.empty()) || (map1.type() == CV_32FC1 && map2.type() == CV_32FC1) in function 'remap'
+FAILED test_resolution_review.py::test_review - cv2.error: OpenCV(4.13.0) /io/opencv/modules/imgproc/src/imgwarp.cpp:1670: error: (-215:Assertion failed) ((map1.type() == CV_32FC2 || map1.type() == CV_16SC2) && map2.empty()) || (map1.type() == CV_32FC1 && map2.type() == CV_32FC1) in function 'remap'
+3 failed, 113 passed in 0.82s

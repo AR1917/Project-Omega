@@ -1,0 +1,33 @@
+{
+  "compile_sdk": "35",
+  "agp": "8.13.2",
+  "gradle_distribution": "https\\://services.gradle.org/distributions/gradle-8.14.3-bin.zip",
+  "checks": {
+    "java": true,
+    "javac": true,
+    "adb": false,
+    "platform": false,
+    "wrapper_script": true,
+    "jars": true
+  },
+  "jars": {
+    "app/libs/openmemories-stubs.jar": {
+      "valid_archive": true,
+      "sha256": "469a365be1272ae8b86c342dc76c13a1ca38c5bf0060ba89336512ed1ea80a83"
+    },
+    "app/libs/openmemories-framework.jar": {
+      "valid_archive": true,
+      "sha256": "4b58bcf57556f5b5f5deb5821bccd54afddd7dc3b8ddcf96534a01734055b2c0"
+    },
+    "gradle/wrapper/gradle-wrapper.jar": {
+      "valid_archive": true,
+      "sha256": "7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172"
+    }
+  },
+  "missing": [
+    "adb",
+    "platform"
+  ],
+  "android_build_validated": false,
+  "installation_authorized": false
+}

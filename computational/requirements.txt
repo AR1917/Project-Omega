@@ -1,0 +1,6 @@
+numpy
+opencv-python
+tifffile
+rawpy
+
+Pillow

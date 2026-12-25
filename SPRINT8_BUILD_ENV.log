@@ -1,0 +1,13 @@
+openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)
+OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)
+javac:
+not installed; compiler module fallback
+Gradle:
+not installed
+adb:
+not installed
+ANDROID_HOME=unset
+ANDROID_SDK_ROOT=unset
+Python 3.12.16
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3: No module named pytest

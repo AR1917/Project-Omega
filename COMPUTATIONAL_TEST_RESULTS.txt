@@ -1,0 +1,5 @@
+----------------------------------------------------------------------
+Ran 61 tests in 0.058s
+
+OK
+Accepted 1 of 1 Reference: /tmp/tmpz0w42ezr/a.tif

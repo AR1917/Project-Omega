@@ -1,0 +1,1 @@
+package android.graphics; public class Bitmap {public enum Config{ARGB_8888} public int getWidth(){return 12;}public int getHeight(){return 12;}public void getPixels(int[] p,int o,int s,int x,int y,int w,int h){}public void recycle(){}public static Bitmap createBitmap(int[] p,int w,int h,Config c){return new Bitmap();}}

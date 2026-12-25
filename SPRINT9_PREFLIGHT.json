@@ -1,0 +1,71 @@
+{
+  "target": "ILCE-7M2 / 4.01",
+  "checks": {
+    "full_jdk": false,
+    "gradle_8_14_3_cached": false,
+    "agp_8_13_2_cached": false,
+    "sdk_platform_35": false,
+    "sdk_build_tools": false,
+    "arm_prebuilts_inspected": true,
+    "mac_unchanged": true
+  },
+  "missing": [
+    "full_jdk",
+    "gradle_8_14_3_cached",
+    "agp_8_13_2_cached",
+    "sdk_platform_35",
+    "sdk_build_tools"
+  ],
+  "native": [
+    {
+      "name": "libomkheif.so",
+      "bytes": 3082432,
+      "sha256": "4c1ed848b129ca8cf5ac4bdc34d9ae6e67284ac1c6a2138dec8995d8760c357c",
+      "format": "ELF32 little-endian ARM EABI5 ET_DYN",
+      "needed": [
+        "libm.so",
+        "libstdc++.so",
+        "libc.so",
+        "libdl.so"
+      ],
+      "runtime_verified": false,
+      "root_component": false
+    },
+    {
+      "name": "libomkroot.so",
+      "bytes": 13708,
+      "sha256": "10373e8131d54afea02e4b0f09179dabc96378d490af13ec5026225432231684",
+      "format": "ELF32 little-endian ARM EABI5 ET_DYN",
+      "needed": [
+        "libdl.so",
+        "libstdc++.so",
+        "libm.so",
+        "libc.so"
+      ],
+      "runtime_verified": false,
+      "root_component": true
+    },
+    {
+      "name": "librawcore.so",
+      "bytes": 30092,
+      "sha256": "8469c8b6cc909c265fab59ab0f46a8d1cc3307cac6f0f78bb534a101b3303fe4",
+      "format": "ELF32 little-endian ARM EABI5 ET_DYN",
+      "needed": [
+        "libz.so",
+        "libstdc++.so",
+        "libm.so",
+        "libc.so",
+        "libdl.so"
+      ],
+      "runtime_verified": false,
+      "root_component": false
+    }
+  ],
+  "native_errors": [],
+  "root_component_present": true,
+  "build_attempt_permitted": false,
+  "apk_built": false,
+  "hardware_verified": false,
+  "install_permitted": false,
+  "note": "Root library is inherited and must be isolated/reviewed before installation. No native code was loaded."
+}

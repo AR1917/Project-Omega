@@ -1,0 +1,9 @@
+model,function,static_elf_symbol,size_bytes
+a7II,SCALARDAEMON::CommandProcessorMovieSetParameters::AsyncProcessor::setMovieFormat(),0x179449,138
+a7II,SCALARDAEMON::CommandProcessorMovieSetParameters::AsyncProcessor::setOutputFormat(),0x1794d3,244
+a7II,SCALARDAEMON::Utility::getImagerAspectRatio(),0x147e63,82
+a7II,"SCALARDAEMON::CommandProcessorMovieSetParameters::AsyncProcessor::getMovieHSize(int, int, int, int*)",0x178909,144
+a7RII,SCALARDAEMON::CommandProcessorMovieSetParameters::AsyncProcessor::setMovieFormat(),0x1849f3,618
+a7RII,SCALARDAEMON::Utility::getImagerAspectRatio(),0x151c03,82
+a7SII,SCALARDAEMON::CommandProcessorMovieSetParameters::AsyncProcessor::setMovieFormat(),0x181c07,618
+a7SII,SCALARDAEMON::Utility::getImagerAspectRatio(),0x14eebf,82

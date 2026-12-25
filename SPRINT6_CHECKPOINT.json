@@ -1,0 +1,10 @@
+{
+  "release": "Camera Sprint 6",
+  "parent_sha256": "4fa12257867136eddd73745014fb957cf7328f229af0d588c4d98ee4d4a188df",
+  "mac_sha256": "64784e1569a25160334bdaef6b1a0335bbded1d75fcf01bc52a557a7ff7ca083",
+  "java_new_assertions": 25,
+  "python_passed": 171,
+  "stub_signature_checks": 5,
+  "android_build": false,
+  "hardware_test": false
+}

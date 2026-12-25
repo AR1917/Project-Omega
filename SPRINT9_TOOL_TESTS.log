@@ -1,0 +1,11 @@
+test_actual_prebuilts (__main__.TestTools.test_actual_prebuilts) ... ok
+test_bundled_stub_descriptors (__main__.TestTools.test_bundled_stub_descriptors) ... ok
+test_missing_sdk_fails_closed (__main__.TestTools.test_missing_sdk_fails_closed) ... ok
+test_no_classes_are_missing_declarations (__main__.TestTools.test_no_classes_are_missing_declarations) ... ok
+test_truncated_class (__main__.TestTools.test_truncated_class) ... ok
+test_wrong_arch (__main__.TestTools.test_wrong_arch) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.045s
+
+OK

@@ -1,0 +1,10 @@
+# DEV17 — Guarded equal-exposure stack evaluation
+
+Parent: DEV16. Five opt-in desktop improvements in computational/guarded_stack.py:
+1. Strict caller-supplied capture metadata matching (ILCE-7M2, lens, focal length, aperture, shutter, ISO, encoding and fixed-focus identifier); normalized matching float32 RGB validation.
+2. Noise-adjusted first-difference sharpness score with a supplied shot/read variance model; reference selection.
+3. Forward/reverse translation consistency, conservative residual mask, eroded motion boundaries, clipped-pixel protection, duplicate rejection and exact reference fallback where support is absent.
+4. Native-grid comparison with changed-pixel counts, unsupported changes, new clipping, support coverage and gradient energy diagnostics.
+5. Explicit approval for changed candidates and blocked export for new clipping or unsupported changes; verified, exclusive NPZ publication with reference, candidate, support and report.
+
+Usage: import Capture, evaluate, export_review from guarded_stack (computational directory on Python path). Supply 2–8 normalized float32 linear RGB frames and matching Capture records plus measured shot/read variance parameters. evaluate returns reference, candidate, support, report; inspect compare(reference,candidate,support) before calling export_review(new_path, reference,candidate,support,report,approve=True). NPZ is a review bundle, not a display-ready master. No GUI or EXIF extraction integration; caller metadata is not authenticated. No automatic acceptance of changed pixels. Original RAW and existing defaults unchanged. Translation only, interpolation can soften details, residual mask can reject good frames or miss subtle motion; gradient energy is not proof of genuine detail. No super-resolution claim. Full-frame memory usage can be substantial. Synthetic tests only; actual ARW, macOS, full Android build and camera remain untested. Initial motion test assumed a moving patch would always permit alignment; actual conservative rejection is acceptable. Split into isolated mask test and end-to-end fallback test. Final 109 Python tests passed and Java regression suite exited 0. 

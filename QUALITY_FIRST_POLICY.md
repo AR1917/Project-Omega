@@ -1,0 +1,7 @@
+# Quality-first policy — DEV13.1
+
+Supersedes DEV13 composition defaults. Default crop aggression is zero in GUI, API proposal and batch CLI. Non-native aspect ratios require explicit relaxation of the retained-pixel constraint. Rotation and perspective require explicit resampling acknowledgment in the GUI. Export verifies every retained pixel and dtype against the intended output before atomic publication; a failed verification leaves no published TIFF. This verifies export fidelity, not whether upstream processing improved the image.
+
+Release requirements for future enhancements: preserve ARW; retain an unenhanced reference; no automatic generative detail or enlargement; validate against actual a7 II RAW fixtures for fine texture, noise, color, clipping, artifacts, geometry, and resolution; reject unvalidated automatic changes; retain full-resolution master and separate derivatives; benchmark at center and corners, multiple ISO settings and both lenses. Aesthetic ranking must never override hard resolution and protection constraints. No claim of zero detail loss from demosaicing or geometric resampling.
+
+78 Python tests passed, including three new policy tests. Camera source unchanged; Java suite not rerun for this desktop-only patch. GUI and actual ARW processing remain untested. Color/metadata limitations and production release gates in DEV13 remain applicable. Other experimental processing modules remain available, not newly validated or globally disabled by this patch.

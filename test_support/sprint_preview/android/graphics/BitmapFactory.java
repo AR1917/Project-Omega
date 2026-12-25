@@ -1,0 +1,1 @@
+package android.graphics;public class BitmapFactory {public static class Options{public int inSampleSize,outWidth,outHeight;public boolean inJustDecodeBounds;public Bitmap.Config inPreferredConfig;}public static Bitmap decodeByteArray(byte[] b,int o,int n,Options p){return new Bitmap();}}

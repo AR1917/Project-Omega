@@ -1,0 +1,79 @@
+Compiled from "CameraSequence$RawData.j"
+public class com.sony.scalar.hardware.CameraSequence$RawData extends com.sony.scalar.hardware.DeviceMemory {
+  public com.sony.scalar.hardware.CameraSequence$RawDataInfo getRawDataInfo();
+}
+Compiled from "CameraSequence$RawDataInfo.j"
+public class com.sony.scalar.hardware.CameraSequence$RawDataInfo {
+  public int canvasSizeX;
+  public int canvasSizeY;
+  public int clpB;
+  public int clpGb;
+  public int clpGr;
+  public int clpOfst;
+  public int clpR;
+  public int compMode;
+  public int ddithOn;
+  public int ddithRstmod;
+  public int decompMode;
+  public int dithOn;
+  public int dithRstmod;
+  public int dp0;
+  public int dp1;
+  public int dp2;
+  public int dp3;
+  public int dth0;
+  public int dth1;
+  public int dth2;
+  public int dth3;
+  public int expBit;
+  public int firstColor;
+  public int marginOffsetX;
+  public int marginOffsetY;
+  public int marginSizeX;
+  public int marginSizeY;
+  public int p0;
+  public int p1;
+  public int p2;
+  public int p3;
+  public int rndBit;
+  public int th0;
+  public int th1;
+  public int th2;
+  public int th3;
+  public long unitDataOffset;
+  public int validOffsetX;
+  public int validOffsetY;
+  public int validSizeX;
+  public int validSizeY;
+  public int wbB;
+  public int wbR;
+  public com.sony.scalar.hardware.CameraSequence$RawDataInfo();
+}
+Compiled from "CameraSequence$BaseDevelopFilter.j"
+public abstract class com.sony.scalar.hardware.CameraSequence$BaseDevelopFilter extends com.sony.scalar.graphics.imagefilter.ImageFilter {
+  public com.sony.scalar.hardware.CameraSequence$BaseDevelopFilter();
+  public void addSource(com.sony.scalar.hardware.CameraSequence$RawData);
+  public void addSource(com.sony.scalar.hardware.CameraSequence$RawData, boolean);
+  public void setSource(int, com.sony.scalar.hardware.CameraSequence$RawData, boolean);
+  public void setSource(com.sony.scalar.hardware.CameraSequence$RawData);
+  public void setSource(com.sony.scalar.hardware.CameraSequence$RawData, boolean);
+}
+Compiled from "CameraEx$LensInfo.j"
+public class com.sony.scalar.hardware.CameraEx$LensInfo {
+  public static final java.lang.String LENS_TYPE_A_MOUNT;
+  public static final java.lang.String LENS_TYPE_E_MOUNT;
+  public static final java.lang.String LENS_TYPE_OTHER;
+  public static final java.lang.String PHASE_SHIFT_SENSOR_15POINT;
+  public static final java.lang.String PHASE_SHIFT_SENSOR_OTHER;
+  public static final java.lang.String PHASE_SHIFT_SENSOR_UNKNOWN;
+  public boolean FixedAperture;
+  public com.sony.scalar.hardware.CameraEx$WideTele FocalLength;
+  public long LensId;
+  public java.lang.String LensName;
+  public java.lang.String LensType;
+  public int LensVersion;
+  public com.sony.scalar.hardware.CameraEx$WideTele MaxFValue;
+  public com.sony.scalar.hardware.CameraEx$WideTele MinFValue;
+  public java.lang.String PhaseShiftSensor;
+  public com.sony.scalar.hardware.CameraEx$LensInfo();
+}

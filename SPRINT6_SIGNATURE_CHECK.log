@@ -1,0 +1,5 @@
+PASS void setTrackingFocusListener(com.sony.scalar.hardware.CameraEx$TrackingFocusListener);
+PASS java.lang.String state;
+PASS com.sony.scalar.hardware.CameraEx$FocusAreaInfos[] getFocusAreaInfos(int);
+PASS int validOffsetX;
+PASS int validOffsetY;

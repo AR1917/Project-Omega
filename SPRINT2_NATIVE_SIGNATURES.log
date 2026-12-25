@@ -1,0 +1,54 @@
+Compiled from "CameraSequence.j"
+public class com.sony.scalar.hardware.CameraSequence {
+  public static final com.sony.scalar.hardware.CameraSequence open(com.sony.scalar.hardware.CameraEx);
+  public final void displayImage(com.sony.scalar.graphics.OptimizedImage, boolean);
+  public final com.sony.scalar.hardware.CameraEx getCameraEx();
+  public final com.sony.scalar.hardware.CameraSequence$PreviewPluginResult getPreviewPluginResult();
+  public final com.sony.scalar.hardware.CameraSequence$PreviewSequenceFrameInfo getPreviewSequenceFrameInfo();
+  public final com.sony.scalar.hardware.DeviceMemory[] getPreviewSequenceFrames(int);
+  public final com.sony.scalar.hardware.CameraSequence$YcDataInfo getYcDataInfo(com.sony.scalar.graphics.OptimizedImage);
+  public final boolean isSplitExposureSupported();
+  public final void release();
+  public final void setDebugCallback(com.sony.scalar.hardware.CameraSequence$DebugCallback);
+  public final void setOneShotPreviewPluginCallback(com.sony.scalar.hardware.CameraSequence$PreviewPluginCallback);
+  public final void setPreviewPlugin(com.sony.scalar.hardware.DSP);
+  public final void setReleaseLock(boolean);
+  public final void setShutterSequenceCallback(com.sony.scalar.hardware.CameraSequence$ShutterSequenceCallback);
+  public final void setShutterSequenceCallback(com.sony.scalar.hardware.CameraSequence$ShutterSequenceCallback, com.sony.scalar.hardware.CameraSequence$Options);
+  public final void setSplitShutterSequenceCallback(com.sony.scalar.hardware.CameraSequence$SplitShutterSequenceCallback);
+  public final void setSplitShutterSequenceCallback(com.sony.scalar.hardware.CameraSequence$SplitShutterSequenceCallback, com.sony.scalar.hardware.CameraSequence$Options);
+  public final void startPreviewSequence(com.sony.scalar.hardware.CameraSequence$Options);
+  public final void stopPreviewSequence();
+  public final void storeImage(com.sony.scalar.graphics.OptimizedImage, boolean);
+  public final void storeImage(com.sony.scalar.graphics.OptimizedImage, boolean, boolean);
+  public final void storeImage(com.sony.scalar.hardware.CameraSequence$RawData, boolean);
+  public final void storeImage(com.sony.scalar.hardware.CameraSequence$RawData, boolean, boolean);
+  public final java.lang.Object testCommand(int, int, int, java.lang.Object);
+  public final void updatePreviewSequence(com.sony.scalar.hardware.CameraSequence$Options);
+}
+Compiled from "CameraSequence$PreviewSequenceFrameInfo.j"
+public class com.sony.scalar.hardware.CameraSequence$PreviewSequenceFrameInfo {
+  public byte[] detailData;
+  public com.sony.scalar.hardware.CameraSequence$PreviewSequenceFrameInfo();
+}
+Compiled from "CameraSequence$PreviewPluginResult.j"
+public class com.sony.scalar.hardware.CameraSequence$PreviewPluginResult {
+  public byte[] analyzedData;
+  public com.sony.scalar.hardware.CameraSequence$PreviewPluginResult();
+}
+Compiled from "DeviceMemory.j"
+public abstract class com.sony.scalar.hardware.DeviceMemory {
+  public static final int MEM_UNIT_GENERAL_WORK_FIXED;
+  public static final int MEM_UNIT_SA_PARAM;
+  public static final int MEM_UNIT_SA_PARAM_DOUBLE;
+  public static final int MEM_UNIT_SA_PARAM_ZOOM_NR;
+  public static final int MEM_UNIT_YC_IMAGE;
+  public static final int MEM_UNIT_YC_IMAGE_1_16;
+  public static final int MEM_UNIT_YC_IMAGE_1_2;
+  public static final int MEM_UNIT_YC_IMAGE_1_4;
+  public static final int MEM_UNIT_YC_IMAGE_1_8;
+  public static final int MEM_UNIT_YC_IMAGE_3_4;
+  public static final int MEM_UNIT_YC_IMAGE_DOUBLE;
+  public boolean isValid();
+  public void release();
+}

@@ -1,0 +1,35 @@
+{
+  "release": "Sprint 9 manual checkpoint \u2014 BLOCKED",
+  "parent": "ALPHA_UNLOCKED_CAMERA_SPRINT8_MANUAL.zip",
+  "parent_sha256": "f65c85194dfad18b22709a1aa4149d9c5cd5edaf3f4cc4e14e2d8fb828eb9e7a",
+  "mac_sha256": "64784e1569a25160334bdaef6b1a0335bbded1d75fcf01bc52a557a7ff7ca083",
+  "implemented_changes": 5,
+  "java_new_checks": 23,
+  "java_suite_passed": true,
+  "python_unittest_passed": 6,
+  "pytest_regression_passed_this_run": null,
+  "stub_descriptors_resolved": 14,
+  "native_prebuilt_inspected": 3,
+  "android_build": false,
+  "genuine_raw_samples": 0,
+  "hardware_verified": false,
+  "install_permitted": false,
+  "dependent_sprints_pending": [
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21
+  ],
+  "modified_parent_files": [
+    "OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java",
+    "test.sh"
+  ]
+}

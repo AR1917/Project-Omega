@@ -1,0 +1,13 @@
+{
+  "shape": [
+    4000,
+    6000,
+    3
+  ],
+  "synthetic": true,
+  "focus_seconds": 0.3561625679994904,
+  "total_seconds": 0.5571652290000202,
+  "traced_peak_bytes": 352153497,
+  "input_bytes": 288000000,
+  "regions": 9
+}

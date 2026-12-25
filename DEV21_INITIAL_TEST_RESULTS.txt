@@ -1,0 +1,15 @@
+........................................................................ [ 52%]
+.......F........................................................         [100%]
+=================================== FAILURES ===================================
+_______________________________ test_directional _______________________________
+
+    def test_directional():
+        a=np.full((130,32,3),.3,np.float32);a[64:]=.7;b=a[::-1].copy();b[0,0]=.995;b[0,1]=.005
+>       r=q.directional_review(a,b);assert r['vertical_gradient_reversals']==32*3 and r['horizontal_gradient_reversals']==0
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert (0 == (32 * 3))
+
+test_quality_workflow.py:28: AssertionError
+=========================== short test summary info ============================
+FAILED test_quality_workflow.py::test_directional - assert (0 == (32 * 3))
+1 failed, 135 passed in 0.81s

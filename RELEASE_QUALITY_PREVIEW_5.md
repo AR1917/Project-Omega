@@ -1,0 +1,2 @@
+# Quality Preview 5
+Metadata-only native RAW capability report at guarded app startup, written to existing log. No native invocation, filter instantiation, firmware writes, or automatic activation. Exact signatures checked against supplied framework declarations. A declared method is not evidence of functional hardware support. Full Android build and camera test remain pending. Next: establish native buffer ownership and output lifecycle before enabling any processing. Six standalone probe checks include non-initialization, missing classes/methods and return mismatch.

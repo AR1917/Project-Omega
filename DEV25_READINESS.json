@@ -1,0 +1,14 @@
+{
+  "dependencies": {
+    "rawpy": false,
+    "exiftool": false,
+    "java": true,
+    "adb": false
+  },
+  "fixtures": [],
+  "distinct_fixtures": 0,
+  "raw_validation_prerequisites": false,
+  "physical_camera_validated": false,
+  "android_build_validated": false,
+  "macos_validated": false
+}
