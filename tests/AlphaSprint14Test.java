@@ -46,6 +46,14 @@ public final class AlphaSprint14Test {
         RawFile.useNative = false;
         try {
             File sharp = AlphaSprint8Test.write(root, "sharp.ARW", frame(0, 0, false, false));
+            RawFile sampled = new RawFile(sharp);
+            try {
+                if (AlphaRawStackQuality.sample(sampled).length != 41 * 36) {
+                    throw new AssertionError("Expected primary and offset regions");
+                }
+            } finally {
+                sampled.close();
+            }
             File aligned = AlphaSprint8Test.write(root, "aligned.ARW", frame(100, 0, false, false));
             File shifted = AlphaSprint8Test.write(root, "shifted.ARW", frame(0, 2, false, false));
             File soft = AlphaSprint8Test.write(root, "soft.ARW", frame(500, 0, true, false));

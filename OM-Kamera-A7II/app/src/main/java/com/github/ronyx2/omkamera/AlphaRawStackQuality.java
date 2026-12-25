@@ -14,26 +14,31 @@ final class AlphaRawStackQuality {
     static int[] sample(RawFile raw) throws IOException {
         if (raw.cropW < GRID * BAND || raw.cropH < GRID * BAND) return null;
         int[] band = new int[raw.width * BAND];
-        int[] values = new int[GRID * GRID * TILE];
+        boolean offset = raw.cropW >= 96 && raw.cropH >= 96;
+        int tiles = GRID * GRID + (offset ? (GRID - 1) * (GRID - 1) : 0);
+        int[] values = new int[tiles * TILE];
         int index = 0;
-        for (int row = 0; row < GRID; row++) {
-            int y0 = raw.cropY + (raw.cropH * (2 * row + 1) / (2 * GRID) - SIDE);
-            raw.readBand(y0, BAND, band);
-            for (int col = 0; col < GRID; col++) {
-                int x0 = raw.cropX + (raw.cropW * (2 * col + 1) / (2 * GRID) - SIDE);
-                for (int y = 0; y < BAND; y += 2) {
-                    for (int x = x0; x < x0 + BAND; x += 2) {
-                        int sum = 0;
-                        for (int dy = 0; dy < 2; dy++) {
-                            for (int dx = 0; dx < 2; dx++) {
-                                int phase = ((y0 + y + dy) & 1) * 2 + ((x + dx) & 1);
-                                if (raw.cfa[phase] == 1) {
-                                    int level = band[(y + dy) * raw.width + x + dx] - raw.black[phase];
-                                    sum += Math.max(0, Math.min(1024, level * 1024 / (raw.white - raw.black[phase])));
+        for (int pass = 0; pass < (offset ? 2 : 1); pass++) {
+            int count = GRID - pass;
+            for (int row = 0; row < count; row++) {
+                int y0 = raw.cropY + (raw.cropH * (2 * row + 1 + pass) / (2 * GRID) - SIDE);
+                raw.readBand(y0, BAND, band);
+                for (int col = 0; col < count; col++) {
+                    int x0 = raw.cropX + (raw.cropW * (2 * col + 1 + pass) / (2 * GRID) - SIDE);
+                    for (int y = 0; y < BAND; y += 2) {
+                        for (int x = x0; x < x0 + BAND; x += 2) {
+                            int sum = 0;
+                            for (int dy = 0; dy < 2; dy++) {
+                                for (int dx = 0; dx < 2; dx++) {
+                                    int phase = ((y0 + y + dy) & 1) * 2 + ((x + dx) & 1);
+                                    if (raw.cfa[phase] == 1) {
+                                        int level = band[(y + dy) * raw.width + x + dx] - raw.black[phase];
+                                        sum += Math.max(0, Math.min(1024, level * 1024 / (raw.white - raw.black[phase])));
+                                    }
                                 }
                             }
+                            values[index++] = sum / 2;
                         }
-                        values[index++] = sum / 2;
                     }
                 }
             }
@@ -57,9 +62,25 @@ final class AlphaRawStackQuality {
         return score;
     }
 
-    static boolean compatible(int[] reference, int[] candidate, long referenceDetail, long candidateDetail) {
-        if (reference == null || candidate == null || referenceDetail == 0
-                || candidateDetail * 4 < referenceDetail * 3) return false;
+    static int reference(int[][] samples, long[] detail) {
+        int best = 0;
+        int support = -1;
+        for (int i = 0; i < samples.length; i++) {
+            int votes = 1;
+            for (int j = 0; j < samples.length; j++) {
+                if (i != j && rejection(samples[i], samples[j], detail[i], detail[j]) == null) votes++;
+            }
+            if (votes > support || (votes == support && detail[i] > detail[best])) {
+                best = i;
+                support = votes;
+            }
+        }
+        return best;
+    }
+
+    static String rejection(int[] reference, int[] candidate, long referenceDetail, long candidateDetail) {
+        if (reference == null || candidate == null || referenceDetail == 0) return "insufficient detail";
+        if (candidateDetail * 4 < referenceDetail * 3) return "detail loss";
         for (int tile = 0; tile < reference.length; tile += TILE) {
             int differences = 0;
             int outliers = 0;
@@ -68,8 +89,8 @@ final class AlphaRawStackQuality {
                 differences += delta;
                 if (delta > 48) outliers++;
             }
-            if (differences > 16 * TILE || outliers > 2) return false;
+            if (differences > 16 * TILE || outliers > 2) return "sampled region disagreement";
         }
-        return true;
+        return null;
     }
 }

@@ -36,6 +36,8 @@ public final class RawTools {
 
         void row(int y, int[] out) throws IOException;
 
+        default int frameCount() { return 1; }
+
         void close();
     }
 
@@ -656,6 +658,7 @@ public final class RawTools {
 
     private static Rows guardedMean(RawFile[] files, Progress progress) throws IOException {
         long[] scores = new long[files.length];
+        int[][] cached = files.length <= 24 ? new int[files.length][] : null;
         int[] reference = null;
         int best = 0;
         int total = 2 * files.length;
@@ -663,10 +666,15 @@ public final class RawTools {
             checkScreening(progress, i, total);
             int[] samples = AlphaRawStackQuality.sample(files[i]);
             scores[i] = AlphaRawStackQuality.detail(samples);
+            if (cached != null) cached[i] = samples;
             if (i == 0 || scores[i] > scores[best]) {
                 best = i;
                 reference = samples;
             }
+        }
+        if (cached != null) {
+            best = AlphaRawStackQuality.reference(cached, scores);
+            reference = cached[best];
         }
         java.util.ArrayList<RawFile> kept = new java.util.ArrayList<RawFile>();
         // Preserve the selected reference's original metadata even when it was opened as a secondary frame.
@@ -682,10 +690,12 @@ public final class RawTools {
         for (int i = 0; i < files.length; i++) {
             checkScreening(progress, files.length + i, total);
             if (i == best) continue;
-            if (reference != null && scores[best] > 0 && AlphaRawStackQuality.compatible(
-                    reference, AlphaRawStackQuality.sample(files[i]), scores[best], scores[i])) {
+            String reason = AlphaRawStackQuality.rejection(reference,
+                    cached == null ? AlphaRawStackQuality.sample(files[i]) : cached[i], scores[best], scores[i]);
+            if (reason == null) {
                 kept.add(files[i]);
             } else {
+                Log.info("RAW mean rejected " + files[i].file.getName() + ": " + reason);
                 files[i].close();
             }
         }
@@ -762,6 +772,9 @@ public final class RawTools {
         public RawFile meta() {
             return f[0];
         }
+
+        @Override
+        public int frameCount() { return f.length; }
 
         private long readMs, mixMs;
 

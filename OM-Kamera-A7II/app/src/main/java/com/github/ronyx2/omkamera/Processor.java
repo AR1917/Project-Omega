@@ -308,7 +308,10 @@ public class Processor {
             last = "OMKAMERA/" + name + " (" + (bytes >= 1024 * 1024 ? bytes / (1024 * 1024) + " MB" : bytes / 1024 + " KB")
                     + ", " + s + " s)";
             Log.info("process done " + last + (j.kind == Kind.DNG || j.kind.combines() ? ", " + RawTools.timing : ""));
-            host.message(j.kind.label + " fertig: " + name, false);
+            String stack = j.kind != Kind.MEAN ? "" : src.frameCount() == 1
+                    ? " · Einzelbild " + src.meta().file.getName()
+                    : " · " + src.frameCount() + "/" + j.files.size() + " Bilder";
+            host.message(j.kind.label + " fertig: " + name + stack, false);
         } catch (Throwable e) {
             Log.error("process " + j.kind, e);
             last = j.kind.label + " fehlgeschlagen: " + e.getMessage();
