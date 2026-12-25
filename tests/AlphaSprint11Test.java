@@ -68,6 +68,25 @@ public final class AlphaSprint11Test {
         check(AlphaPreviewMotion.shutterAdvice(shift, 50, 1.0 / 500).isEmpty(), "Exposure at recommendation");
         check(AlphaPreviewMotion.shutterAdvice(null, Double.NaN, 1).isEmpty(), "Unknown focal length");
         check(AlphaPreviewMotion.shutterAdvice(shift, 50, 0).isEmpty(), "Unknown shutter time");
+        int[] local = source.clone();
+        int[] shifted = translate(source, 3, 0, 0);
+        for (int y = 48; y < 80; y++) {
+            System.arraycopy(shifted, y * SIDE + 48, local, y * SIDE + 48, 32);
+        }
+        AlphaPreviewMotion subject = AlphaPreviewMotion.measure(source, local, SIDE, SIDE);
+        check(subject != null && subject.dx == 0 && subject.dy == 0 && subject.localMotion,
+                "Center subject moves against a stationary background");
+        check(AlphaPreviewMotion.shutterAdvice(subject, 50, 1.0 / 125).contains("Center moving"),
+                "Local motion raises shutter advice");
+        AlphaPreviewMotion pan = AlphaPreviewMotion.measure(source, shifted, SIDE, SIDE);
+        check(pan != null && pan.moving() && !pan.localMotion, "Uniform pan does not imply local motion");
+        AlphaSharpness history = new AlphaSharpness();
+        check(history.update(52, false) == 52, "Initialize sharpness");
+        check(history.update(54, true) == 54, "Warm up sharpness");
+        check(history.update(90, true) == 54, "Reject transient sharpness spike");
+        check(history.update(-1, true) == -1, "Missing detail clears sharpness history");
+        check(history.update(22, true) == 22, "New sharpness after missing detail");
+        check(history.update(30, false) == 30, "Discontinuity clears sharpness history");
         System.out.println("Sprint 11 sharpness, motion rejection and shutter advice passed");
     }
 }

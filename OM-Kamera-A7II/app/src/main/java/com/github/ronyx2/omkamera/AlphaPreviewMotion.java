@@ -11,13 +11,20 @@ final class AlphaPreviewMotion {
     final int dx;
     final int dy;
 
+    final boolean localMotion;
+
     private AlphaPreviewMotion(int dx, int dy) {
+        this(dx, dy, false);
+    }
+
+    private AlphaPreviewMotion(int dx, int dy, boolean localMotion) {
         this.dx = dx;
         this.dy = dy;
+        this.localMotion = localMotion;
     }
 
     boolean moving() {
-        return dx * dx + dy * dy >= 4;
+        return localMotion || dx * dx + dy * dy >= 4;
     }
 
     static AlphaPreviewMotion measure(int[] before, int[] after, int width, int height) {
@@ -33,14 +40,18 @@ final class AlphaPreviewMotion {
             int cy = (int) ((long) height * CENTERS[i][1] / 4);
             matches[i] = match(before, after, width, cx, cy, samples);
         }
-        for (AlphaPreviewMotion reference : matches) {
+        for (int i = 0; i < matches.length; i++) {
+            if (i == 2) continue;
+            AlphaPreviewMotion reference = matches[i];
             if (reference == null) {
                 continue;
             }
             int count = 0;
             int totalX = 0;
             int totalY = 0;
-            for (AlphaPreviewMotion match : matches) {
+            for (int j = 0; j < matches.length; j++) {
+                if (j == 2) continue;
+                AlphaPreviewMotion match = matches[j];
                 if (match != null && Math.abs(match.dx - reference.dx) <= 1
                         && Math.abs(match.dy - reference.dy) <= 1) {
                     count++;
@@ -49,8 +60,11 @@ final class AlphaPreviewMotion {
                 }
             }
             if (count >= 3) {
-                return new AlphaPreviewMotion(Math.round((float) totalX / count),
-                        Math.round((float) totalY / count));
+                int x = Math.round((float) totalX / count);
+                int y = Math.round((float) totalY / count);
+                AlphaPreviewMotion center = matches[2];
+                boolean local = center != null && Math.hypot(center.dx - x, center.dy - y) >= 2;
+                return new AlphaPreviewMotion(x, y, local);
             }
         }
         return null;
@@ -109,6 +123,6 @@ final class AlphaPreviewMotion {
         if (exposure <= 1.0 / floor) {
             return "";
         }
-        return (moving ? "Preview motion" : "Handheld estimate") + " · try 1/" + floor + " or faster";
+        return (moving ? (motion.localMotion ? "Center moving relative to background" : "Preview motion") : "Handheld estimate") + " · try 1/" + floor + " or faster";
     }
 }

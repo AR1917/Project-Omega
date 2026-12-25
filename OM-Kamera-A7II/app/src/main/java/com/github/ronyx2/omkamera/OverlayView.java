@@ -434,7 +434,7 @@ public class OverlayView extends View {
         String sharpness = s.sharpness < 0 ? "Center sharpness: insufficient detail"
                 : "Center sharpness: " + s.sharpness + " / 100";
         String shift = s.motion == null ? "Preview shift: unavailable"
-                : "Preview shift: " + s.motion.dx + ", " + s.motion.dy + " px";
+                : "Background shift: " + s.motion.dx + ", " + s.motion.dy + " px";
         CameraSession session = ui.session();
         String advice = AlphaPreviewMotion.shutterAdvice(s.motion, session.focalLength(), session.shutterSeconds());
         textSize(Theme.TEXT_SMALL);

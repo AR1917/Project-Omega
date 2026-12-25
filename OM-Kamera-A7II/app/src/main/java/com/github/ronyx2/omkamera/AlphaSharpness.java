@@ -2,14 +2,28 @@ package com.github.ronyx2.omkamera;
 
 /** Relative central edge sharpness measured on a processed preview. */
 final class AlphaSharpness {
-    private AlphaSharpness() {}
+    private int previous = -1;
+    private int older = -1;
+
+    int update(int score, boolean continuous) {
+        if (!continuous || score < 0) {
+            previous = older = -1;
+        }
+        int result = score;
+        if (older >= 0 && previous >= 0 && score >= 0) {
+            result = Math.max(Math.min(older, previous),
+                    Math.min(Math.max(older, previous), score));
+        }
+        older = previous;
+        previous = score;
+        return result;
+    }
 
     static int measure(int[] pixels, int width, int height) {
         if (pixels == null || width < 18 || height < 18 || (long) width * height != pixels.length) {
             return -1;
         }
-        long fine = 0;
-        long coarse = 0;
+        double edgeRatios = 0;
         int edges = 0;
         for (int y = height / 3; y < height - height / 3; y++) {
             for (int x = width / 3; x < width - width / 3; x++) {
@@ -27,12 +41,12 @@ final class AlphaSharpness {
                         continue; // Opposing gradients are a poor model of a single edge.
                     }
                     int bounded = Math.min(Math.abs(narrow), Math.abs(broad));
-                    fine += bounded * bounded;
-                    coarse += broad * broad;
+                    double ratio = (double) bounded / Math.abs(broad);
+                    edgeRatios += ratio * ratio;
                     edges++;
                 }
             }
         }
-        return edges >= 16 ? (int) Math.round(100 * Math.sqrt((double) fine / coarse)) : -1;
+        return edges >= 16 ? (int) Math.round(100 * Math.sqrt(edgeRatios / edges)) : -1;
     }
 }

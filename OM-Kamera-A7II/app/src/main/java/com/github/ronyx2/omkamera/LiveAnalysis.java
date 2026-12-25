@@ -139,6 +139,7 @@ public class LiveAnalysis {
         long previousAt=0;
         int count = 0;
         AlphaFocusAssist assist = new AlphaFocusAssist();
+        AlphaSharpness sharpnessHistory = new AlphaSharpness();
         Thread me = Thread.currentThread();
         while (running && thread == me) {
             long t0 = android.os.SystemClock.elapsedRealtime();
@@ -212,7 +213,8 @@ public class LiveAnalysis {
                     && AlphaFocusAssist.continuous(previous != null, previousW, previousH, w, h, previousAt, received);
             if (!continuous) assist.reset();
             AlphaPhoto photo = AlphaPhoto.measure(px,w,h,continuous ? previous:null);
-            int sharpness = scope == SHARPNESS_SCOPE ? AlphaSharpness.measure(px, w, h) : -1;
+            int sharpness = sharpnessHistory.update(
+                    scope == SHARPNESS_SCOPE ? AlphaSharpness.measure(px, w, h) : -1, continuous);
             long interval = received - previousAt;
             AlphaPreviewMotion motion = scope == SHARPNESS_SCOPE && continuous && interval >= 20 && interval <= 500
                     ? AlphaPreviewMotion.measure(previous, px, w, h) : null;
