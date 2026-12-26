@@ -1,0 +1,86 @@
+{
+  "decoder_parity": {
+    "name": "DSC00627.ARW",
+    "source": null,
+    "model": "ILCE-7M2",
+    "firmware_metadata": "4.01",
+    "compression": "compressed",
+    "bits_per_sample": 14,
+    "source_sha256": "2f3afc2fbc9f3a2b015e89f0fa78e3eef03d3f53437c3222165e2344bb1ad904",
+    "geometry": [
+      6024,
+      4024
+    ],
+    "cfa": [
+      0,
+      1,
+      1,
+      2
+    ],
+    "black": [
+      512,
+      512,
+      512,
+      512
+    ],
+    "white": 15360,
+    "pixels_compared": 24240576,
+    "decoded_le16_sha256": "ede76cb41f6f1b08fc87174249e6526208db4298c5dc7e5da47eac190396df3d"
+  },
+  "rawpy_version": "0.28.0",
+  "libraw_version": [
+    0,
+    22,
+    2
+  ],
+  "metadata": {
+    "DSC00627.ARW": {
+      "DateTimeOriginal": "2014:03:11 22:45:26",
+      "ExposureTime": [
+        1,
+        160
+      ],
+      "FNumber": [
+        22,
+        10
+      ],
+      "ISOSpeedRatings": 1600,
+      "FocalLength": [
+        500,
+        10
+      ],
+      "LensModel": "FE 50mm F1.8",
+      "orientation": 8,
+      "raw_size_wh": [
+        6048,
+        4024
+      ]
+    },
+    "DSC00628.ARW": {
+      "DateTimeOriginal": "2014:03:11 22:47:10",
+      "ExposureTime": [
+        1,
+        40
+      ],
+      "FNumber": [
+        20,
+        10
+      ],
+      "ISOSpeedRatings": 6400,
+      "FocalLength": [
+        500,
+        10
+      ],
+      "LensModel": "FE 50mm F1.8",
+      "orientation": 1,
+      "raw_size_wh": [
+        6048,
+        4024
+      ]
+    }
+  },
+  "preview_similarity": {
+    "rejected": "Matching features do not support a global similarity"
+  },
+  "matched_burst_verified": false
+}

@@ -6,9 +6,9 @@
   "camera_validation": "pending",
   "uploaded_raws": [
     "DSC00628.ARW",
-    "DSC00634.ARW"
+    "DSC00634.ARW",
+    "DSC00627.ARW"
   ],
-  "missing_named_fixture": "DSC00627.ARW",
   "next_task": "Compare pixel-integrated forward models against fractional detail bias and add perspective alignment validation.",
   "requirements_trace": "REQUIREMENT_TRACEABILITY.csv",
   "requirements_count": 1547,

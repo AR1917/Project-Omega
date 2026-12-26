@@ -1,1 +1,27 @@
-{"target":"ILCE-7M2","entries":[{"name":"DSC00628.ARW","sha256":"f852e2dc6d3ac69f1e7b22d75c3f45f4c96c4f799331e18c16e55c54254c4534","location":"user upload","firmware_metadata":"4.01","compression":"compressed"},{"name":"DSC00634.ARW","sha256":"c2e94ad0815f9e6583c4bd39c138657a79a670ebe23abcda4b6bc79b939d9eab","location":"user upload","firmware_metadata":"4.01","compression":"compressed"}],"missing_named_fixture":"DSC00627.ARW","matched_burst":false}
+{
+  "target": "ILCE-7M2",
+  "entries": [
+    {
+      "name": "DSC00628.ARW",
+      "sha256": "f852e2dc6d3ac69f1e7b22d75c3f45f4c96c4f799331e18c16e55c54254c4534",
+      "location": "user upload",
+      "firmware_metadata": "4.01",
+      "compression": "compressed"
+    },
+    {
+      "name": "DSC00634.ARW",
+      "sha256": "c2e94ad0815f9e6583c4bd39c138657a79a670ebe23abcda4b6bc79b939d9eab",
+      "location": "user upload",
+      "firmware_metadata": "4.01",
+      "compression": "compressed"
+    },
+    {
+      "name": "DSC00627.ARW",
+      "sha256": "2f3afc2fbc9f3a2b015e89f0fa78e3eef03d3f53437c3222165e2344bb1ad904",
+      "location": "user upload",
+      "firmware_metadata": "4.01",
+      "compression": "compressed"
+    }
+  ],
+  "matched_burst": false
+}
