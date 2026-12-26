@@ -9,8 +9,8 @@
     "DSC00634.ARW"
   ],
   "missing_named_fixture": "DSC00627.ARW",
-  "next_task": "Estimate shifts on controlled bursts and evaluate edge detail and false color before integrating into camera RAW Mean",
+  "next_task": "Benchmark detail and false color on controlled targets before expanding transforms.",
   "requirements_trace": "REQUIREMENT_TRACEABILITY.csv",
   "requirements_count": 1547,
-  "sprint24_status": "desktop CFA translation prototype with supplied shifts; camera integration pending"
+  "sprint24_status": "Automatic desktop translation measured on synthetic scenes. Detail and camera gates open."
 }

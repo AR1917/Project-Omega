@@ -1,3 +1,3 @@
 # Next task
 
-Estimate translation and confidence for the desktop CFA prototype using controlled bursts. Compare against the single-frame reference, a joint CFA approach, and linear RGB fusion. Measure MTF50, sharp color boundaries, motion and mixed exposure before deciding whether to integrate the method into camera RAW Mean. Sprint 24 remains in progress.
+Benchmark MTF50, MTF10, false color and texture loss using independently sampled slanted edges and fine color targets. Compare the automatic CFA reconstruction against the supplied-shift baseline, single-frame RAW and linear RGB fusion. Keep camera integration and geometric transforms behind the Sprint 24 quality gates.
