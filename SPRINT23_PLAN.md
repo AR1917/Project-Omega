@@ -15,3 +15,14 @@ Keep the camera profile deferred. Any remaining camera trials must be listed as 
 ## First implementation checkpoint
 
 Exposure matching now allows bounded random scatter when testing whether tile brightness agrees with the estimated gain. The targeted 6024 × 4024 replay on the 967.arw-derived burst reduced RMS error from Sprint 22’s 17.65 DN to 6.30 DN with all five inputs retained. The [targeted replay](camera_dev/evidence/sprint23-dark-burst-replay.json) measures error against the selected reference exposure and also reports error on a common scale. All 47 Java suites passed. The full replay, reproducible APK build, remaining implementations, and physical trials are separate acceptance checks.
+
+## Repeat the host gate
+
+From the repository root with JDK 17 and the computational Python dependencies installed:
+
+```sh
+python camera_dev/benchmark_mean.py /path/to/verified/raw/fixtures --full --gate > sprint23-replay.json
+python camera_dev/benchmark_mean.py /path/to/verified/raw/fixtures --full --case drift_motion > sprint23-motion.json
+```
+
+The gate requires every full-resolution result. It checks retained frames, exact-scene controls within one RAW code, noise-only error, impulse spillover, and a 7 DN common-exposure RMS ceiling for the dark mixed burst. The gate also checks the drift-and-motion cases. Their reports include peak and RMS error inside the moving patch relative to the selected reference. In all three controlled cases the entire output matched the expected reference mosaic exactly.

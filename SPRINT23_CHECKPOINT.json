@@ -1,0 +1,72 @@
+{
+  "sprint": 23,
+  "target": {
+    "model": "ILCE-7M2",
+    "firmware": "4.01"
+  },
+  "version_name": "1.0-sprint23",
+  "version_code": 124,
+  "source_parent": "c5e3fcead8297618370c065affeaa32ff43f2138",
+  "created_at": "2026-12-26T16:13:40+00:00",
+  "status": "host_verified_interim",
+  "camera_profile": "deferred",
+  "firmware_4_01_arw_validation": "deferred",
+  "camera_validation": "pending",
+  "java_regressions": 47,
+  "python_regressions": 183,
+  "apk": {
+    "host": {
+      "system": "Linux",
+      "architecture": "x86_64"
+    },
+    "toolchain": {
+      "java": "17",
+      "gradle": "8.14.3",
+      "agp": "8.13.2",
+      "build_tools": "35.0.0",
+      "android_platform_sha256": "4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b"
+    },
+    "compile_dependencies_sha256": {
+      "openmemories-framework.jar": "4b58bcf57556f5b5f5deb5821bccd54afddd7dc3b8ddcf96534a01734055b2c0",
+      "openmemories-stubs.jar": "469a365be1272ae8b86c342dc76c13a1ca38c5bf0060ba89336512ed1ea80a83"
+    },
+    "unsigned_sha256": "69a1ed80fb1ed53589d78c02dba0634cfbdd8f69671635d6e22fb96092fd02d7",
+    "signed_debug_sha256": "ba3e71113bab2635ab03ac01e21756da8c227d89bcab3adcd19ee9cebbcb6f2f",
+    "debug_signer_certificate_sha256": "28805cd276905301dde71e5dabc11955f8f00db17fc135741c2a5cf2f986c532",
+    "unsigned_clean_builds_identical": true,
+    "native": {
+      "lib/armeabi/libomkheif.so": "4c1ed848b129ca8cf5ac4bdc34d9ae6e67284ac1c6a2138dec8995d8760c357c",
+      "lib/armeabi/librawcore.so": "8469c8b6cc909c265fab59ab0f46a8d1cc3307cac6f0f78bb534a101b3303fe4"
+    },
+    "device_compatibility_verified": false
+  },
+  "evidence_sha256": {
+    "apk-signature.log": "6cadcbf1d56c4d5e42f7fbfbf6a00ba49c88c7a678541bfd58adc292198277a9",
+    "apk.json": "0bdb55eea998d9c1e181f8ba9040e9cc4c05d4c283b4f392574d3b94b3a81a11",
+    "app-debug.apk": "ba3e71113bab2635ab03ac01e21756da8c227d89bcab3adcd19ee9cebbcb6f2f",
+    "app-release-unsigned.apk": "69a1ed80fb1ed53589d78c02dba0634cfbdd8f69671635d6e22fb96092fd02d7",
+    "build-1.log": "479439170a5be10f5f8f00091b617eb746c5349f20ef4c56c285ba3f04ce22d0",
+    "build-2.log": "8539ae483f6de07979f334d269f3e569f457aa708e7be011ffd6e7d1f27a15e4",
+    "dependencies.log": "cb4797d5a0a2ae5c26803bd3fc3ba0e0ebe09eec3643e85280a768c71f58169a",
+    "drift-motion.json": "1010cd74259af23e806b0c0a0a61ac44dd824a69e1b17bcd04244b57e67805bd",
+    "full-regression.json": "1422edb19f1184ee2cae801f035a11b5c74bac260a774a5715979c9ab456b8c7",
+    "gradle-version.log": "c95e45c274fb9439c0ba0b9c57fed4aa6d9e48d0e3f44d971c0fc5db08f774fc",
+    "java-version.log": "290c788b0ef53c7787706a0dcb153bbe1b7dcfb72f2590b779c9c59fa5d424ea",
+    "java.log": "53b62e1123ecc89c65f098e4800bce8ee97b052e490ec1ed8c908318743542c1",
+    "manifest-debug.log": "52850943b82e84528df957ad7e25e84e11f4fc476bfca13124d4beff50441fe9",
+    "manifest-release.log": "ee6756f96a877e60afc42e896442241f792660241ca9bfc2aaf31b16c09035cb",
+    "preflight.json": "b2d40e07d94afb2d645814de712f8fc6db5fe5ee92c5094f2e358e20c99fb592",
+    "python-final.log": "b134298c46e5a06db4751d9ba4b73ce5b654b0bfb19929703e71b6d477df295c",
+    "python.log": "7f553df191c6d8df641100a1d7fba0bac0b716f87aeaef177186880b169ccf7f",
+    "replay.json": "98b7d52dbaad5645cac4e335b82a2b77c58b57570d6f9aa9d3bedd37bd2234d9",
+    "stub-inventory.json": "9389fa2e7cd53677f8d165153d72eaeece6d9f0eaa23ae55aad05e792402f505",
+    "zipalign-debug.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "zipalign-release.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "full_resolution_replay_cases": 21,
+  "pending": [
+    "odd-pixel and geometric alignment",
+    "persistent sensor defect calibration",
+    "firmware 4.01 and capture guidance trials"
+  ]
+}

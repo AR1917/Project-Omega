@@ -21,6 +21,8 @@ JAVA = 'OM-Kamera-A7II/app/src/main/java'
 SEED = 20261222
 BLACK = 512
 WHITE = 16383
+SAMPLES = ('851.arw', '967.arw', '968.arw')
+GATE_CASES = ('identity', 'drift', 'impulses', 'motion', 'noise', 'drift_noise', 'drift_motion')
 
 
 def compile_replay(folder, baseline):
@@ -65,7 +67,7 @@ def generate(folder, scene, case):
     if case == 'impulses':
         affected[y, x] = True
     gains = [1, 1, 1, 1, 1]
-    if case in ('drift', 'drift_noise'):
+    if case in ('drift', 'drift_noise', 'drift_motion'):
         gains = [1, 1, 1, 1.025, 1.04]
     inputs = []
     for i, gain in enumerate(gains):
@@ -75,7 +77,7 @@ def generate(folder, scene, case):
             raw += rng.standard_normal(raw.shape, dtype=np.float32) * np.sqrt(36 + .35 * np.maximum(raw-BLACK, 0))
         if case == 'impulses' and i == 0:
             raw[y, x] += np.where(scene[y, x] > 8000, -6000, 6000)
-        if case == 'motion' and i >= 3:
+        if case in ('motion', 'drift_motion') and i >= 3:
             raw[h//2-30:h//2+30, w//2-40:w//2+40] += 2200
         path = folder / f'{i}.arw'
         write_fixture(path, np.clip(np.rint(raw), 0, WHITE))
@@ -94,7 +96,7 @@ def measure(folder, classes, inputs, gains, scene, mask):
             fields[key] = values[0]
     ref = int(Path(fields['reference']).stem)
     expected = np.clip(np.rint((scene - BLACK) * gains[ref] + BLACK), 0, WHITE)
-    if ref >= 3 and folder.name == 'motion':
+    if ref >= 3 and folder.name in ('motion', 'drift_motion'):
         h, w = scene.shape
         expected[h//2-30:h//2+30, w//2-40:w//2+40] += 2200
         np.minimum(expected, WHITE, out=expected)
@@ -107,9 +109,14 @@ def measure(folder, classes, inputs, gains, scene, mask):
                  changed_pixels=int(np.count_nonzero(err)))
     # Common exposure scale, independent of which input each version selected.
     # Do not compare moving targets to an arbitrarily chosen time instant.
-    if folder.name != 'motion':
+    if folder.name not in ('motion', 'drift_motion'):
         delta = (result.astype(np.float32) - BLACK) / gains[ref] - (scene - BLACK)
         stats['common_scale_rmse_dn'] = float(np.sqrt(np.mean(delta**2, dtype=np.float64)))
+    if folder.name in ('motion', 'drift_motion'):
+        h, w = scene.shape
+        region = err[h//2-30:h//2+30, w//2-40:w//2+40]
+        stats['motion_region_peak_dn'] = int(region.max())
+        stats['motion_region_rmse_dn'] = float(np.sqrt(np.mean(region**2, dtype=np.float64)))
     if mask.any():
         stats.update(affected_pixels=int(mask.sum()), recovered_exactly=int(np.count_nonzero(err[mask] == 0)),
                      spillover_pixels=int(np.count_nonzero(err[~mask])))
@@ -120,13 +127,37 @@ def measure(folder, classes, inputs, gains, scene, mask):
     return stats
 
 
+def check_regressions(report):
+    rows = report['results']
+    expected = {(source, case) for source in SAMPLES for case in GATE_CASES}
+    actual = {(row['source'], row['case']) for row in rows}
+    if len(rows) != len(expected) or actual != expected or any(row['shape'] != [4024, 6024] for row in rows):
+        raise ValueError('Missing, duplicate, or non-full-resolution replay cases')
+    for row in rows:
+        case, candidate = row['case'], row['current']
+        label = f"{row['source']} {case}"
+        if candidate['retained'] != 5:
+            raise ValueError(f'{label} discarded a frame from the controlled burst')
+        if case in ('identity', 'drift', 'motion', 'drift_motion') and candidate['peak_dn'] > 1:
+            raise ValueError(f'{label} changed the expected mosaic')
+        if case == 'noise' and candidate['common_scale_rmse_dn'] > row['sprint21']['common_scale_rmse_dn'] + .1:
+            raise ValueError(f'{label} increased the noise floor')
+        if case == 'impulses' and candidate['spillover_pixels']:
+            raise ValueError(f'{label} changed pixels outside the injected sites')
+        if case == 'drift_noise' and row['source'] == '967.arw' and candidate['common_scale_rmse_dn'] > 7:
+            raise ValueError(f'{label} exceeded the 7 DN common-scale RMS limit')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('raw_directory', type=Path)
     parser.add_argument('--full', action='store_true', help='6024 x 4024 instead of center crops')
-    parser.add_argument('--sample', choices=['851.arw', '967.arw', '968.arw'])
-    parser.add_argument('--case', choices=['identity', 'drift', 'impulses', 'motion', 'noise', 'drift_noise'])
+    parser.add_argument('--sample', choices=SAMPLES)
+    parser.add_argument('--case', choices=GATE_CASES)
+    parser.add_argument('--gate', action='store_true', help='enforce full-resolution replay limits')
     args = parser.parse_args()
+    if args.gate and (not args.full or args.sample or args.case):
+        parser.error('--gate requires the complete full-resolution replay')
     manifest = json.loads((ROOT / 'camera_dev/evidence/sprint9-public-samples.json').read_text())
     report = {'baseline': BASE, 'heap_limit': '24 MiB host Java', 'seed': SEED,
               'type': 'synthetic repeats of fixed public mosaics with controlled perturbations',
@@ -147,9 +178,8 @@ def main():
                 scene = raw.raw_image[:4024, :6024].astype(np.float32).clip(0, WHITE)
             if not args.full:
                 scene = scene[1500:2524, 2244:3780].copy()
-            for case in ['identity', 'drift', 'impulses', 'motion', 'noise', 'drift_noise']:
-                if args.case and case != args.case:
-                    continue
+            cases = [args.case] if args.case else GATE_CASES
+            for case in cases:
                 with tempfile.TemporaryDirectory(dir=tmp) as job:
                     folder = Path(job) / case
                     folder.mkdir()
@@ -162,6 +192,8 @@ def main():
             if hashlib.sha256(source.read_bytes()).hexdigest() != sample['sha256']:
                 raise AssertionError('Source changed')
     print(json.dumps(report, indent=2, allow_nan=False))
+    if args.gate:
+        check_regressions(report)
 
 
 if __name__ == '__main__':
