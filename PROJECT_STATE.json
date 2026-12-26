@@ -9,8 +9,8 @@
     "DSC00634.ARW"
   ],
   "missing_named_fixture": "DSC00627.ARW",
-  "next_task": "Benchmark detail and false color on controlled targets before expanding transforms.",
+  "next_task": "Improve CFA fusion on detailed scenes using a quality-gated noise-aware reconstruction; quantify MTF and chroma versus single frame.",
   "requirements_trace": "REQUIREMENT_TRACEABILITY.csv",
   "requirements_count": 1547,
-  "sprint24_status": "Automatic desktop translation measured on synthetic scenes. Detail and camera gates open."
+  "sprint24_status": "Deterministic slanted-edge and fine-detail CFA benchmark added. Detail scene exposes 1.47% automatic coverage and slightly worse RMS; rejection mechanisms instrumented. Synthetic quality gate remains open."
 }
