@@ -21,6 +21,13 @@
       "location": "user upload",
       "firmware_metadata": "4.01",
       "compression": "compressed"
+    },
+    {
+      "name": "DSC00626.ARW",
+      "sha256": "cc31f5708a3fc5cc7411cd35c556e97cf5f180064f02aa413f746472ec6d0b13",
+      "location": "user upload",
+      "firmware_metadata": "4.01",
+      "compression": "compressed"
     }
   ],
   "matched_burst": false

@@ -1,0 +1,105 @@
+{
+  "decoder_parity": {
+    "name": "DSC00626.ARW",
+    "source": null,
+    "model": "ILCE-7M2",
+    "firmware_metadata": "4.01",
+    "compression": "compressed",
+    "bits_per_sample": 14,
+    "source_sha256": "cc31f5708a3fc5cc7411cd35c556e97cf5f180064f02aa413f746472ec6d0b13",
+    "geometry": [
+      6024,
+      4024
+    ],
+    "cfa": [
+      0,
+      1,
+      1,
+      2
+    ],
+    "black": [
+      512,
+      512,
+      512,
+      512
+    ],
+    "white": 15360,
+    "pixels_compared": 24240576,
+    "decoded_le16_sha256": "bd4f36a7d1ec2cb85500551118beda07a7a38ee2f720bffbcf7b260962c87d83"
+  },
+  "rawpy_version": "0.28.0",
+  "libraw_version": [
+    0,
+    22,
+    2
+  ],
+  "metadata": {
+    "DSC00626.ARW": {
+      "DateTimeOriginal": "2014:03:11 22:45:24",
+      "ExposureTime": [
+        1,
+        160
+      ],
+      "FNumber": [
+        25,
+        10
+      ],
+      "ISOSpeedRatings": 1600,
+      "FocalLength": [
+        500,
+        10
+      ],
+      "LensModel": "FE 50mm F1.8",
+      "orientation": 8,
+      "raw_size_wh": [
+        6048,
+        4024
+      ]
+    },
+    "DSC00627.ARW": {
+      "DateTimeOriginal": "2014:03:11 22:45:26",
+      "ExposureTime": [
+        1,
+        160
+      ],
+      "FNumber": [
+        22,
+        10
+      ],
+      "ISOSpeedRatings": 1600,
+      "FocalLength": [
+        500,
+        10
+      ],
+      "LensModel": "FE 50mm F1.8",
+      "orientation": 8,
+      "raw_size_wh": [
+        6048,
+        4024
+      ]
+    }
+  },
+  "preview_similarity": {
+    "matrix": [
+      [
+        1.0198096520851747,
+        0.00897269473982804,
+        155.7237591208841
+      ],
+      [
+        -0.00897269473982804,
+        1.0198096520851747,
+        6.5566832664464245
+      ]
+    ],
+    "reference": "DSC00626.ARW",
+    "source": "DSC00627.ARW",
+    "preview_size_wh": [
+      1006,
+      1506
+    ],
+    "coordinate_convention": "source to reference, orientation-corrected preview pixels"
+  },
+  "matched_burst_verified": false,
+  "burst_assessment": "Preview similarity passed. Different apertures and appreciable reframing make this pair unsuitable for equal-exposure burst validation."
+}

@@ -7,7 +7,8 @@
   "uploaded_raws": [
     "DSC00628.ARW",
     "DSC00634.ARW",
-    "DSC00627.ARW"
+    "DSC00627.ARW",
+    "DSC00626.ARW"
   ],
   "next_task": "Compare pixel-integrated forward models against fractional detail bias and add perspective alignment validation.",
   "requirements_trace": "REQUIREMENT_TRACEABILITY.csv",
