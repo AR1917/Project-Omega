@@ -3,7 +3,8 @@ package com.github.ronyx2.omkamera;
 /** Integer weights in units of one quarter of a full frame contribution. */
 final class AlphaMergeWeights {
     static final int FULL = 4;
-    static final int HALO_ROWS = 2 * (FULL - 1);
+    // The outermost pair in the feather ramp also needs a complete 5x5 impulse check.
+    static final int HALO_ROWS = 2 * (FULL - 1) + 2;
 
     private AlphaMergeWeights() {}
 

@@ -1,0 +1,65 @@
+{
+  "sprint": 22,
+  "target": {
+    "model": "ILCE-7M2",
+    "firmware": "4.01"
+  },
+  "version_name": "1.0-sprint22",
+  "version_code": 123,
+  "source_parent": "afb16d242638ecd6bf38989bb58be2961a009a1d",
+  "created_at": "2026-12-26T05:04:21+00:00",
+  "status": "host_verified",
+  "camera_profile": "deferred",
+  "firmware_4_01_arw_validation": "deferred",
+  "camera_validation": "pending",
+  "java_regressions": 47,
+  "python_regressions": 183,
+  "apk": {
+    "host": {
+      "system": "Linux",
+      "architecture": "x86_64"
+    },
+    "toolchain": {
+      "java": "17",
+      "gradle": "8.14.3",
+      "agp": "8.13.2",
+      "build_tools": "35.0.0",
+      "android_platform_sha256": "4566663c3876e022b4fa4ced8c8697c4ab1688267f090114fd92d027b32e619b"
+    },
+    "compile_dependencies_sha256": {
+      "openmemories-framework.jar": "4b58bcf57556f5b5f5deb5821bccd54afddd7dc3b8ddcf96534a01734055b2c0",
+      "openmemories-stubs.jar": "469a365be1272ae8b86c342dc76c13a1ca38c5bf0060ba89336512ed1ea80a83"
+    },
+    "unsigned_sha256": "5399e965e9cc02edfe099211a89aa20d6c5ff0b3d516f049073b6812c6f0b893",
+    "signed_debug_sha256": "03b717af3aeb86e03f0b0cd322f24cb1369d15133b0c4c8a5b31df56061b2fa5",
+    "debug_signer_certificate_sha256": "28805cd276905301dde71e5dabc11955f8f00db17fc135741c2a5cf2f986c532",
+    "unsigned_clean_builds_identical": true,
+    "native": {
+      "lib/armeabi/libomkheif.so": "4c1ed848b129ca8cf5ac4bdc34d9ae6e67284ac1c6a2138dec8995d8760c357c",
+      "lib/armeabi/librawcore.so": "8469c8b6cc909c265fab59ab0f46a8d1cc3307cac6f0f78bb534a101b3303fe4"
+    },
+    "device_compatibility_verified": false
+  },
+  "evidence_sha256": {
+    "apk-signature.log": "6cadcbf1d56c4d5e42f7fbfbf6a00ba49c88c7a678541bfd58adc292198277a9",
+    "apk.json": "6aab0092f806863ada7a4b88009734f192c90be46ebc4462252595fe9000e18f",
+    "app-debug.apk": "03b717af3aeb86e03f0b0cd322f24cb1369d15133b0c4c8a5b31df56061b2fa5",
+    "app-release-unsigned.apk": "5399e965e9cc02edfe099211a89aa20d6c5ff0b3d516f049073b6812c6f0b893",
+    "build-1.log": "c2df178222f944ca6436749544129a90ecd0d126d342ee351e07f32c7fe948a3",
+    "build-2.log": "48033ef1002a40372a5cf19b1964bc75c033e77f77be2220f0078c3515efa2d1",
+    "dependencies.log": "c4534836178ceefd0014cfdb89c4e7aa50b1b96e8f5ed91aa4429e7e78dbf0a3",
+    "detail-replay.log": "c4da61a1f7efcf31a92e15e93ad06675591415b7fe833577e46b9b4a442b67a6",
+    "gradle-version.log": "c95e45c274fb9439c0ba0b9c57fed4aa6d9e48d0e3f44d971c0fc5db08f774fc",
+    "java-version.log": "290c788b0ef53c7787706a0dcb153bbe1b7dcfb72f2590b779c9c59fa5d424ea",
+    "java.log": "53b62e1123ecc89c65f098e4800bce8ee97b052e490ec1ed8c908318743542c1",
+    "manifest-debug.log": "9164bf715f8a3e60248095bd60a4940fa5941f78bc1384712ebb7ef708f72bc4",
+    "manifest-release.log": "c3bdbe5c629ead3ff6b20fa72c32d7a91dc468e122ccec2bd9250aa0751976d0",
+    "mean-crops.json": "2d2ef0a0574539be3d21d17327a2994235947617aa467230e6c7a260d4ff83f5",
+    "mean-full.json": "04ee0269a885c66ee7f8ce9001c51cafdd3ff9dc2f8c940fcc9ca47df1959b97",
+    "preflight.json": "b2d40e07d94afb2d645814de712f8fc6db5fe5ee92c5094f2e358e20c99fb592",
+    "python.log": "643904fed5cd04f0322f7e267cbc8b2d741ffcd79ce172f3c381968beec72073",
+    "stub-inventory.json": "9389fa2e7cd53677f8d165153d72eaeece6d9f0eaa23ae55aad05e792402f505",
+    "zipalign-debug.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "zipalign-release.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

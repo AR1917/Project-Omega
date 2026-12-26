@@ -56,3 +56,5 @@ Numbering follows the 50-item Sprint 14 improvement list. **Host** identifies wo
 | 50 | Release-bound physical evidence | Camera, existing candidate hash gates provide a starting point |
 
 Sprint 21 adds graduated same-phase feathering to item 4 and records feathered pixel coverage for item 12. Camera validation is still pending.
+
+Sprint 22 adds host implementations for items 6, 8 and 10, plus transient outlier screening for item 9. Persistent defect calibration and mixed exposure and noise regressions remain open.

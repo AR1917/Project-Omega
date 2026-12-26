@@ -666,15 +666,18 @@ public final class RawTools {
         return new Simple(f, mode);
     }
 
+    static final int MAX_GUARDED_FRAMES = 24;
+
     private static Rows guardedMean(RawFile[] files, Progress progress) throws IOException {
         long[] scores = new long[files.length];
-        int[][] cached = files.length <= 24 ? new int[files.length][] : null;
+        int[][] cached = files.length <= MAX_GUARDED_FRAMES ? new int[files.length][] : null;
+        int[][] phases = cached == null ? null : new int[files.length][4 * AlphaRawStackQuality.MAX_SAMPLES];
         int[] reference = null;
         int best = 0;
         int total = 2 * files.length;
         for (int i = 0; i < files.length; i++) {
             checkScreening(progress, i, total);
-            int[] samples = AlphaRawStackQuality.sample(files[i]);
+            int[] samples = AlphaRawStackQuality.sample(files[i], phases == null ? null : phases[i]);
             scores[i] = AlphaRawStackQuality.detail(samples);
             if (cached != null) cached[i] = samples;
             if (i == 0 || scores[i] > scores[best]) {
@@ -683,7 +686,7 @@ public final class RawTools {
             }
         }
         if (cached != null) {
-            best = AlphaRawStackQuality.reference(cached, scores);
+            best = AlphaExposureMatch.reference(cached, phases, scores, files[0]);
             reference = cached[best];
         }
         java.util.ArrayList<RawFile> kept = new java.util.ArrayList<RawFile>();
@@ -699,27 +702,41 @@ public final class RawTools {
         kept.add(selected);
         java.util.ArrayList<int[]> shifts = new java.util.ArrayList<int[]>();
         shifts.add(null);
-        boolean aligned = false;
+        int[] gains = cached == null ? null : new int[files.length];
+        if (gains != null) gains[0] = AlphaExposureMatch.ONE;
         byte[] preview = new byte[AlphaRawStackQuality.GRID * AlphaRawStackQuality.GRID];
         for (int i = 0; i < files.length; i++) {
             checkScreening(progress, files.length + i, total);
             if (i == best) continue;
             int[] samples = cached == null ? AlphaRawStackQuality.sample(files[i]) : cached[i];
-            String reason = AlphaRawStackQuality.rejection(reference, samples, scores[best], scores[i]);
-            AlphaRawStackQuality.Alignment alignment = cached != null && "sampled region disagreement".equals(reason)
-                    ? AlphaRawStackQuality.alignment(files[i], reference, scores[best], samples) : null;
+            int gain = AlphaExposureMatch.ONE;
+            long candidateDetail = scores[i];
+            if (phases != null && samples != null && scores[best] > 0) {
+                gain = AlphaExposureMatch.estimate(phases[best], phases[i], samples.length, selected.black, selected.white);
+                if (gain != AlphaExposureMatch.ONE) {
+                    samples = AlphaExposureMatch.normalized(phases[i], samples.length, selected, gain);
+                    candidateDetail = AlphaRawStackQuality.detail(samples);
+                }
+            }
+            String reason = AlphaRawStackQuality.rejection(reference, samples, scores[best], candidateDetail);
+            AlphaRawStackQuality.Alignment alignment = cached != null
+                    && "sampled region disagreement".equals(reason)
+                    ? AlphaRawStackQuality.alignment(files[i], reference, scores[best], cached[i]) : null;
             int[] shift = alignment == null ? null : alignment.shift;
+            // Search windows are unscaled. Only a shift that passed the original
+            // photometric checks can supersede an unregistered exposure estimate.
+            if (shift != null) gain = AlphaExposureMatch.ONE;
             if (alignment != null && alignment.geometry != null) reason = alignment.geometry;
             boolean local = cached != null && "sampled region disagreement".equals(reason)
                     && AlphaRawStackQuality.localDisagreement(reference, samples);
             if (reason == null || shift != null || local) {
+                if (gains != null) gains[kept.size()] = gain;
                 kept.add(files[i]);
                 shifts.add(shift);
                 AlphaRawStackQuality.markPreview(preview, reference,
-                        shift == null ? samples : AlphaRawStackQuality.shiftedSample(files[i], shift));
+                        shift == null ? samples : alignment.samples);
                 if (local && shift == null) Log.info("RAW mean local screening " + files[i].file.getName());
                 if (shift != null) {
-                    aligned = true;
                     Log.info("RAW mean aligned " + files[i].file.getName() + " by " + shift[0] + "," + shift[1]);
                 }
             } else {
@@ -733,7 +750,7 @@ public final class RawTools {
                 + ", reference " + selected.file.getName());
         if (kept.size() == 1) return single(selected);
         Simple result = new Simple(kept.toArray(new RawFile[0]), Mode.MEAN,
-                (aligned || cached != null) ? shifts.toArray(new int[0][]) : null);
+                cached != null ? shifts.toArray(new int[0][]) : null, gains);
         result.preview = preview;
         return result;
     }
@@ -784,7 +801,13 @@ public final class RawTools {
 
         @Override
         public void trackMerge() {
-            if (shifts != null) report = new AlphaMergeReport(w, f[0].height);
+            if (shifts != null) {
+                report = new AlphaMergeReport(w, f[0].height);
+                for (int i = 1; i < f.length; i++) {
+                    if (gains[i] != AlphaExposureMatch.ONE) report.exposure(f[i].file.getName(), gains[i]);
+                }
+                bandY = -1; // A band read before tracking lacks its squared weights.
+            }
         }
 
         @Override
@@ -798,6 +821,9 @@ public final class RawTools {
         }
 
         private final int[][] shifts;
+        private final int[] gains;
+        private AlphaImpulseGuard impulses;
+        private int[] isolated;
         private int left, right, top, bottom;
         private int[] reference;
         private byte[] counts;
@@ -809,10 +835,11 @@ public final class RawTools {
         private long excluded;
 
         Simple(RawFile[] f, Mode mode) {
-            this(f, mode, null);
+            this(f, mode, null, null);
         }
 
-        Simple(RawFile[] f, Mode mode, int[][] shifts) {
+        Simple(RawFile[] f, Mode mode, int[][] shifts, int[] gains) {
+            this.gains = gains;
             this.f = f;
             this.shifts = shifts;
             this.mode = mode;
@@ -903,6 +930,7 @@ public final class RawTools {
                     }
                 }
             }
+            if (shifts != null) impulses.finish(f.length - 1, acc, counts, weights);
             bandY = y0;
             bandN = n;
         }
@@ -914,7 +942,10 @@ public final class RawTools {
                 weights = new byte[band * w];
                 guardReference = new int[(band + 2 * AlphaMergeWeights.HALO_ROWS) * w];
                 tmp = new int[(band + 2 * AlphaMergeWeights.HALO_ROWS) * w];
-                rejected = new boolean[((band + 2 * AlphaMergeWeights.HALO_ROWS) / 2) * ((right - left + 15) / 16)];
+                int columns = (right - left + 15) / 16;
+                rejected = new boolean[((band + 2 * AlphaMergeWeights.HALO_ROWS) / 2) * columns];
+                isolated = new int[rejected.length];
+                impulses = new AlphaImpulseGuard(w, columns, band, motionThreshold);
             }
             int first = Math.max(0, y0 - AlphaMergeWeights.HALO_ROWS);
             int last = Math.min(y0 + n + AlphaMergeWeights.HALO_ROWS, f[0].height);
@@ -923,6 +954,8 @@ public final class RawTools {
             for (int i = 0; i < n * w; i++) acc[i] = AlphaMergeWeights.FULL * reference[i];
             java.util.Arrays.fill(counts, 0, n * w, (byte) 1);
             java.util.Arrays.fill(weights, 0, n * w, (byte) AlphaMergeWeights.FULL);
+            impulses.reset();
+            if (report != null) report.beginBand(n * w);
             guardTop = Math.max(first, top);
             guardBottom = Math.min(last, bottom);
             // Move the reference overlap to the start of the halo buffer for direct comparison.
@@ -941,22 +974,48 @@ public final class RawTools {
             int dx = shift == null ? 0 : shift[0];
             int dy = shift == null ? 0 : shift[1];
             f[frame].readBand(guardTop + dy, rows, tmp);
+            if (gains[frame] != AlphaExposureMatch.ONE) {
+                // Never infer a matched highlight from saturated data. A negative
+                // sentinel excludes that region from both merging and defect voting.
+                int white = f[0].white;
+                for (int row = 0; row < rows; row++) {
+                    int phase = ((guardTop + row) & 1) * 2;
+                    for (int x = left; x < right; x++) {
+                        int pos = row * w + x;
+                        int v = tmp[pos + dx];
+                        int scaled = AlphaExposureMatch.apply(v, f[0].black[phase + (x & 1)], gains[frame]);
+                        tmp[pos + dx] = v >= white || scaled >= white || guardReference[pos] >= white ? -1 : scaled;
+                    }
+                }
+            }
             int columns = (right - left + 15) / 16;
             int groups = (rows + 1) / 2;
             for (int group = 0; group < groups; group++) {
                 for (int tile = 0; tile < columns; tile++) {
                     int x = left + tile * 16, stop = Math.min(right, x + 16);
+                    int suspect = -1;
                     boolean differs = false;
                     for (int row = 2 * group; row < Math.min(rows, 2 * group + 2) && !differs; row++) {
                         int offset = row * w;
                         for (int col = x; col < stop; col++) {
-                            if (Math.abs(guardReference[offset + col] - tmp[offset + dx + col]) > motionThreshold) {
+                            int sample = tmp[offset + dx + col];
+                            int difference = Math.abs(guardReference[offset + col] - sample);
+                            if (sample < 0) {
                                 differs = true;
                                 break;
+                            }
+                            if (difference > motionThreshold) {
+                                if (suspect < 0 && impulses.isolated(guardReference, tmp, dx, col, row, left, right, rows)) {
+                                    suspect = offset + col;
+                                } else {
+                                    differs = true;
+                                    break;
+                                }
                             }
                         }
                     }
                     rejected[group * columns + tile] = differs;
+                    isolated[group * columns + tile] = suspect;
                 }
             }
             for (int y = start; y < end; y++) {
@@ -974,11 +1033,17 @@ public final class RawTools {
                     boolean west = tile > 0 && rejected[cell - 1];
                     boolean east = tile + 1 < columns && rejected[cell + 1];
                     for (int col = x; col < stop; col++) {
+                        if (isolated[cell] == src + col - dx) {
+                            impulses.exclude(y - y0, col, ((y - y0) / 2) * columns + tile,
+                                    guardReference, isolated[cell], tmp[src + col]);
+                            continue;
+                        }
                         // Use the same weight for both samples in a Bayer pair.
                         int weight = AlphaMergeWeights.pair(vertical, west, east, col, x, stop);
                         acc[dst + col] += weight * tmp[src + col];
                         weights[dst + col] += weight;
                         counts[dst + col]++;
+                        if (report != null && weight < AlphaMergeWeights.FULL) report.recordWeight(dst + col, weight);
                     }
                 }
             }
@@ -1010,6 +1075,7 @@ public final class RawTools {
                     System.arraycopy(reference, start, out, 0, w);
                 }
                 if (report != null) {
+                    report.impulses(y, impulses.repairs(y - bandY), impulses.exclusions(y - bandY, f.length - 1));
                     report.row(y, out, reference, counts, weights, start, inside ? left : 0, inside ? right : 0);
                 }
                 return;

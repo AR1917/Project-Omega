@@ -810,8 +810,10 @@ public class OverlayView extends View {
             AlphaMergeReport.Result result = pr != null ? pr.recentMerge() : null;
             if (result != null) {
                 float bottom = getHeight() - Theme.BAR * u - Theme.PAD * u - 50 * u;
-                drawMergeGrid(c, result.cells, bottom, "RAW final · green merged · amber mixed · gray reference",
-                        result.minFrames, result.maxFrames);
+                String label = L.english() ? "RAW final · green merged · amber mixed · gray reference"
+                        : "RAW · Grün kombiniert · Gelb gemischt · Grau Referenz";
+                String estimate = result.benefitLabel(L.english());
+                drawMergeGrid(c, result.cells, bottom, label, estimate, result.minFrames, result.maxFrames);
                 postInvalidateDelayed(500);
             }
             return;
@@ -828,20 +830,27 @@ public class OverlayView extends View {
         drawText(c, t, l + 26 * u, b - 8 * u, Theme.TEXT);
         byte[] map = pr.mergePreview();
         if (map != null) {
-            drawMergeGrid(c, map, b - 31 * u, "RAW samples · green merge · amber review · gray reference",
-                    null, null);
+            String label = L.english() ? "RAW samples · green merge · amber review · gray reference"
+                    : "RAW · Grün kombinieren · Gelb prüfen · Grau Referenz";
+            drawMergeGrid(c, map, b - 31 * u, label, null, null, null);
         }
         postInvalidateDelayed(500);
     }
 
-    private void drawMergeGrid(Canvas c, byte[] map, float bottom, String legend, int[] min, int[] max) {
+    private void drawMergeGrid(Canvas c, byte[] map, float bottom, String legend, String estimate,
+                               int[] min, int[] max) {
         int grid = AlphaRawStackQuality.GRID;
         float cell = (min == null ? 7 : 22) * u;
         textSize(Theme.TEXT_SMALL);
+        float longest = Math.max(text.measureText(legend), estimate == null ? 0 : text.measureText(estimate));
+        float labelSize = Theme.TEXT_SMALL * Math.min(1f, Math.max(1f, vw - 24 * u) / longest);
+        textSize(labelSize);
         float labelWidth = text.measureText(legend);
-        float mapW = Math.max(labelWidth, grid * cell) + 14 * u;
+        float estimateWidth = estimate == null ? 0 : text.measureText(estimate);
+        float mapW = Math.max(Math.max(labelWidth, estimateWidth), grid * cell) + 14 * u;
         float mapX = (vw - mapW) / 2;
-        float mapY = bottom - grid * cell - 21 * u;
+        float extra = estimate == null ? 0 : 21 * u;
+        float mapY = bottom - grid * cell - 25 * u - extra;
         roundRect(c, mapX, mapY, mapX + mapW, bottom, Theme.PANEL);
         float gridX = (vw - grid * cell) / 2;
         for (int i = 0; i < map.length; i++) {
@@ -856,8 +865,11 @@ public class OverlayView extends View {
                 drawText(c, count, x + (cell - text.measureText(count)) / 2, y + cell * 0.67f, 0xFF101820);
             }
         }
-        textSize(Theme.TEXT_SMALL);
-        drawText(c, legend, (vw - labelWidth) / 2, bottom - 5 * u, Theme.TEXT);
+        textSize(labelSize);
+        drawText(c, legend, (vw - labelWidth) / 2, bottom - 5 * u - extra, Theme.TEXT);
+        if (estimate != null) {
+            drawText(c, estimate, (vw - estimateWidth) / 2, bottom - 5 * u, Theme.ACCENT);
+        }
     }
 
     private void drawSequence(Canvas c) {
