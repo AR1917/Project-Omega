@@ -89,7 +89,7 @@ def main():
     rows = collect()
     master_hash = hashlib.sha256(SOURCE.read_bytes()).hexdigest()
     with OUTPUT.open('w', newline='') as stream:
-        writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+        writer = csv.DictWriter(stream, fieldnames=rows[0].keys(), lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
     print(f'{len(rows)} trace entries across {len(set(r["section"] for r in rows))} sections, master SHA-256 {master_hash}')
