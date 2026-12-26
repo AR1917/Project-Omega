@@ -10,7 +10,7 @@ Numbering follows the 50-item Sprint 14 improvement list. **Host** identifies wo
 | 4 | Region-local rejection | Host, Bayer-preserving region comparisons for bursts up to 24 |
 | 5 | Rejection threshold calibration | Camera |
 | 6 | Noise-resistant sharpness ranking | |
-| 7 | Rotation and scale detection | |
+| 7 | Rotation and scale detection | Host, conservative screening for small shifts; resampling open |
 | 8 | Exposure matching before averaging | |
 | 9 | Defective-pixel weighting | |
 | 10 | Estimate merge benefit | |
@@ -47,7 +47,7 @@ Numbering follows the 50-item Sprint 14 improvement list. **Host** identifies wo
 | 41 | Highlight reconstruction | |
 | 42 | Measured lens correction | Camera |
 | 43 | Post-burst review | |
-| 44 | Burst disagreement preview | Reference and retained count shown before writing; spatial map open |
+| 44 | Burst disagreement preview | Host, primary sampled-region map; firmware display check pending |
 | 45 | Processing progress and cancellation stages | |
 | 46 | Interrupted export recovery | Host, staged publish and identifiable pending files; power-loss trials open |
 | 47 | Device memory, heat, and write benchmarks | Camera |

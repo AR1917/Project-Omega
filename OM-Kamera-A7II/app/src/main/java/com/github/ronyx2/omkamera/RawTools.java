@@ -32,6 +32,8 @@ public final class RawTools {
 
     /** CFA rows of the full sensor width (RawFile.width) */
     public interface Rows {
+        default byte[] mergePreview() { return null; }
+
         RawFile meta();
 
         void row(int y, int[] out) throws IOException;
@@ -690,18 +692,23 @@ public final class RawTools {
         java.util.ArrayList<int[]> shifts = new java.util.ArrayList<int[]>();
         shifts.add(null);
         boolean aligned = false;
+        byte[] preview = new byte[AlphaRawStackQuality.GRID * AlphaRawStackQuality.GRID];
         for (int i = 0; i < files.length; i++) {
             checkScreening(progress, files.length + i, total);
             if (i == best) continue;
             int[] samples = cached == null ? AlphaRawStackQuality.sample(files[i]) : cached[i];
             String reason = AlphaRawStackQuality.rejection(reference, samples, scores[best], scores[i]);
-            int[] shift = cached != null && "sampled region disagreement".equals(reason)
-                    ? AlphaRawStackQuality.shift(files[i], reference, scores[best], samples) : null;
+            AlphaRawStackQuality.Alignment alignment = cached != null && "sampled region disagreement".equals(reason)
+                    ? AlphaRawStackQuality.alignment(files[i], reference, scores[best], samples) : null;
+            int[] shift = alignment == null ? null : alignment.shift;
+            if (alignment != null && alignment.geometry != null) reason = alignment.geometry;
             boolean local = cached != null && "sampled region disagreement".equals(reason)
                     && AlphaRawStackQuality.localDisagreement(reference, samples);
             if (reason == null || shift != null || local) {
                 kept.add(files[i]);
                 shifts.add(shift);
+                AlphaRawStackQuality.markPreview(preview, reference,
+                        shift == null ? samples : AlphaRawStackQuality.shiftedSample(files[i], shift));
                 if (local && shift == null) Log.info("RAW mean local screening " + files[i].file.getName());
                 if (shift != null) {
                     aligned = true;
@@ -715,8 +722,11 @@ public final class RawTools {
         checkScreening(progress, total, total);
         Log.info("RAW mean retained " + kept.size() + "/" + files.length
                 + ", reference " + selected.file.getName());
-        return kept.size() == 1 ? single(selected) : new Simple(kept.toArray(new RawFile[0]), Mode.MEAN,
+        if (kept.size() == 1) return single(selected);
+        Simple result = new Simple(kept.toArray(new RawFile[0]), Mode.MEAN,
                 (aligned || cached != null) ? shifts.toArray(new int[0][]) : null);
+        result.preview = preview;
+        return result;
     }
 
     private static void checkScreening(Progress progress, int done, int total) throws IOException {
@@ -759,6 +769,13 @@ public final class RawTools {
         /** Only for the Java decoder; natively the decoder combines straight into acc */
         private int[] tmp;
         private int bandY = -1, bandN;
+
+        private byte[] preview;
+
+        @Override
+        public byte[] mergePreview() {
+            return preview == null ? null : preview.clone();
+        }
 
         private final int[][] shifts;
         private int left, right, top, bottom;

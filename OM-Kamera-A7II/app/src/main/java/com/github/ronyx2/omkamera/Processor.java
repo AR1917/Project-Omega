@@ -74,6 +74,10 @@ public class Processor {
     private Thread worker;
     private volatile boolean cancel;
     private volatile String current;
+    private volatile byte[] mergePreview;
+
+    byte[] mergePreview() { return mergePreview; }
+
     private volatile int percent;
     private volatile String last = "noch nichts verarbeitet";
     /** Newest ARW seen, for the automatic conversion */
@@ -260,6 +264,8 @@ public class Processor {
                     })
                     : RawTools.single(new RawFile(first));
             if (j.kind == Kind.MEAN) {
+                byte[] map = src.mergePreview();
+                mergePreview = map == null ? new byte[AlphaRawStackQuality.GRID * AlphaRawStackQuality.GRID] : map;
                 current = "RAW Mean · " + src.meta().file.getName() + " · "
                         + src.frameCount() + "/" + j.files.size() + " Bilder";
                 host.redraw();
@@ -330,6 +336,7 @@ public class Processor {
             if (src != null) {
                 src.close();
             }
+            mergePreview = null;
             current = null;
             host.redraw();
         }

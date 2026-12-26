@@ -4,7 +4,7 @@ import java.io.IOException;
 
 /** Sparse, same-CFA checks for a fixed-exposure noise-reduction burst. */
 final class AlphaRawStackQuality {
-    private static final int GRID = 5;
+    static final int GRID = 5;
     private static final int SIDE = 6;
     private static final int BAND = 2 * SIDE;
     private static final int TILE = SIDE * SIDE;
@@ -54,36 +54,127 @@ final class AlphaRawStackQuality {
         return values;
     }
 
-    // Even sensor offsets preserve the phase of every Bayer sample.
-    static int[] shift(RawFile raw, int[] reference, long detail, int[] baseline) throws IOException {
-        if (reference == null || baseline == null || detail == 0) return null;
-        int best = error(reference, baseline);
-        int next = Integer.MAX_VALUE;
+    static final class Alignment {
+        final int[] shift;
+        final String geometry;
+
+        Alignment(int[] shift, String geometry) {
+            this.shift = shift;
+            this.geometry = geometry;
+        }
+    }
+
+    // Even sensor offsets preserve every Bayer phase.
+    static Alignment alignment(RawFile raw, int[] reference, long detail, int[] baseline) throws IOException {
+        if (reference == null || baseline == null || detail == 0) return new Alignment(null, null);
+        int tiles = reference.length / TILE;
+        int[] bestTiles = new int[tiles], nextTiles = new int[tiles];
+        int[] x = new int[tiles], y = new int[tiles];
+        java.util.Arrays.fill(bestTiles, Integer.MAX_VALUE);
+        java.util.Arrays.fill(nextTiles, Integer.MAX_VALUE);
+        int best = Integer.MAX_VALUE, next = Integer.MAX_VALUE;
         int[] shift = null;
         for (int dy = -4; dy <= 4; dy += 2) {
             for (int dx = -4; dx <= 4; dx += 2) {
-                if (dx == 0 && dy == 0) continue;
-                int[] candidate = sample(raw, dx, dy);
+                int[] candidate = dx == 0 && dy == 0 ? baseline : sample(raw, dx, dy);
                 if (candidate == null) continue;
-                int error = error(reference, candidate);
-                if (error < best) {
+                int total = 0;
+                for (int tile = 0; tile < tiles; tile++) {
+                    int error = tileError(reference, candidate, tile);
+                    total += error;
+                    if (error < bestTiles[tile]) {
+                        nextTiles[tile] = bestTiles[tile];
+                        bestTiles[tile] = error;
+                        x[tile] = dx;
+                        y[tile] = dy;
+                    } else {
+                        nextTiles[tile] = Math.min(nextTiles[tile], error);
+                    }
+                }
+                if (total < best) {
                     next = best;
-                    best = error;
-                    shift = rejection(reference, candidate, detail, detail(candidate)) == null
+                    best = total;
+                    shift = (dx != 0 || dy != 0)
+                            && rejection(reference, candidate, detail, detail(candidate)) == null
                             ? new int[]{dx, dy} : null;
                 } else {
-                    next = Math.min(next, error);
+                    next = Math.min(next, total);
                 }
             }
         }
-        return shift != null && next - best >= 2 * reference.length
-                && best * 5L <= next * 4L ? shift : null;
+        if (shift != null && next - best >= 2 * reference.length && best * 5L <= next * 4L) {
+            return new Alignment(shift, null);
+        }
+        return new Alignment(null, geometry(raw.cropW, raw.cropH, x, y, bestTiles, nextTiles));
     }
 
-    private static int error(int[] reference, int[] candidate) {
+    // Fit a first-order rotation and uniform-scale field around the sampled optical center.
+    static String geometry(int width, int height, int[] dx, int[] dy, int[] best, int[] next) {
+        double sx = 0, sy = 0, su = 0, sv = 0, ss = 0, scale = 0, rotation = 0, energy = 0;
+        int count = 0;
+        // Fit only the primary grid so small/cropped frames use the same coordinate convention.
+        for (int i = 0; i < GRID * GRID; i++) {
+            if (best[i] > 12 * TILE || next[i] - best[i] < 3 * TILE) continue;
+            double x = (i % GRID - 2) * width / (double) GRID;
+            double y = (i / GRID - 2) * height / (double) GRID;
+            double u = dx[i], v = dy[i];
+            sx += x;
+            sy += y;
+            su += u;
+            sv += v;
+            ss += x * x + y * y;
+            scale += x * u + y * v;
+            rotation += x * v - y * u;
+            energy += u * u + v * v;
+            count++;
+        }
+        if (count < 8) return null;
+        ss -= (sx * sx + sy * sy) / count;
+        if (ss < ((double) width * width + (double) height * height) / 3) return null;
+        energy -= (su * su + sv * sv) / count;
+        scale -= (sx * su + sy * sv) / count;
+        rotation -= (sx * sv - sy * su) / count;
+        double explained = (scale * scale + rotation * rotation) / ss;
+        // Quantized offsets need both a clear trend and low residual error.
+        if (explained < 1.5 * count || explained < 0.75 * energy || energy - explained > count) return null;
+        boolean scales = scale * scale / ss >= count;
+        boolean rotates = rotation * rotation / ss >= count;
+        if (scales && rotates) return "possible rotation and scale change";
+        if (scales) return "possible scale change";
+        if (rotates) return "possible rotation";
+        return null;
+    }
+
+    private static int tileError(int[] reference, int[] candidate, int tile) {
         int sum = 0;
-        for (int i = 0; i < reference.length; i++) sum += Math.abs(reference[i] - candidate[i]);
+        for (int i = tile * TILE; i < (tile + 1) * TILE; i++) sum += Math.abs(reference[i] - candidate[i]);
         return sum;
+    }
+
+    /** Primary-grid estimate. Flag any tile that needs local screening. */
+    static void markPreview(byte[] map, int[] reference, int[] candidate) {
+        if (reference == null || candidate == null) {
+            java.util.Arrays.fill(map, (byte) 2);
+            return;
+        }
+        for (int tile = 0; tile < map.length; tile++) {
+            if (map[tile] == 0) map[tile] = 1;
+            if (tileError(reference, candidate, tile) > 16 * TILE || outliers(reference, candidate, tile) > 2) {
+                map[tile] = 2;
+            }
+        }
+    }
+
+    private static int outliers(int[] reference, int[] candidate, int tile) {
+        int count = 0;
+        for (int i = tile * TILE; i < (tile + 1) * TILE; i++) {
+            if (Math.abs(reference[i] - candidate[i]) > 48) count++;
+        }
+        return count;
+    }
+
+    static int[] shiftedSample(RawFile raw, int[] shift) throws IOException {
+        return sample(raw, shift[0], shift[1]);
     }
 
     static long detail(int[] values) {

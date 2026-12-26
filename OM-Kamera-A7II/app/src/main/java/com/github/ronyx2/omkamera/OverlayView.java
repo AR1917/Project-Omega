@@ -819,6 +819,26 @@ public class OverlayView extends View {
         fill.setColor((alpha << 24) | 0x4DA3FF);
         c.drawCircle(l + 14 * u, b - 14 * u, 5 * u, fill);
         drawText(c, t, l + 26 * u, b - 8 * u, Theme.TEXT);
+        byte[] map = pr.mergePreview();
+        if (map != null) {
+            int grid = AlphaRawStackQuality.GRID;
+            float cell = 7 * u;
+            String legend = "RAW sample grid · green merge · amber review · gray reference";
+            float labelWidth = text.measureText(legend);
+            float mapW = Math.max(labelWidth, grid * cell) + 14 * u;
+            float mapX = (vw - mapW) / 2;
+            float mapB = b - 31 * u;
+            float mapY = mapB - grid * cell - 21 * u;
+            roundRect(c, mapX, mapY, mapX + mapW, mapB, Theme.PANEL);
+            float gridX = (vw - grid * cell) / 2;
+            for (int i = 0; i < map.length; i++) {
+                fill.setColor(map[i] == 1 ? 0xFF55BF83 : map[i] == 2 ? 0xFFFFBA52 : 0xFF909AA5);
+                float x = gridX + (i % grid) * cell;
+                float y = mapY + 4 * u + (i / grid) * cell;
+                c.drawRect(x, y, x + cell - u, y + cell - u, fill);
+            }
+            drawText(c, legend, (vw - labelWidth) / 2, mapB - 5 * u, Theme.TEXT);
+        }
         postInvalidateDelayed(500);
     }
 
