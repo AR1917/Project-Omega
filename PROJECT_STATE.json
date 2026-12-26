@@ -4,7 +4,13 @@
   "current_sprint": 24,
   "target": "Sony ILCE-7M2 firmware 4.01",
   "camera_validation": "pending",
-  "uploaded_raws": ["DSC00628.ARW", "DSC00634.ARW"],
+  "uploaded_raws": [
+    "DSC00628.ARW",
+    "DSC00634.ARW"
+  ],
   "missing_named_fixture": "DSC00627.ARW",
-  "next_task": "Odd-pixel alignment with Bayer-safe interpolation and measured regression"
+  "next_task": "Odd-pixel alignment with Bayer-safe interpolation and measured regression",
+  "requirements_trace": "REQUIREMENT_TRACEABILITY.csv",
+  "requirements_count": 1547,
+  "sprint24_status": "in progress, odd-pixel safety fallback tested"
 }

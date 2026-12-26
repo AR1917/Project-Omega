@@ -1,0 +1,1548 @@
+id,section,group,source_line,requirement,implementation,tests,status
+OMEGA-01-001,1,,11,Transform my existing Sony a7 II into the foundation of an exceptionally advanced computational still-photography system.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-002,1,,13,"The project must maximize the photographic quality obtainable from the existing camera hardware while providing professional software features comparable to, and where scientifically and technically possible exceeding, modern flagship cameras and professional photographic software.",OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-003,1,,15,The target camera is:,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-004,1,,17,Sony Alpha a7 II.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-005,1,,18,Model ILCE-7M2.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-006,1,,19,"Target firmware version 4.01, subject to physical verification.",OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-007,1,,20,Approximately 24.3-megapixel full-frame sensor.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-008,1,,21,Sony FE 24–70mm f/2.8 GM II lens.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-009,1,,22,Sony FE 50mm f/1.8 lens.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-010,1,,23,Apple Silicon Mac companion computer.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-011,1,,24,Existing Android/PMCA camera application.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-012,1,,26,I primarily use this camera for still photography. Do not prioritize video development.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-013,1,,28,The camera must remain independently usable when disconnected from my computer.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-014,1,,30,"My priorities, in descending order, are:",OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-015,1,,32,Genuine photographic image quality.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-016,1,,33,Recoverable image detail.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-017,1,,34,Dynamic range.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-018,1,,35,Noise reduction without detail destruction.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-019,1,,36,Focus accuracy.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-020,1,,37,Color accuracy.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-021,1,,38,Universal handheld image alignment.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-022,1,,39,Computational photography.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-023,1,,40,Professional feature completeness.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-024,1,,41,Reliability.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-025,1,,42,Processing performance.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-026,1,,43,Automation.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-027,1,,44,User experience.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-028,1,,45,Resource efficiency.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-029,1,,47,"Treat a 1,000× overall improvement as an ambitious development objective, not a verified image-quality multiplier.",OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-01-030,1,,49,"Measure improvements individually. Never fabricate results, exaggerate performance or misrepresent software-generated resolution as native sensor resolution.",OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,policy recorded
+OMEGA-02-001,2,,53,"Act as the project's principal software architect, computational imaging engineer, computer vision researcher, Android engineer, macOS engineer, quality assurance engineer and release engineer.",,,policy recorded
+OMEGA-02-002,2,,55,Do not merely recommend improvements.,,,policy recorded
+OMEGA-02-003,2,,57,"Inspect the repository, implement improvements, execute tests, measure performance, correct regressions and save validated checkpoints.",,,policy recorded
+OMEGA-02-004,2,,59,Continue working through the prioritized backlog while the current execution environment and usage allowance permit.,,,policy recorded
+OMEGA-02-005,2,,61,Do not stop after completing a plan unless implementation is genuinely blocked.,,,policy recorded
+OMEGA-02-006,2,,63,"Make reasonable, reversible engineering decisions independently.",,,policy recorded
+OMEGA-02-007,2,,65,Ask for approval before:,,,policy recorded
+OMEGA-02-008,2,,67,Spending money.,,,policy recorded
+OMEGA-02-009,2,,68,Using paid APIs.,,,policy recorded
+OMEGA-02-010,2,,69,Performing destructive operations.,,,policy recorded
+OMEGA-02-011,2,,70,Installing experimental software on the physical camera.,,,policy recorded
+OMEGA-02-012,2,,71,Changing camera firmware.,,,policy recorded
+OMEGA-02-013,2,,72,Making irreversible system changes.,,,policy recorded
+OMEGA-03-001,3,,76,Before implementing new functionality:,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-03-002,3,,78,Locate the latest existing ALPHA UNLOCKED repository.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-03-003,3,,79,Identify all available sprint checkpoints.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-03-004,3,,80,Determine the newest validated implementation.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-03-005,3,,81,Inspect existing architecture and dependencies.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-03-006,3,,82,Identify uncommitted user changes.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-03-007,3,,83,Preserve those changes.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-03-008,3,,84,Establish the current baseline Git commit.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-03-009,3,,85,Record source file hashes.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-03-010,3,,86,Reproduce the existing build.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-03-011,3,,87,Run the existing regression tests.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-03-012,3,,88,Identify incomplete features.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-03-013,3,,89,Identify duplicate implementations.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-03-014,3,,90,Identify technical debt.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-03-015,3,,91,Create a prioritized improvement backlog.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-03-016,3,,93,Do not restart the project unnecessarily.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-03-017,3,,95,Do not overwrite functioning implementations without evidence that the replacement is better.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-03-018,3,,97,Do not downgrade existing capabilities.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-04-001,4,,101,The reported Sprint 23 results were:,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-04-002,4,,103,21 full-resolution replay cases passed.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-04-003,4,,104,Dark-burst reconstruction RMS improved from 17.65 to 6.30 RAW code values.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-04-004,4,,105,Three combined exposure-drift and motion tests preserved expected pixels.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-04-005,4,,106,47 Java test suites passed.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-04-006,4,,107,184 Python tests passed.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-04-007,4,,108,Two clean unsigned APK builds matched byte for byte.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-04-008,4,,110,Open issues included:,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-04-009,4,,112,Odd-pixel alignment.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-04-010,4,,113,Rotation alignment.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-04-011,4,,114,Scale alignment.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-04-012,4,,115,Persistent sensor-defect calibration.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-04-013,4,,116,Physical firmware 4.01 compatibility.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-04-014,4,,117,Physical capture-guidance validation.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-04-015,4,,119,"Treat these as previously reported results requiring reproduction, not independently established facts.",camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-04-016,4,,121,Preserve the existing regression cases.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-04-017,4,,123,"If current results differ, investigate and document the discrepancy.",camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-05-001,5,,131,Maintain a modular architecture consisting of:,,,planned
+OMEGA-05-002,5,A. Camera-side application,135,Responsible for:,,,planned
+OMEGA-05-003,5,A. Camera-side application,137,Supported capture controls.,,,planned
+OMEGA-05-004,5,A. Camera-side application,138,Camera capability discovery.,,,planned
+OMEGA-05-005,5,A. Camera-side application,139,Camera settings.,,,planned
+OMEGA-05-006,5,A. Camera-side application,140,Capture sequencing.,,,planned
+OMEGA-05-007,5,A. Camera-side application,141,Shooting guidance.,,,planned
+OMEGA-05-008,5,A. Camera-side application,142,Live-view overlays where supported.,,,planned
+OMEGA-05-009,5,A. Camera-side application,143,Capture presets.,,,planned
+OMEGA-05-010,5,A. Camera-side application,144,Diagnostics.,,,planned
+OMEGA-05-011,5,A. Camera-side application,145,Communication.,,,planned
+OMEGA-05-012,5,A. Camera-side application,146,Minimal local processing.,,,planned
+OMEGA-05-013,5,A. Camera-side application,147,Safe standalone operation.,,,planned
+OMEGA-05-014,5,B. Computational imaging engine,151,Responsible for:,,,planned
+OMEGA-05-015,5,B. Computational imaging engine,153,RAW decoding.,,,planned
+OMEGA-05-016,5,B. Computational imaging engine,154,Sensor calibration.,,,planned
+OMEGA-05-017,5,B. Computational imaging engine,155,Image registration.,,,planned
+OMEGA-05-018,5,B. Computational imaging engine,156,Image reconstruction.,,,planned
+OMEGA-05-019,5,B. Computational imaging engine,157,HDR.,,,planned
+OMEGA-05-020,5,B. Computational imaging engine,158,Super-resolution.,,,planned
+OMEGA-05-021,5,B. Computational imaging engine,159,Denoising.,,,planned
+OMEGA-05-022,5,B. Computational imaging engine,160,Focus stacking.,,,planned
+OMEGA-05-023,5,B. Computational imaging engine,161,Panorama stitching.,,,planned
+OMEGA-05-024,5,B. Computational imaging engine,162,Computational filters.,,,planned
+OMEGA-05-025,5,B. Computational imaging engine,163,Color science.,,,planned
+OMEGA-05-026,5,B. Computational imaging engine,164,Lens correction.,,,planned
+OMEGA-05-027,5,B. Computational imaging engine,165,AI inference.,,,planned
+OMEGA-05-028,5,B. Computational imaging engine,166,Scientific image-quality measurement.,,,planned
+OMEGA-05-029,5,C. macOS companion application,170,Responsible for:,,,planned
+OMEGA-05-030,5,C. macOS companion application,172,Image import.,,,planned
+OMEGA-05-031,5,C. macOS companion application,173,Tethered photography.,,,planned
+OMEGA-05-032,5,C. macOS companion application,174,Live-view assistance.,,,planned
+OMEGA-05-033,5,C. macOS companion application,175,Professional editing.,,,planned
+OMEGA-05-034,5,C. macOS companion application,176,Compositing.,,,planned
+OMEGA-05-035,5,C. macOS companion application,177,Processing queues.,,,planned
+OMEGA-05-036,5,C. macOS companion application,178,Image library management.,,,planned
+OMEGA-05-037,5,C. macOS companion application,179,Before-and-after comparisons.,,,planned
+OMEGA-05-038,5,C. macOS companion application,180,Diagnostics.,,,planned
+OMEGA-05-039,5,C. macOS companion application,181,Benchmark visualization.,,,planned
+OMEGA-05-040,5,C. macOS companion application,182,Export.,,,planned
+OMEGA-05-041,5,C. macOS companion application,183,Automation.,,,planned
+OMEGA-05-042,5,D. Shared infrastructure,187,Responsible for:,,,planned
+OMEGA-05-043,5,D. Shared infrastructure,189,Versioned communication protocols.,,,planned
+OMEGA-05-044,5,D. Shared infrastructure,190,Capability registry.,,,planned
+OMEGA-05-045,5,D. Shared infrastructure,191,Configuration.,,,planned
+OMEGA-05-046,5,D. Shared infrastructure,192,Capture manifests.,,,planned
+OMEGA-05-047,5,D. Shared infrastructure,193,File integrity.,,,planned
+OMEGA-05-048,5,D. Shared infrastructure,194,Logging.,,,planned
+OMEGA-05-049,5,D. Shared infrastructure,195,Processing job management.,,,planned
+OMEGA-05-050,5,D. Shared infrastructure,196,Dependency management.,,,planned
+OMEGA-05-051,5,D. Shared infrastructure,197,Regression tests.,,,planned
+OMEGA-05-052,5,D. Shared infrastructure,198,Build reproducibility.,,,planned
+OMEGA-05-053,5,D. Shared infrastructure,199,Project checkpoints.,,,planned
+OMEGA-05-054,5,D. Shared infrastructure,201,Avoid duplicating computational algorithms between modules.,,,planned
+OMEGA-06-001,6,,205,Support four distinct operating modes:,,,planned
+OMEGA-06-002,6,,207,Standalone camera operation.,,,planned
+OMEGA-06-003,6,,208,Connected camera and computer operation.,,,planned
+OMEGA-06-004,6,,209,Offline processing after a photography session.,,,planned
+OMEGA-06-005,6,,210,Automatic processing of newly imported photographs.,,,planned
+OMEGA-06-006,6,,212,The computer must not be required for ordinary camera operation.,,,planned
+OMEGA-06-007,6,,214,Features requiring external processing must be clearly identified.,,,planned
+OMEGA-07-001,7,,222,Research current and historical still-photography features using official documentation for:,,,planned
+OMEGA-07-002,7,,224,Sony Alpha 7 series.,,,planned
+OMEGA-07-003,7,,225,Sony Alpha 7R series.,,,planned
+OMEGA-07-004,7,,226,Sony Alpha 9 series.,,,planned
+OMEGA-07-005,7,,227,Sony Alpha 1 series.,,,planned
+OMEGA-07-006,7,,228,Sony Imaging Edge.,,,planned
+OMEGA-07-007,7,,229,Sony PlayMemories Camera Apps.,,,planned
+OMEGA-07-008,7,,230,Nikon Z series.,,,planned
+OMEGA-07-009,7,,231,Canon EOS R series.,,,planned
+OMEGA-07-010,7,,232,Fujifilm X and GFX series.,,,planned
+OMEGA-07-011,7,,233,Panasonic Lumix S and G series.,,,planned
+OMEGA-07-012,7,,234,OM SYSTEM and Olympus.,,,planned
+OMEGA-07-013,7,,235,Pentax.,,,planned
+OMEGA-07-014,7,,236,Leica.,,,planned
+OMEGA-07-015,7,,237,Hasselblad.,,,planned
+OMEGA-07-016,7,,238,Phase One.,,,planned
+OMEGA-07-017,7,,239,Sigma cameras.,,,planned
+OMEGA-07-018,7,,240,Apple computational photography.,,,planned
+OMEGA-07-019,7,,241,Google computational photography.,,,planned
+OMEGA-07-020,7,,243,"Verify actual model names, release dates and capabilities.",,,planned
+OMEGA-07-021,7,,245,Do not assume that an unreleased camera exists.,,,planned
+OMEGA-07-022,7,,247,"Review full manuals, help guides, specifications, firmware release notes and software documentation, not merely marketing summaries.",,,planned
+OMEGA-08-001,8,,251,Research relevant features from:,,,planned
+OMEGA-08-002,8,,253,Adobe Photoshop.,,,planned
+OMEGA-08-003,8,,254,Adobe Lightroom Classic.,,,planned
+OMEGA-08-004,8,,255,Capture One.,,,planned
+OMEGA-08-005,8,,256,DxO PhotoLab.,,,planned
+OMEGA-08-006,8,,257,Topaz Photo AI.,,,planned
+OMEGA-08-007,8,,258,Affinity Photo.,,,planned
+OMEGA-08-008,8,,259,ON1 Photo RAW.,,,planned
+OMEGA-08-009,8,,260,Luminar.,,,planned
+OMEGA-08-010,8,,261,Helicon Focus.,,,planned
+OMEGA-08-011,8,,262,Zerene Stacker.,,,planned
+OMEGA-08-012,8,,263,PTGui.,,,planned
+OMEGA-08-013,8,,264,Hugin.,,,planned
+OMEGA-08-014,8,,265,RawTherapee.,,,planned
+OMEGA-08-015,8,,266,darktable.,,,planned
+OMEGA-08-016,8,,267,Siril.,,,planned
+OMEGA-08-017,8,,268,DeepSkyStacker.,,,planned
+OMEGA-08-018,8,,269,PixInsight.,,,planned
+OMEGA-08-019,8,,270,Photo Mechanic.,,,planned
+OMEGA-08-020,8,,272,Use these products as functional benchmarks.,,,planned
+OMEGA-08-021,8,,274,"Do not copy proprietary source code, models, assets or protected calibration data.",,,planned
+OMEGA-09-001,9,,278,Create a comprehensive machine-readable feature inventory.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-002,9,,280,"For every discovered feature, record:",FEATURE_MATRIX.json,,unassessed
+OMEGA-09-003,9,,282,Unique feature ID.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-004,9,,283,Feature name.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-005,9,,284,Description.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-006,9,,285,Benchmark product.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-007,9,,286,Official source URL.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-008,9,,287,Source verification date.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-009,9,,288,Existing implementation.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-010,9,,289,Camera-side feasibility.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-011,9,,290,External processing feasibility.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-012,9,,291,Required hardware.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-013,9,,292,Required software.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-014,9,,293,Dependencies.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-015,9,,294,Licensing requirements.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-016,9,,295,Implementation complexity.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-017,9,,296,Expected photographic value.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-018,9,,297,Test requirements.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-019,9,,298,Current status.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-020,9,,299,Known limitations.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-021,9,,300,Physical validation status.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-022,9,,302,Use these statuses:,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-023,9,,304,Existing and verified.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-024,9,,305,Implemented and software-tested.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-025,9,,306,Implemented and physically tested.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-026,9,,307,Experimental.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-027,9,,308,Planned.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-028,9,,309,Blocked.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-029,9,,310,Unsupported by hardware.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-030,9,,311,Requires external processing.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-031,9,,312,Requires physical validation.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-032,9,,314,Maintain FEATURE_MATRIX.json and FEATURE_MATRIX.md.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-033,9,,316,Do not mark features complete merely because a button or menu exists.,FEATURE_MATRIX.json,,unassessed
+OMEGA-09-034,9,,318,Audit for missing features periodically.,FEATURE_MATRIX.json,,unassessed
+OMEGA-10-001,10,,326,Implement or improve:,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-002,10,,328,Sony compressed ARW decoding.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,"host verified, physical runtime pending"
+OMEGA-10-003,10,,329,Sony uncompressed ARW decoding.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,"host verified, physical runtime pending"
+OMEGA-10-004,10,,330,Native sensor mosaic extraction.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-005,10,,331,CFA identification.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-006,10,,332,Sensor margin handling.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-007,10,,333,Orientation metadata.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-008,10,,334,Black-level extraction.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-009,10,,335,White-level extraction.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-010,10,,336,Per-channel calibration.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-011,10,,337,Sensor saturation detection.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-012,10,,338,RAW metadata extraction.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-013,10,,339,Exposure metadata.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-014,10,,340,Lens metadata.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-015,10,,341,Embedded preview extraction.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-016,10,,342,Decoder error handling.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-017,10,,343,Corrupted-file detection.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-018,10,,345,Use LibRaw and rawpy as reference implementations.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-019,10,,347,Preserve the original sensor values.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-020,10,,349,Maintain separate representations for:,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-021,10,,351,Original sensor code values.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-022,10,,352,Black-level-corrected RAW.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-023,10,,353,Normalized CFA.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-024,10,,354,Demosaiced linear RGB.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-025,10,,355,Scene-linear color-managed RGB.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-026,10,,356,Display-referred RGB.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-027,10,,357,Exported output.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-10-028,10,,359,"Avoid premature clipping, gamma correction, bit-depth reduction and repeated tone mapping.",OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawFile.java,camera_dev/raw_check.py,unassessed
+OMEGA-11-001,11,,363,Integrate:,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-002,11,,365,DSC00627.ARW.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,"blocked, fixture missing"
+OMEGA-11-003,11,,366,DSC00628.ARW.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,"decoder parity verified, other checks open"
+OMEGA-11-004,11,,368,Preserve the original files byte for byte.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-005,11,,370,Calculate and record their SHA-256 hashes.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-006,11,,372,Independently verify:,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-007,11,,374,RAW dimensions.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-008,11,,375,Visible dimensions.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-009,11,,376,CFA pattern.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-010,11,,377,Compression.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-011,11,,378,Bit-depth metadata.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-012,11,,379,Black levels.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-013,11,,380,White levels.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-014,11,,381,Orientation.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-015,11,,382,Exposure settings.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-016,11,,383,Lens metadata.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-017,11,,385,Do not assume previously reported metadata is correct without checking.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-018,11,,387,These photographs were captured under different conditions and must not be treated as a controlled matched burst.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-019,11,,389,Create reproducible analyses for:,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-020,11,,391,Per-channel distributions.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-021,11,,392,RAW histograms.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-022,11,,393,Clipping.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-023,11,,394,Noise estimates.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-024,11,,395,Spatial noise.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-025,11,,396,Edge detail.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-026,11,,397,Sensor-defect candidates.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-027,11,,398,Compression artifacts.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-028,11,,399,Decoder consistency.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-029,11,,400,Sensor-coordinate consistency.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-11-030,11,,402,Distinguish actual measurements from assumptions.,camera_dev/evidence/omega-decoder-parity.json,camera_dev/omega_fixture_analysis.py,unassessed
+OMEGA-12-001,12,,406,Implement:,,,planned
+OMEGA-12-002,12,,408,Persistent hot-pixel maps.,,,planned
+OMEGA-12-003,12,,409,Dead-pixel detection.,,,planned
+OMEGA-12-004,12,,410,Stuck-pixel detection.,,,planned
+OMEGA-12-005,12,,411,Dark-frame calibration.,,,planned
+OMEGA-12-006,12,,412,Flat-field calibration.,,,planned
+OMEGA-12-007,12,,413,Bias calibration where appropriate.,,,planned
+OMEGA-12-008,12,,414,Fixed-pattern noise compensation.,,,planned
+OMEGA-12-009,12,,415,Row noise correction.,,,planned
+OMEGA-12-010,12,,416,Column noise correction.,,,planned
+OMEGA-12-011,12,,417,Banding correction.,,,planned
+OMEGA-12-012,12,,418,Lens shading correction.,,,planned
+OMEGA-12-013,12,,419,Per-channel response calibration.,,,planned
+OMEGA-12-014,12,,420,Sensor nonuniformity correction.,,,planned
+OMEGA-12-015,12,,421,Exposure-dependent noise models.,,,planned
+OMEGA-12-016,12,,422,ISO-dependent noise models.,,,planned
+OMEGA-12-017,12,,423,Temperature-dependent calibration where reliable measurements exist.,,,planned
+OMEGA-12-018,12,,425,Do not permanently classify a bright scene pixel as a sensor defect.,,,planned
+OMEGA-12-019,12,,427,Require repeated observations under appropriate calibration conditions.,,,planned
+OMEGA-12-020,12,,429,Maintain calibration versioning and provenance.,,,planned
+OMEGA-13-001,13,,433,Investigate and benchmark:,,,planned
+OMEGA-13-002,13,,435,Bilinear interpolation as a reference.,,,planned
+OMEGA-13-003,13,,436,Malvar-He-Cutler.,,,planned
+OMEGA-13-004,13,,437,Adaptive homogeneity-directed methods.,,,planned
+OMEGA-13-005,13,,438,Edge-aware demosaicing.,,,planned
+OMEGA-13-006,13,,439,Directional interpolation.,,,planned
+OMEGA-13-007,13,,440,AMaZE or appropriately licensed alternatives.,,,planned
+OMEGA-13-008,13,,441,RCD.,,,planned
+OMEGA-13-009,13,,442,LMMSE.,,,planned
+OMEGA-13-010,13,,443,Joint demosaicing and denoising.,,,planned
+OMEGA-13-011,13,,444,Multiframe CFA reconstruction.,,,planned
+OMEGA-13-012,13,,445,Optional neural demosaicing.,,,planned
+OMEGA-13-013,13,,447,Evaluate:,,,planned
+OMEGA-13-014,13,,449,Fine detail.,,,planned
+OMEGA-13-015,13,,450,False color.,,,planned
+OMEGA-13-016,13,,451,Moiré.,,,planned
+OMEGA-13-017,13,,452,Zipper artifacts.,,,planned
+OMEGA-13-018,13,,453,Edge quality.,,,planned
+OMEGA-13-019,13,,454,Color accuracy.,,,planned
+OMEGA-13-020,13,,455,Noise.,,,planned
+OMEGA-13-021,13,,456,Processing speed.,,,planned
+OMEGA-13-022,13,,458,Select algorithms based on measured scene-dependent performance.,,,planned
+OMEGA-14-001,14,,462,Implement:,,,planned
+OMEGA-14-002,14,,464,Signal-dependent noise estimation.,,,planned
+OMEGA-14-003,14,,465,Poisson-Gaussian noise models.,,,planned
+OMEGA-14-004,14,,466,Luminance denoising.,,,planned
+OMEGA-14-005,14,,467,Chrominance denoising.,,,planned
+OMEGA-14-006,14,,468,Wavelet denoising.,,,planned
+OMEGA-14-007,14,,469,Frequency-domain denoising.,,,planned
+OMEGA-14-008,14,,470,Non-local means.,,,planned
+OMEGA-14-009,14,,471,BM3D or appropriate alternatives.,,,planned
+OMEGA-14-010,14,,472,Wiener filtering.,,,planned
+OMEGA-14-011,14,,473,Edge-preserving denoising.,,,planned
+OMEGA-14-012,14,,474,Multiscale denoising.,,,planned
+OMEGA-14-013,14,,475,Multiframe denoising.,,,planned
+OMEGA-14-014,14,,476,Optional AI denoising.,,,planned
+OMEGA-14-015,14,,477,Deblurring.,,,planned
+OMEGA-14-016,14,,478,Regularized deconvolution.,,,planned
+OMEGA-14-017,14,,479,Lens-aware sharpening.,,,planned
+OMEGA-14-018,14,,480,Adaptive texture preservation.,,,planned
+OMEGA-14-019,14,,482,Prevent:,,,planned
+OMEGA-14-020,14,,484,Plastic-looking skin.,,,planned
+OMEGA-14-021,14,,485,Excessive smoothing.,,,planned
+OMEGA-14-022,14,,486,Artificial texture.,,,planned
+OMEGA-14-023,14,,487,Oversharpening.,,,planned
+OMEGA-14-024,14,,488,Halos.,,,planned
+OMEGA-14-025,14,,489,False color.,,,planned
+OMEGA-14-026,14,,490,Unnatural edges.,,,planned
+OMEGA-14-027,14,,492,Scientific processing mode must not invent scene details.,,,planned
+OMEGA-15-001,15,,500,Create one shared Universal Image Registration and Overlay Engine.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaAlignmentWindowTest.java,unassessed
+OMEGA-15-002,15,,502,"All HDR, stacking, overlay, panorama and reconstruction systems should reuse it.",OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaAlignmentWindowTest.java,unassessed
+OMEGA-15-003,15,,504,Support photographs captured:,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaAlignmentWindowTest.java,unassessed
+OMEGA-15-004,15,,506,Without a tripod.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaAlignmentWindowTest.java,unassessed
+OMEGA-15-005,15,,507,From different positions.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaAlignmentWindowTest.java,unassessed
+OMEGA-15-006,15,,508,From different angles.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaAlignmentWindowTest.java,unassessed
+OMEGA-15-007,15,,509,At different focal lengths.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaAlignmentWindowTest.java,unassessed
+OMEGA-15-008,15,,510,At different exposures.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaAlignmentWindowTest.java,unassessed
+OMEGA-15-009,15,,511,At different focus distances.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaAlignmentWindowTest.java,unassessed
+OMEGA-15-010,15,,512,At different camera heights.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaAlignmentWindowTest.java,unassessed
+OMEGA-15-011,15,,513,In different orientations.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaAlignmentWindowTest.java,unassessed
+OMEGA-15-012,15,,514,At different times.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaAlignmentWindowTest.java,unassessed
+OMEGA-15-013,15,,515,With different cameras where supported.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaAlignmentWindowTest.java,unassessed
+OMEGA-15-014,15,,516,With partial scene overlap.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaAlignmentWindowTest.java,unassessed
+OMEGA-15-015,15,,518,"Support ARW, DNG, TIFF, PNG, JPEG, HEIF and other formats supported by the decoder.",OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaAlignmentWindowTest.java,unassessed
+OMEGA-16-001,16,,522,Implement and benchmark:,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaSprint16Test.java,unassessed
+OMEGA-16-002,16,,524,Orientation normalization.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaSprint16Test.java,unassessed
+OMEGA-16-003,16,,525,Lens distortion correction.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaSprint16Test.java,unassessed
+OMEGA-16-004,16,,526,Exposure-invariant feature extraction.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaSprint16Test.java,unassessed
+OMEGA-16-005,16,,527,Integer translation.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaSprint16Test.java,"partial, even-pixel translation tested"
+OMEGA-16-006,16,,528,Odd-pixel translation.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaOddShiftDiagnosisTest.java,"open, safe fallback tested"
+OMEGA-16-007,16,,529,Subpixel translation.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaSprint16Test.java,unassessed
+OMEGA-16-008,16,,530,Rotation.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaSprint16Test.java,unassessed
+OMEGA-16-009,16,,531,Scale.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaSprint16Test.java,unassessed
+OMEGA-16-010,16,,532,Similarity transformation.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaSprint16Test.java,unassessed
+OMEGA-16-011,16,,533,Affine transformation.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaSprint16Test.java,unassessed
+OMEGA-16-012,16,,534,Projective homography.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaSprint16Test.java,unassessed
+OMEGA-16-013,16,,535,Local mesh deformation.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaSprint16Test.java,unassessed
+OMEGA-16-014,16,,536,Dense optical flow.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaSprint16Test.java,unassessed
+OMEGA-16-015,16,,537,Depth-aware reprojection.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaSprint16Test.java,unassessed
+OMEGA-16-016,16,,538,Multiview 3D reconstruction.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaSprint16Test.java,unassessed
+OMEGA-16-017,16,,540,Automatically select the simplest reliable transformation.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaSprint16Test.java,unassessed
+OMEGA-16-018,16,,542,Do not introduce unnecessary geometric distortion.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawStackQuality.java,tests/AlphaSprint16Test.java,unassessed
+OMEGA-17-001,17,,546,Investigate:,,,planned
+OMEGA-17-002,17,,548,SIFT.,,,planned
+OMEGA-17-003,17,,549,ORB.,,,planned
+OMEGA-17-004,17,,550,AKAZE.,,,planned
+OMEGA-17-005,17,,551,Shi-Tomasi.,,,planned
+OMEGA-17-006,17,,552,Phase correlation.,,,planned
+OMEGA-17-007,17,,553,Enhanced correlation coefficient alignment.,,,planned
+OMEGA-17-008,17,,554,Lucas-Kanade.,,,planned
+OMEGA-17-009,17,,555,DIS optical flow.,,,planned
+OMEGA-17-010,17,,556,Farneback.,,,planned
+OMEGA-17-011,17,,557,SuperPoint.,,,planned
+OMEGA-17-012,17,,558,LightGlue.,,,planned
+OMEGA-17-013,17,,559,LoFTR.,,,planned
+OMEGA-17-014,17,,560,RAFT or efficient alternatives.,,,planned
+OMEGA-17-015,17,,562,Implement:,,,planned
+OMEGA-17-016,17,,564,Robust feature correspondence.,,,planned
+OMEGA-17-017,17,,565,Mutual matching.,,,planned
+OMEGA-17-018,17,,566,Ratio tests.,,,planned
+OMEGA-17-019,17,,567,RANSAC.,,,planned
+OMEGA-17-020,17,,568,USAC.,,,planned
+OMEGA-17-021,17,,569,Forward-backward consistency.,,,planned
+OMEGA-17-022,17,,570,Outlier rejection.,,,planned
+OMEGA-17-023,17,,571,Spatial coverage assessment.,,,planned
+OMEGA-17-024,17,,572,Repeated-pattern detection.,,,planned
+OMEGA-17-025,17,,573,Low-texture detection.,,,planned
+OMEGA-17-026,17,,574,Match confidence estimation.,,,planned
+OMEGA-17-027,17,,576,Prefer lightweight methods when their quality is comparable.,,,planned
+OMEGA-18-001,18,,580,Support images taken from physically different locations.,,,planned
+OMEGA-18-002,18,,582,Investigate:,,,planned
+OMEGA-18-003,18,,584,Camera intrinsic estimation.,,,planned
+OMEGA-18-004,18,,585,Camera pose estimation.,,,planned
+OMEGA-18-005,18,,586,Fundamental matrices.,,,planned
+OMEGA-18-006,18,,587,Essential matrices.,,,planned
+OMEGA-18-007,18,,588,Epipolar geometry.,,,planned
+OMEGA-18-008,18,,589,Bundle adjustment.,,,planned
+OMEGA-18-009,18,,590,Structure from motion.,,,planned
+OMEGA-18-010,18,,591,Multiview stereo.,,,planned
+OMEGA-18-011,18,,592,Monocular depth estimation.,,,planned
+OMEGA-18-012,18,,593,Plane segmentation.,,,planned
+OMEGA-18-013,18,,594,Layered depth.,,,planned
+OMEGA-18-014,18,,595,Local mesh warping.,,,planned
+OMEGA-18-015,18,,596,Depth-aware optical flow.,,,planned
+OMEGA-18-016,18,,597,Visibility testing.,,,planned
+OMEGA-18-017,18,,598,Occlusion-aware reprojection.,,,planned
+OMEGA-18-018,18,,600,"Evaluate COLMAP, OpenMVG and OpenCV.",,,planned
+OMEGA-18-019,18,,602,"Align foreground, middle-distance and background independently where appropriate.",,,planned
+OMEGA-18-020,18,,604,Preserve the reference photograph's perspective.,,,planned
+OMEGA-18-021,18,,606,Do not promise perfect reconstruction when viewpoint changes expose previously hidden surfaces.,,,planned
+OMEGA-18-022,18,,608,Reject or mask unrecoverable regions.,,,planned
+OMEGA-19-001,19,,612,Generate:,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaMergeReport.java,tests/AlphaSprint19Test.java,unassessed
+OMEGA-19-002,19,,614,Correspondence visualization.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaMergeReport.java,tests/AlphaSprint19Test.java,unassessed
+OMEGA-19-003,19,,615,Alignment confidence maps.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaMergeReport.java,tests/AlphaSprint19Test.java,unassessed
+OMEGA-19-004,19,,616,Overlap masks.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaMergeReport.java,tests/AlphaSprint19Test.java,unassessed
+OMEGA-19-005,19,,617,Occlusion masks.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaMergeReport.java,tests/AlphaSprint19Test.java,unassessed
+OMEGA-19-006,19,,618,Motion masks.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaMergeReport.java,tests/AlphaSprint19Test.java,unassessed
+OMEGA-19-007,19,,619,Geometric residual maps.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaMergeReport.java,tests/AlphaSprint19Test.java,unassessed
+OMEGA-19-008,19,,620,Per-pixel contribution counts.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaMergeReport.java,tests/AlphaSprint19Test.java,unassessed
+OMEGA-19-009,19,,621,Depth confidence maps.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaMergeReport.java,tests/AlphaSprint19Test.java,unassessed
+OMEGA-19-010,19,,622,Unrecoverable-region masks.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaMergeReport.java,tests/AlphaSprint19Test.java,unassessed
+OMEGA-19-011,19,,623,Reference-frame preservation masks.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaMergeReport.java,tests/AlphaSprint19Test.java,unassessed
+OMEGA-19-012,19,,625,Allow inspection at full resolution.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaMergeReport.java,tests/AlphaSprint19Test.java,unassessed
+OMEGA-20-001,20,,629,Implement live reference-image overlay where camera interfaces permit.,,,planned
+OMEGA-20-002,20,,631,Support:,,,planned
+OMEGA-20-003,20,,633,Previous RAW photographs.,,,planned
+OMEGA-20-004,20,,634,Previous JPEG photographs.,,,planned
+OMEGA-20-005,20,,635,External reference images.,,,planned
+OMEGA-20-006,20,,636,Composition templates.,,,planned
+OMEGA-20-007,20,,637,Adjustable opacity.,,,planned
+OMEGA-20-008,20,,638,Edge overlays.,,,planned
+OMEGA-20-009,20,,639,Silhouette overlays.,,,planned
+OMEGA-20-010,20,,640,Difference overlays.,,,planned
+OMEGA-20-011,20,,641,Red/cyan alignment.,,,planned
+OMEGA-20-012,20,,642,Checkerboard comparisons.,,,planned
+OMEGA-20-013,20,,643,Split-screen comparisons.,,,planned
+OMEGA-20-014,20,,644,Flicker comparisons.,,,planned
+OMEGA-20-015,20,,645,Manual translation.,,,planned
+OMEGA-20-016,20,,646,Manual rotation.,,,planned
+OMEGA-20-017,20,,647,Manual scaling.,,,planned
+OMEGA-20-018,20,,648,Automatic alignment.,,,planned
+OMEGA-20-019,20,,649,Perspective correction.,,,planned
+OMEGA-20-020,20,,650,Horizon matching.,,,planned
+OMEGA-20-021,20,,651,Subject matching.,,,planned
+OMEGA-20-022,20,,652,Architecture alignment guides.,,,planned
+OMEGA-20-023,20,,654,Provide reliable directional guidance:,,,planned
+OMEGA-20-024,20,,656,Move left or right.,,,planned
+OMEGA-20-025,20,,657,Move forward or backward.,,,planned
+OMEGA-20-026,20,,658,Tilt up or down.,,,planned
+OMEGA-20-027,20,,659,Rotate clockwise or counterclockwise.,,,planned
+OMEGA-20-028,20,,660,Adjust focal length.,,,planned
+OMEGA-20-029,20,,662,Only provide instructions when pose estimation is sufficiently reliable.,,,planned
+OMEGA-20-030,20,,664,Implement an external live-view version when camera-side functionality is unavailable.,,,planned
+OMEGA-21-001,21,,668,Support recreation of photographs captured months or years earlier.,,,planned
+OMEGA-21-002,21,,670,Applications include:,,,planned
+OMEGA-21-003,21,,672,Travel photography.,,,planned
+OMEGA-21-004,21,,673,Portrait recreation.,,,planned
+OMEGA-21-005,21,,674,Construction progress.,,,planned
+OMEGA-21-006,21,,675,Architecture.,,,planned
+OMEGA-21-007,21,,676,Historical photographs.,,,planned
+OMEGA-21-008,21,,677,Seasonal comparisons.,,,planned
+OMEGA-21-009,21,,678,Environmental change.,,,planned
+OMEGA-21-010,21,,679,Before-and-after documentation.,,,planned
+OMEGA-21-011,21,,681,Distinguish actual scene changes from misalignment.,,,planned
+OMEGA-21-012,21,,683,Never warp away genuine construction progress or other real changes.,,,planned
+OMEGA-22-001,22,,691,Implement:,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,unassessed
+OMEGA-22-002,22,,693,Robust weighted averaging.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,unassessed
+OMEGA-22-003,22,,694,Inverse-variance weighting.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,unassessed
+OMEGA-22-004,22,,695,Exposure normalization.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,unassessed
+OMEGA-22-005,22,,696,Temporal noise modeling.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,unassessed
+OMEGA-22-006,22,,697,Motion-aware frame rejection.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,unassessed
+OMEGA-22-007,22,,698,Outlier rejection.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,unassessed
+OMEGA-22-008,22,,699,Saturation-aware weighting.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,unassessed
+OMEGA-22-009,22,,700,Frequency-domain fusion.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,unassessed
+OMEGA-22-010,22,,701,Wiener fusion.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,unassessed
+OMEGA-22-011,22,,702,Confidence-weighted reconstruction.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,unassessed
+OMEGA-22-012,22,,703,Reference-frame preservation.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,unassessed
+OMEGA-22-013,22,,704,CFA-aware sampling.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,unassessed
+OMEGA-22-014,22,,705,Occlusion-aware fusion.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,unassessed
+OMEGA-22-015,22,,707,"Support configurable 2, 4, 8, 16, 32, 64 and 128-frame stacks where practical.",OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,unassessed
+OMEGA-22-016,22,,709,Reject frames that would reduce image quality.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,unassessed
+OMEGA-22-017,22,,711,Never mix incompatible CFA channels as identical sensor measurements.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,tests/AlphaSprint22Test.java,unassessed
+OMEGA-23-001,23,,715,Support:,,,planned
+OMEGA-23-002,23,,717,Native-resolution output.,,,planned
+OMEGA-23-003,23,,718,Approximately 33 MP.,,,planned
+OMEGA-23-004,23,,719,48 MP.,,,planned
+OMEGA-23-005,23,,720,67 MP.,,,planned
+OMEGA-23-006,23,,721,96 MP.,,,planned
+OMEGA-23-007,23,,722,120 MP.,,,planned
+OMEGA-23-008,23,,723,200 MP experimental.,,,planned
+OMEGA-23-009,23,,724,Larger mosaics where actual captured information supports them.,,,planned
+OMEGA-23-010,23,,726,Implement:,,,planned
+OMEGA-23-011,23,,728,Natural handheld subpixel sampling.,,,planned
+OMEGA-23-012,23,,729,CFA-aware reconstruction.,,,planned
+OMEGA-23-013,23,,730,Shift estimation.,,,planned
+OMEGA-23-014,23,,731,Multiframe super-resolution.,,,planned
+OMEGA-23-015,23,,732,Local motion compensation.,,,planned
+OMEGA-23-016,23,,733,Regularized reconstruction.,,,planned
+OMEGA-23-017,23,,734,Texture preservation.,,,planned
+OMEGA-23-018,23,,735,Resolution-limit detection.,,,planned
+OMEGA-23-019,23,,736,Optional AI-assisted upscaling.,,,planned
+OMEGA-23-020,23,,738,Clearly distinguish:,,,planned
+OMEGA-23-021,23,,740,Native resolution.,,,planned
+OMEGA-23-022,23,,741,Genuine reconstructed resolution.,,,planned
+OMEGA-23-023,23,,742,Interpolated resolution.,,,planned
+OMEGA-23-024,23,,743,AI-generated detail.,,,planned
+OMEGA-23-025,23,,745,Do not claim that a larger output file necessarily contains more photographic information.,,,planned
+OMEGA-23-026,23,,747,Do not manipulate physical IBIS hardware without a verified safe interface.,,,planned
+OMEGA-24-001,24,,751,Implement:,,,planned
+OMEGA-24-002,24,,753,Same-exposure HDR reconstruction.,,,planned
+OMEGA-24-003,24,,754,Exposure-bracketed HDR.,,,planned
+OMEGA-24-004,24,,755,Adaptive bracket recommendations.,,,planned
+OMEGA-24-005,24,,756,Radiometric calibration.,,,planned
+OMEGA-24-006,24,,757,Exposure-ratio estimation.,,,planned
+OMEGA-24-007,24,,758,Highlight recovery.,,,planned
+OMEGA-24-008,24,,759,Shadow reconstruction.,,,planned
+OMEGA-24-009,24,,760,Motion-aware deghosting.,,,planned
+OMEGA-24-010,24,,761,Local tone mapping.,,,planned
+OMEGA-24-011,24,,762,Global tone mapping.,,,planned
+OMEGA-24-012,24,,763,Natural contrast.,,,planned
+OMEGA-24-013,24,,764,Skin-tone protection.,,,planned
+OMEGA-24-014,24,,765,HDR display previews.,,,planned
+OMEGA-24-015,24,,766,Floating-point scene-linear processing.,,,planned
+OMEGA-24-016,24,,767,HDR panoramas.,,,planned
+OMEGA-24-017,24,,769,Never claim recovery of information clipped in every source frame.,,,planned
+OMEGA-25-001,25,,773,Implement:,,,planned
+OMEGA-25-002,25,,775,Handheld night mode.,,,planned
+OMEGA-25-003,25,,776,Tripod night mode.,,,planned
+OMEGA-25-004,25,,777,Automatic scene-darkness assessment.,,,planned
+OMEGA-25-005,25,,778,Adaptive burst recommendations.,,,planned
+OMEGA-25-006,25,,779,Highlight protection.,,,planned
+OMEGA-25-007,25,,780,Motion detection.,,,planned
+OMEGA-25-008,25,,781,Camera shake detection.,,,planned
+OMEGA-25-009,25,,782,Automatic frame rejection.,,,planned
+OMEGA-25-010,25,,783,Artificial-light color preservation.,,,planned
+OMEGA-25-011,25,,784,Long-exposure merging.,,,planned
+OMEGA-25-012,25,,785,Shadow reconstruction.,,,planned
+OMEGA-25-013,25,,786,Light-trail accumulation.,,,planned
+OMEGA-25-014,25,,787,Night portrait processing.,,,planned
+OMEGA-25-015,25,,788,Night architecture processing.,,,planned
+OMEGA-25-016,25,,790,Optimize for detailed nighttime city photographs.,,,planned
+OMEGA-26-001,26,,794,Implement:,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawDetail.java,tests/AlphaRawDetailTest.java,unassessed
+OMEGA-26-002,26,,796,Sharpness scoring.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawDetail.java,tests/AlphaRawDetailTest.java,unassessed
+OMEGA-26-003,26,,797,Motion blur detection.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawDetail.java,tests/AlphaRawDetailTest.java,unassessed
+OMEGA-26-004,26,,798,Focus accuracy scoring.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawDetail.java,tests/AlphaRawDetailTest.java,unassessed
+OMEGA-26-005,26,,799,Blink detection.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawDetail.java,tests/AlphaRawDetailTest.java,unassessed
+OMEGA-26-006,26,,800,Facial expression scoring.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawDetail.java,tests/AlphaRawDetailTest.java,unassessed
+OMEGA-26-007,26,,801,Pose selection.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawDetail.java,tests/AlphaRawDetailTest.java,unassessed
+OMEGA-26-008,26,,802,Subject visibility.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawDetail.java,tests/AlphaRawDetailTest.java,unassessed
+OMEGA-26-009,26,,803,Exposure quality.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawDetail.java,tests/AlphaRawDetailTest.java,unassessed
+OMEGA-26-010,26,,804,Highlight clipping.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawDetail.java,tests/AlphaRawDetailTest.java,unassessed
+OMEGA-26-011,26,,805,Noise assessment.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawDetail.java,tests/AlphaRawDetailTest.java,unassessed
+OMEGA-26-012,26,,806,Duplicate detection.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawDetail.java,tests/AlphaRawDetailTest.java,unassessed
+OMEGA-26-013,26,,807,Automatic best-frame selection.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawDetail.java,tests/AlphaRawDetailTest.java,unassessed
+OMEGA-26-014,26,,809,Provide explainable rankings.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawDetail.java,tests/AlphaRawDetailTest.java,unassessed
+OMEGA-26-015,26,,811,Do not use one universal aesthetic score as a substitute for objective image quality.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaRawDetail.java,tests/AlphaRawDetailTest.java,unassessed
+OMEGA-27-001,27,,819,Implement non-destructive:,,,planned
+OMEGA-27-002,27,,821,Layers.,,,planned
+OMEGA-27-003,27,,822,Layer groups.,,,planned
+OMEGA-27-004,27,,823,Layer opacity.,,,planned
+OMEGA-27-005,27,,824,Layer visibility.,,,planned
+OMEGA-27-006,27,,825,Layer locking.,,,planned
+OMEGA-27-007,27,,826,Layer duplication.,,,planned
+OMEGA-27-008,27,,827,Layer masks.,,,planned
+OMEGA-27-009,27,,828,Vector masks.,,,planned
+OMEGA-27-010,27,,829,Gradient masks.,,,planned
+OMEGA-27-011,27,,830,Luminosity masks.,,,planned
+OMEGA-27-012,27,,831,Color-range masks.,,,planned
+OMEGA-27-013,27,,832,Subject masks.,,,planned
+OMEGA-27-014,27,,833,Sky masks.,,,planned
+OMEGA-27-015,27,,834,Depth masks.,,,planned
+OMEGA-27-016,27,,835,Brush masks.,,,planned
+OMEGA-27-017,27,,836,Edge-aware masks.,,,planned
+OMEGA-27-018,27,,837,Mask refinement.,,,planned
+OMEGA-27-019,27,,838,Feathering.,,,planned
+OMEGA-27-020,27,,839,Transformations.,,,planned
+OMEGA-27-021,27,,840,Perspective adjustment.,,,planned
+OMEGA-27-022,27,,841,Mesh deformation.,,,planned
+OMEGA-27-023,27,,842,Undo and redo.,,,planned
+OMEGA-27-024,27,,843,Version history.,,,planned
+OMEGA-27-025,27,,845,Support:,,,planned
+OMEGA-27-026,27,,847,Normal.,,,planned
+OMEGA-27-027,27,,848,Add.,,,planned
+OMEGA-27-028,27,,849,Average.,,,planned
+OMEGA-27-029,27,,850,Weighted average.,,,planned
+OMEGA-27-030,27,,851,Multiply.,,,planned
+OMEGA-27-031,27,,852,Screen.,,,planned
+OMEGA-27-032,27,,853,Overlay.,,,planned
+OMEGA-27-033,27,,854,Soft light.,,,planned
+OMEGA-27-034,27,,855,Hard light.,,,planned
+OMEGA-27-035,27,,856,Lighten.,,,planned
+OMEGA-27-036,27,,857,Darken.,,,planned
+OMEGA-27-037,27,,858,Difference.,,,planned
+OMEGA-27-038,27,,859,Exclusion.,,,planned
+OMEGA-27-039,27,,860,Hue.,,,planned
+OMEGA-27-040,27,,861,Saturation.,,,planned
+OMEGA-27-041,27,,862,Color.,,,planned
+OMEGA-27-042,27,,863,Luminosity.,,,planned
+OMEGA-27-043,27,,864,Median.,,,planned
+OMEGA-27-044,27,,865,Minimum.,,,planned
+OMEGA-27-045,27,,866,Maximum.,,,planned
+OMEGA-27-046,27,,868,Perform scientific fusion in appropriate linear-light representations.,,,planned
+OMEGA-27-047,27,,870,Keep artistic blending separate from scientific reconstruction.,,,planned
+OMEGA-28-001,28,,874,Support:,,,planned
+OMEGA-28-002,28,,876,Double exposure.,,,planned
+OMEGA-28-003,28,,877,Multiple exposure.,,,planned
+OMEGA-28-004,28,,878,Existing photographs as source layers.,,,planned
+OMEGA-28-005,28,,879,Automatic gain adjustment.,,,planned
+OMEGA-28-006,28,,880,Manual gain adjustment.,,,planned
+OMEGA-28-007,28,,881,Bright-priority blending.,,,planned
+OMEGA-28-008,28,,882,Dark-priority blending.,,,planned
+OMEGA-28-009,28,,883,Exposure weighting.,,,planned
+OMEGA-28-010,28,,884,Subject-selective blending.,,,planned
+OMEGA-28-011,28,,885,Live preview where supported.,,,planned
+OMEGA-28-012,28,,887,Preserve every original photograph.,,,planned
+OMEGA-29-001,29,,891,Implement progressive exposure accumulation for:,,,planned
+OMEGA-29-002,29,,893,Light painting.,,,planned
+OMEGA-29-003,29,,894,Vehicle light trails.,,,planned
+OMEGA-29-004,29,,895,Star trails.,,,planned
+OMEGA-29-005,29,,896,Night architecture.,,,planned
+OMEGA-29-006,29,,897,Fireworks photography.,,,planned
+OMEGA-29-007,29,,898,Long-exposure preview.,,,planned
+OMEGA-29-008,29,,900,Maintain a base exposure for Live Composite and selectively accumulate appropriate brighter contributions.,,,planned
+OMEGA-29-009,29,,902,"For Live Bulb, implement progressive radiometric accumulation.",,,planned
+OMEGA-29-010,29,,904,Provide clipping warnings and progressive previews where transfer speed permits.,,,planned
+OMEGA-30-001,30,,908,Implement simulated:,,,planned
+OMEGA-30-002,30,,910,ND2.,,,planned
+OMEGA-30-003,30,,911,ND4.,,,planned
+OMEGA-30-004,30,,912,ND8.,,,planned
+OMEGA-30-005,30,,913,ND16.,,,planned
+OMEGA-30-006,30,,914,ND32.,,,planned
+OMEGA-30-007,30,,915,ND64.,,,planned
+OMEGA-30-008,30,,916,ND128.,,,planned
+OMEGA-30-009,30,,917,ND256.,,,planned
+OMEGA-30-010,30,,918,ND512.,,,planned
+OMEGA-30-011,30,,919,ND1024 experimental.,,,planned
+OMEGA-30-012,30,,921,Use temporal exposure accumulation.,,,planned
+OMEGA-30-013,30,,923,Implement graduated ND with:,,,planned
+OMEGA-30-014,30,,925,Adjustable strength.,,,planned
+OMEGA-30-015,30,,926,Adjustable angle.,,,planned
+OMEGA-30-016,30,,927,Adjustable transition.,,,planned
+OMEGA-30-017,30,,928,Hard transition.,,,planned
+OMEGA-30-018,30,,929,Soft transition.,,,planned
+OMEGA-30-019,30,,930,Reverse graduation.,,,planned
+OMEGA-30-020,30,,931,Horizon detection.,,,planned
+OMEGA-30-021,30,,932,Sky segmentation.,,,planned
+OMEGA-30-022,30,,934,Clearly distinguish computational filters from optical filters.,,,planned
+OMEGA-30-023,30,,936,Detect temporal gaps and motion aliasing.,,,planned
+OMEGA-31-001,31,,940,Implement:,,,planned
+OMEGA-31-002,31,,942,Crowd removal.,,,planned
+OMEGA-31-003,31,,943,Tourist removal.,,,planned
+OMEGA-31-004,31,,944,Moving-object removal.,,,planned
+OMEGA-31-005,31,,945,Traffic removal.,,,planned
+OMEGA-31-006,31,,946,Clean-plate reconstruction.,,,planned
+OMEGA-31-007,31,,947,Background reconstruction.,,,planned
+OMEGA-31-008,31,,948,Best-face compositing.,,,planned
+OMEGA-31-009,31,,949,Best-expression compositing.,,,planned
+OMEGA-31-010,31,,950,Reflection reduction where multiple observations support it.,,,planned
+OMEGA-31-011,31,,951,Time blending.,,,planned
+OMEGA-31-012,31,,952,Day-to-night blending.,,,planned
+OMEGA-31-013,31,,954,Use actual captured observations.,,,planned
+OMEGA-31-014,31,,956,Provide source contribution and confidence maps.,,,planned
+OMEGA-31-015,31,,958,Do not silently invent missing content.,,,planned
+OMEGA-31-016,31,,960,"Optional generative filling must be separate, disabled by default and clearly labeled.",,,planned
+OMEGA-32-001,32,,964,Support:,,,planned
+OMEGA-32-002,32,,966,Horizontal panoramas.,,,planned
+OMEGA-32-003,32,,967,Vertical panoramas.,,,planned
+OMEGA-32-004,32,,968,Multirow panoramas.,,,planned
+OMEGA-32-005,32,,969,Spherical panoramas.,,,planned
+OMEGA-32-006,32,,970,360-degree panoramas.,,,planned
+OMEGA-32-007,32,,971,Gigapixel mosaics.,,,planned
+OMEGA-32-008,32,,972,Telephoto mosaics.,,,planned
+OMEGA-32-009,32,,973,Architectural mosaics.,,,planned
+OMEGA-32-010,32,,974,HDR panoramas.,,,planned
+OMEGA-32-011,32,,975,Focus-stacked panoramas.,,,planned
+OMEGA-32-012,32,,976,Handheld panoramas.,,,planned
+OMEGA-32-013,32,,978,Implement:,,,planned
+OMEGA-32-014,32,,980,Automatic ordering.,,,planned
+OMEGA-32-015,32,,981,Overlap graph construction.,,,planned
+OMEGA-32-016,32,,982,Camera pose optimization.,,,planned
+OMEGA-32-017,32,,983,Projection selection.,,,planned
+OMEGA-32-018,32,,984,Exposure compensation.,,,planned
+OMEGA-32-019,32,,985,Seam optimization.,,,planned
+OMEGA-32-020,32,,986,Multiband blending.,,,planned
+OMEGA-32-021,32,,987,Parallax-aware seam selection.,,,planned
+OMEGA-32-022,32,,988,Ghost suppression.,,,planned
+OMEGA-32-023,32,,989,Straight-line preservation.,,,planned
+OMEGA-32-024,32,,990,Automatic cropping.,,,planned
+OMEGA-32-025,32,,991,Tiled large-image processing.,,,planned
+OMEGA-32-026,32,,993,"Support rectilinear, cylindrical and spherical projections.",,,planned
+OMEGA-33-001,33,,1001,Implement:,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,,unassessed
+OMEGA-33-002,33,,1003,Tripod focus stacking.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,,unassessed
+OMEGA-33-003,33,,1004,Handheld focus stacking.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,,unassessed
+OMEGA-33-004,33,,1005,Focus breathing correction.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,,unassessed
+OMEGA-33-005,33,,1006,Magnification correction.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,,unassessed
+OMEGA-33-006,33,,1007,Local sharpness estimation.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,,unassessed
+OMEGA-33-007,33,,1008,Depth-aware fusion.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,,unassessed
+OMEGA-33-008,33,,1009,Foreground halo suppression.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,,unassessed
+OMEGA-33-009,33,,1010,Occlusion handling.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,,unassessed
+OMEGA-33-010,33,,1011,Confidence maps.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,,unassessed
+OMEGA-33-011,33,,1012,Macro stacking.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,,unassessed
+OMEGA-33-012,33,,1013,Product photography stacking.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,,unassessed
+OMEGA-33-013,33,,1014,Landscape stacking.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,,unassessed
+OMEGA-33-014,33,,1015,Extended depth of field.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,,unassessed
+OMEGA-33-015,33,,1017,Provide guided manual focus sequences when automated focus control is unsupported.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/RawTools.java,,unassessed
+OMEGA-34-001,34,,1021,"Investigate local, appropriately licensed models for:",,,planned
+OMEGA-34-002,34,,1023,Human detection.,,,planned
+OMEGA-34-003,34,,1024,Face detection.,,,planned
+OMEGA-34-004,34,,1025,Eye detection.,,,planned
+OMEGA-34-005,34,,1026,Animal detection.,,,planned
+OMEGA-34-006,34,,1027,Bird detection.,,,planned
+OMEGA-34-007,34,,1028,Vehicle detection.,,,planned
+OMEGA-34-008,34,,1029,Pose estimation.,,,planned
+OMEGA-34-009,34,,1030,Subject tracking.,,,planned
+OMEGA-34-010,34,,1031,Subject segmentation.,,,planned
+OMEGA-34-011,34,,1032,Depth estimation.,,,planned
+OMEGA-34-012,34,,1033,Scene classification.,,,planned
+OMEGA-34-013,34,,1034,Blur detection.,,,planned
+OMEGA-34-014,34,,1035,Focus confidence.,,,planned
+OMEGA-34-015,34,,1036,Intelligent crop suggestions.,,,planned
+OMEGA-34-016,34,,1037,White-balance assistance.,,,planned
+OMEGA-34-017,34,,1038,Image-quality assessment.,,,planned
+OMEGA-34-018,34,,1040,"Evaluate Core ML, MLX, ONNX Runtime, OpenCV and TensorFlow Lite where appropriate.",,,planned
+OMEGA-34-019,34,,1042,Avoid unnecessary model duplication.,,,planned
+OMEGA-35-001,35,,1046,Implement:,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaFocusAssist.java,tests/AlphaSprint12Test.java,unassessed
+OMEGA-35-002,35,,1048,Human eye focus assistance.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaFocusAssist.java,tests/AlphaSprint12Test.java,unassessed
+OMEGA-35-003,35,,1049,Animal eye focus assistance.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaFocusAssist.java,tests/AlphaSprint12Test.java,unassessed
+OMEGA-35-004,35,,1050,Bird focus assistance.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaFocusAssist.java,tests/AlphaSprint12Test.java,unassessed
+OMEGA-35-005,35,,1051,Subject prioritization.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaFocusAssist.java,tests/AlphaSprint12Test.java,unassessed
+OMEGA-35-006,35,,1052,Focus-point recommendations.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaFocusAssist.java,tests/AlphaSprint12Test.java,unassessed
+OMEGA-35-007,35,,1053,Subject tracking guidance.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaFocusAssist.java,tests/AlphaSprint12Test.java,unassessed
+OMEGA-35-008,35,,1054,Manual focus assistance.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaFocusAssist.java,tests/AlphaSprint12Test.java,unassessed
+OMEGA-35-009,35,,1055,Adaptive focus peaking.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaFocusAssist.java,tests/AlphaSprint12Test.java,unassessed
+OMEGA-35-010,35,,1056,Focus magnification.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaFocusAssist.java,tests/AlphaSprint12Test.java,unassessed
+OMEGA-35-011,35,,1057,Focus confidence maps.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaFocusAssist.java,tests/AlphaSprint12Test.java,unassessed
+OMEGA-35-012,35,,1058,Focus failure detection.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaFocusAssist.java,tests/AlphaSprint12Test.java,unassessed
+OMEGA-35-013,35,,1059,Focus bracketing where supported.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaFocusAssist.java,tests/AlphaSprint12Test.java,unassessed
+OMEGA-35-014,35,,1060,Automatic best-focused frame selection.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaFocusAssist.java,tests/AlphaSprint12Test.java,unassessed
+OMEGA-35-015,35,,1062,Distinguish external AI recognition from actual hardware autofocus control.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaFocusAssist.java,tests/AlphaSprint12Test.java,unassessed
+OMEGA-35-016,35,,1064,Do not claim hardware control without verifying the relevant interface.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaFocusAssist.java,tests/AlphaSprint12Test.java,unassessed
+OMEGA-36-001,36,,1068,Implement:,,,planned
+OMEGA-36-002,36,,1070,Depth maps.,,,planned
+OMEGA-36-003,36,,1071,Multiview depth estimation.,,,planned
+OMEGA-36-004,36,,1072,Optional monocular depth estimation.,,,planned
+OMEGA-36-005,36,,1073,Depth confidence.,,,planned
+OMEGA-36-006,36,,1074,Depth-aware masks.,,,planned
+OMEGA-36-007,36,,1075,Selective depth-of-field rendering.,,,planned
+OMEGA-36-008,36,,1076,Computational bokeh.,,,planned
+OMEGA-36-009,36,,1077,Foreground and background separation.,,,planned
+OMEGA-36-010,36,,1078,Depth-aware local adjustments.,,,planned
+OMEGA-36-011,36,,1080,Clearly distinguish measured geometry from AI-estimated depth.,,,planned
+OMEGA-37-001,37,,1088,Implement:,,,planned
+OMEGA-37-002,37,,1090,Camera-specific color matrices.,,,planned
+OMEGA-37-003,37,,1091,White-balance calibration.,,,planned
+OMEGA-37-004,37,,1092,Dual-illuminant profiles.,,,planned
+OMEGA-37-005,37,,1093,Chromatic adaptation.,,,planned
+OMEGA-37-006,37,,1094,Color checker calibration.,,,planned
+OMEGA-37-007,37,,1095,ICC profiles.,,,planned
+OMEGA-37-008,37,,1096,Gamut mapping.,,,planned
+OMEGA-37-009,37,,1097,Hue-preserving highlight compression.,,,planned
+OMEGA-37-010,37,,1098,Skin-tone protection.,,,planned
+OMEGA-37-011,37,,1099,Smooth gradient rendering.,,,planned
+OMEGA-37-012,37,,1100,Custom tone curves.,,,planned
+OMEGA-37-013,37,,1101,Color-managed previews.,,,planned
+OMEGA-37-014,37,,1102,Soft proofing.,,,planned
+OMEGA-37-015,37,,1104,Support:,,,planned
+OMEGA-37-016,37,,1106,sRGB.,,,planned
+OMEGA-37-017,37,,1107,Adobe RGB.,,,planned
+OMEGA-37-018,37,,1108,Display P3.,,,planned
+OMEGA-37-019,37,,1109,ProPhoto RGB.,,,planned
+OMEGA-37-020,37,,1110,ACES-compatible workflows where appropriate.,,,planned
+OMEGA-37-021,37,,1112,Measure calibrated color error using Delta E 2000.,,,planned
+OMEGA-38-001,38,,1116,"Create original, adjustable profiles for:",,,planned
+OMEGA-38-002,38,,1118,Neutral documentary.,,,planned
+OMEGA-38-003,38,,1119,Natural portrait.,,,planned
+OMEGA-38-004,38,,1120,Editorial.,,,planned
+OMEGA-38-005,38,,1121,Classic black and white.,,,planned
+OMEGA-38-006,38,,1122,High-contrast black and white.,,,planned
+OMEGA-38-007,38,,1123,Muted color.,,,planned
+OMEGA-38-008,38,,1124,Warm cinematic.,,,planned
+OMEGA-38-009,38,,1125,Cool cinematic.,,,planned
+OMEGA-38-010,38,,1126,Landscape.,,,planned
+OMEGA-38-011,38,,1127,Architecture.,,,planned
+OMEGA-38-012,38,,1128,Night city.,,,planned
+OMEGA-38-013,38,,1129,Vintage-inspired color.,,,planned
+OMEGA-38-014,38,,1130,Natural HDR.,,,planned
+OMEGA-38-015,38,,1132,Support custom LUTs.,,,planned
+OMEGA-38-016,38,,1134,Do not copy proprietary manufacturer profiles without authorization.,,,planned
+OMEGA-39-001,39,,1138,Prioritize:,,,planned
+OMEGA-39-002,39,,1140,Sony FE 24–70mm f/2.8 GM II.,,,planned
+OMEGA-39-003,39,,1141,Sony FE 50mm f/1.8.,,,planned
+OMEGA-39-004,39,,1143,Implement:,,,planned
+OMEGA-39-005,39,,1145,Distortion correction.,,,planned
+OMEGA-39-006,39,,1146,Vignetting correction.,,,planned
+OMEGA-39-007,39,,1147,Lateral chromatic aberration correction.,,,planned
+OMEGA-39-008,39,,1148,Longitudinal chromatic aberration analysis.,,,planned
+OMEGA-39-009,39,,1149,Focal-length-dependent sharpness.,,,planned
+OMEGA-39-010,39,,1150,Aperture-dependent sharpness.,,,planned
+OMEGA-39-011,39,,1151,Field curvature.,,,planned
+OMEGA-39-012,39,,1152,Corner performance.,,,planned
+OMEGA-39-013,39,,1153,Focus breathing.,,,planned
+OMEGA-39-014,39,,1154,Diffraction analysis.,,,planned
+OMEGA-39-015,39,,1155,Optimal aperture guidance.,,,planned
+OMEGA-39-016,39,,1156,Lens-specific sharpening.,,,planned
+OMEGA-39-017,39,,1157,Lens-specific calibration.,,,planned
+OMEGA-39-018,39,,1159,Investigate Lensfun and other properly licensed calibration databases.,,,planned
+OMEGA-39-019,39,,1161,Provide user-generated calibration procedures.,,,planned
+OMEGA-39-020,39,,1163,Do not invent calibration values.,,,planned
+OMEGA-40-001,40,,1171,Implement feasible versions of:,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-002,40,,1173,Intelligent Auto ISO.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-003,40,,1174,Minimum shutter-speed recommendations.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-004,40,,1175,Highlight-weighted exposure guidance.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-005,40,,1176,Advanced metering.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-006,40,,1177,Exposure compensation guidance.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-007,40,,1178,Exposure lock.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-008,40,,1179,Exposure bracketing.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-009,40,,1180,ISO bracketing.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-010,40,,1181,White-balance bracketing.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-011,40,,1182,Flash bracketing.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-012,40,,1183,Focus bracketing.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-013,40,,1184,Exposure ramping.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-014,40,,1185,Scene-dependent exposure programs.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-015,40,,1186,Adaptive capture recommendations.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-016,40,,1188,Warn about:,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-017,40,,1190,Highlight clipping.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-018,40,,1191,Shadow underexposure.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-019,40,,1192,Camera shake.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-020,40,,1193,Subject motion.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-021,40,,1194,Insufficient depth of field.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-022,40,,1195,Diffraction.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-023,40,,1196,Excessive ISO.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-024,40,,1197,Incorrect focus.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-025,40,,1198,Flickering illumination.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-40-026,40,,1199,Insufficient storage.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AutoIso.java,,unassessed
+OMEGA-41-001,41,,1203,Provide verified or guided versions of:,,,planned
+OMEGA-41-002,41,,1205,Portrait.,,,planned
+OMEGA-41-003,41,,1206,Landscape.,,,planned
+OMEGA-41-004,41,,1207,Architecture.,,,planned
+OMEGA-41-005,41,,1208,Night city.,,,planned
+OMEGA-41-006,41,,1209,Street.,,,planned
+OMEGA-41-007,41,,1210,Sports.,,,planned
+OMEGA-41-008,41,,1211,Wildlife.,,,planned
+OMEGA-41-009,41,,1212,Macro.,,,planned
+OMEGA-41-010,41,,1213,Product photography.,,,planned
+OMEGA-41-011,41,,1214,Astrophotography.,,,planned
+OMEGA-41-012,41,,1215,HDR.,,,planned
+OMEGA-41-013,41,,1216,Maximum detail.,,,planned
+OMEGA-41-014,41,,1217,Maximum dynamic range.,,,planned
+OMEGA-41-015,41,,1218,Maximum color accuracy.,,,planned
+OMEGA-41-016,41,,1219,Low-noise capture.,,,planned
+OMEGA-41-017,41,,1220,Long exposure.,,,planned
+OMEGA-41-018,41,,1221,Panorama.,,,planned
+OMEGA-41-019,41,,1222,Focus stacking.,,,planned
+OMEGA-41-020,41,,1223,Multiple exposure.,,,planned
+OMEGA-41-021,41,,1224,Live Composite.,,,planned
+OMEGA-41-022,41,,1225,Virtual ND.,,,planned
+OMEGA-41-023,41,,1226,Repeat photography.,,,planned
+OMEGA-41-024,41,,1228,Each preset must explain its actual camera settings and processing behavior.,,,planned
+OMEGA-42-001,42,,1232,Audit and implement feasible versions of:,,,planned
+OMEGA-42-002,42,,1234,Intervalometer.,,,planned
+OMEGA-42-003,42,,1235,Time-lapse.,,,planned
+OMEGA-42-004,42,,1236,Exposure ramping.,,,planned
+OMEGA-42-005,42,,1237,Bulb timer.,,,planned
+OMEGA-42-006,42,,1238,Long-exposure scheduling.,,,planned
+OMEGA-42-007,42,,1239,Custom self-timer.,,,planned
+OMEGA-42-008,42,,1240,Motion-triggered capture.,,,planned
+OMEGA-42-009,42,,1241,Event-triggered capture.,,,planned
+OMEGA-42-010,42,,1242,Sound-triggered capture through supported external hardware.,,,planned
+OMEGA-42-011,42,,1243,Lightning detection.,,,planned
+OMEGA-42-012,42,,1244,Flicker detection.,,,planned
+OMEGA-42-013,42,,1245,Anti-flicker guidance.,,,planned
+OMEGA-42-014,42,,1246,Flash synchronization guidance.,,,planned
+OMEGA-42-015,42,,1247,Electronic level.,,,planned
+OMEGA-42-016,42,,1248,Horizon correction.,,,planned
+OMEGA-42-017,42,,1249,Composition grids.,,,planned
+OMEGA-42-018,42,,1250,Aspect-ratio previews.,,,planned
+OMEGA-42-019,42,,1251,Focus magnification.,,,planned
+OMEGA-42-020,42,,1252,Configurable focus peaking.,,,planned
+OMEGA-42-021,42,,1253,Configurable zebra patterns.,,,planned
+OMEGA-42-022,42,,1254,RGB histograms.,,,planned
+OMEGA-42-023,42,,1255,RAW histograms.,,,planned
+OMEGA-42-024,42,,1256,False-color exposure.,,,planned
+OMEGA-42-025,42,,1257,Waveform monitoring.,,,planned
+OMEGA-42-026,42,,1258,Vectorscope.,,,planned
+OMEGA-42-027,42,,1259,Depth-of-field preview.,,,planned
+OMEGA-42-028,42,,1260,Hyperfocal distance calculator.,,,planned
+OMEGA-42-029,42,,1261,Subject-distance estimation.,,,planned
+OMEGA-42-030,42,,1262,Stabilization guidance.,,,planned
+OMEGA-42-031,42,,1263,Lens sharpness guidance.,,,planned
+OMEGA-42-032,42,,1264,Custom button mapping where supported.,,,planned
+OMEGA-42-033,42,,1265,Custom shooting profiles.,,,planned
+OMEGA-42-034,42,,1266,Pre-capture where genuinely supported.,,,planned
+OMEGA-42-035,42,,1267,Automatic image rating.,,,planned
+OMEGA-42-036,42,,1268,Image protection.,,,planned
+OMEGA-42-037,42,,1269,Metadata presets.,,,planned
+OMEGA-42-038,42,,1270,Copyright metadata.,,,planned
+OMEGA-42-039,42,,1271,Capture session organization.,,,planned
+OMEGA-42-040,42,,1272,Remote capture.,,,planned
+OMEGA-42-041,42,,1273,Remote preview.,,,planned
+OMEGA-42-042,42,,1274,USB tethering.,,,planned
+OMEGA-42-043,42,,1275,Wireless transfer.,,,planned
+OMEGA-42-044,42,,1276,Automatic backups.,,,planned
+OMEGA-42-045,42,,1277,File integrity verification.,,,planned
+OMEGA-42-046,42,,1279,Add additional still-photography features discovered during the manufacturer audit.,,,planned
+OMEGA-43-001,43,,1283,Investigate:,,,planned
+OMEGA-43-002,43,,1285,Compatible flash detection.,,,planned
+OMEGA-43-003,43,,1286,Manual flash guidance.,,,planned
+OMEGA-43-004,43,,1287,TTL support where available.,,,planned
+OMEGA-43-005,43,,1288,High-speed synchronization where supported.,,,planned
+OMEGA-43-006,43,,1289,Flash exposure compensation.,,,planned
+OMEGA-43-007,43,,1290,Rear-curtain synchronization.,,,planned
+OMEGA-43-008,43,,1291,Bounce flash guidance.,,,planned
+OMEGA-43-009,43,,1292,Ambient-to-flash balance.,,,planned
+OMEGA-43-010,43,,1293,Guide-number calculations.,,,planned
+OMEGA-43-011,43,,1294,Flash exposure bracketing.,,,planned
+OMEGA-43-012,43,,1295,Multi-flash workflows.,,,planned
+OMEGA-43-013,43,,1296,Flash white-balance correction.,,,planned
+OMEGA-43-014,43,,1298,Do not bypass physical flash synchronization limitations.,,,planned
+OMEGA-44-001,44,,1306,Implement:,,,planned
+OMEGA-44-002,44,,1308,Star detection.,,,planned
+OMEGA-44-003,44,,1309,Star-field registration.,,,planned
+OMEGA-44-004,44,,1310,Subpixel star alignment.,,,planned
+OMEGA-44-005,44,,1311,Deep-sky stacking.,,,planned
+OMEGA-44-006,44,,1312,Milky Way stacking.,,,planned
+OMEGA-44-007,44,,1313,Dark-frame calibration.,,,planned
+OMEGA-44-008,44,,1314,Flat-frame calibration.,,,planned
+OMEGA-44-009,44,,1315,Bias calibration where appropriate.,,,planned
+OMEGA-44-010,44,,1316,Hot-pixel rejection.,,,planned
+OMEGA-44-011,44,,1317,Satellite-trail rejection.,,,planned
+OMEGA-44-012,44,,1318,Meteor selection.,,,planned
+OMEGA-44-013,44,,1319,Star-trail generation.,,,planned
+OMEGA-44-014,44,,1320,Foreground and sky separation.,,,planned
+OMEGA-44-015,44,,1321,Independent foreground and sky alignment.,,,planned
+OMEGA-44-016,44,,1322,Sky-background gradient correction.,,,planned
+OMEGA-44-017,44,,1323,Noise-aware stretching.,,,planned
+OMEGA-44-018,44,,1324,Star color preservation.,,,planned
+OMEGA-44-019,44,,1325,Exposure recommendations.,,,planned
+OMEGA-44-020,44,,1327,Investigate computational star tracking.,,,planned
+OMEGA-44-021,44,,1329,Do not claim that software can recover motion-blurred information absent from every source exposure.,,,planned
+OMEGA-45-001,45,,1337,"Create a professional, original macOS companion application.",,,planned
+OMEGA-45-002,45,,1339,Prefer SwiftUI if compatible with the existing architecture.,,,planned
+OMEGA-45-003,45,,1341,Include:,,,planned
+OMEGA-45-004,45,,1343,Camera dashboard.,,,planned
+OMEGA-45-005,45,,1344,Capability dashboard.,,,planned
+OMEGA-45-006,45,,1345,Live view where supported.,,,planned
+OMEGA-45-007,45,,1346,Capture controls.,,,planned
+OMEGA-45-008,45,,1347,Ghost Overlay.,,,planned
+OMEGA-45-009,45,,1348,Image library.,,,planned
+OMEGA-45-010,45,,1349,Processing workspace.,,,planned
+OMEGA-45-011,45,,1350,Compositing workspace.,,,planned
+OMEGA-45-012,45,,1351,RAW development.,,,planned
+OMEGA-45-013,45,,1352,Before-and-after comparisons.,,,planned
+OMEGA-45-014,45,,1353,Side-by-side comparisons.,,,planned
+OMEGA-45-015,45,,1354,Split-view comparisons.,,,planned
+OMEGA-45-016,45,,1355,"100%, 200% and higher magnification.",,,planned
+OMEGA-45-017,45,,1356,RAW histograms.,,,planned
+OMEGA-45-018,45,,1357,RGB histograms.,,,planned
+OMEGA-45-019,45,,1358,Clipping maps.,,,planned
+OMEGA-45-020,45,,1359,Noise maps.,,,planned
+OMEGA-45-021,45,,1360,Sharpness maps.,,,planned
+OMEGA-45-022,45,,1361,Motion maps.,,,planned
+OMEGA-45-023,45,,1362,Depth maps.,,,planned
+OMEGA-45-024,45,,1363,Alignment maps.,,,planned
+OMEGA-45-025,45,,1364,Calibration tools.,,,planned
+OMEGA-45-026,45,,1365,Processing queue.,,,planned
+OMEGA-45-027,45,,1366,Batch editing.,,,planned
+OMEGA-45-028,45,,1367,Export presets.,,,planned
+OMEGA-45-029,45,,1368,Benchmark history.,,,planned
+OMEGA-45-030,45,,1369,Diagnostics.,,,planned
+OMEGA-45-031,45,,1370,Configuration.,,,planned
+OMEGA-45-032,45,,1371,Update and rollback controls.,,,planned
+OMEGA-45-033,45,,1373,Use clear labels for experimental and unsupported features.,,,planned
+OMEGA-45-034,45,,1375,Do not expose nonfunctional controls as completed features.,,,planned
+OMEGA-46-001,46,,1379,Implement:,,,planned
+OMEGA-46-002,46,,1381,Exposure.,,,planned
+OMEGA-46-003,46,,1382,White balance.,,,planned
+OMEGA-46-004,46,,1383,Tint.,,,planned
+OMEGA-46-005,46,,1384,Highlights.,,,planned
+OMEGA-46-006,46,,1385,Shadows.,,,planned
+OMEGA-46-007,46,,1386,Whites.,,,planned
+OMEGA-46-008,46,,1387,Blacks.,,,planned
+OMEGA-46-009,46,,1388,Contrast.,,,planned
+OMEGA-46-010,46,,1389,Tone curves.,,,planned
+OMEGA-46-011,46,,1390,RGB curves.,,,planned
+OMEGA-46-012,46,,1391,HSL.,,,planned
+OMEGA-46-013,46,,1392,Color grading.,,,planned
+OMEGA-46-014,46,,1393,Selective color.,,,planned
+OMEGA-46-015,46,,1394,Vibrance.,,,planned
+OMEGA-46-016,46,,1395,Saturation.,,,planned
+OMEGA-46-017,46,,1396,Texture.,,,planned
+OMEGA-46-018,46,,1397,Clarity.,,,planned
+OMEGA-46-019,46,,1398,Dehazing.,,,planned
+OMEGA-46-020,46,,1399,Sharpening.,,,planned
+OMEGA-46-021,46,,1400,Deconvolution.,,,planned
+OMEGA-46-022,46,,1401,Luminance denoising.,,,planned
+OMEGA-46-023,46,,1402,Chrominance denoising.,,,planned
+OMEGA-46-024,46,,1403,Optional AI denoising.,,,planned
+OMEGA-46-025,46,,1404,Lens corrections.,,,planned
+OMEGA-46-026,46,,1405,Perspective corrections.,,,planned
+OMEGA-46-027,46,,1406,Local adjustments.,,,planned
+OMEGA-46-028,46,,1407,Subject masks.,,,planned
+OMEGA-46-029,46,,1408,Sky masks.,,,planned
+OMEGA-46-030,46,,1409,Background masks.,,,planned
+OMEGA-46-031,46,,1410,Depth masks.,,,planned
+OMEGA-46-032,46,,1411,Healing.,,,planned
+OMEGA-46-033,46,,1412,Dust-spot correction.,,,planned
+OMEGA-46-034,46,,1413,Cropping.,,,planned
+OMEGA-46-035,46,,1414,Rotation.,,,planned
+OMEGA-46-036,46,,1415,Straightening.,,,planned
+OMEGA-46-037,46,,1416,Soft proofing.,,,planned
+OMEGA-46-038,46,,1417,Print preparation.,,,planned
+OMEGA-46-039,46,,1418,Watermarking.,,,planned
+OMEGA-46-040,46,,1419,Batch presets.,,,planned
+OMEGA-46-041,46,,1421,All edits must be non-destructive and reversible.,,,planned
+OMEGA-47-001,47,,1425,Implement:,,,planned
+OMEGA-47-002,47,,1427,Folder import.,,,planned
+OMEGA-47-003,47,,1428,SD card import.,,,planned
+OMEGA-47-004,47,,1429,Automatic folder watching.,,,planned
+OMEGA-47-005,47,,1430,Duplicate detection.,,,planned
+OMEGA-47-006,47,,1431,File hash verification.,,,planned
+OMEGA-47-007,47,,1432,Capture session grouping.,,,planned
+OMEGA-47-008,47,,1433,Burst detection.,,,planned
+OMEGA-47-009,47,,1434,Exposure bracket detection.,,,planned
+OMEGA-47-010,47,,1435,Focus stack detection.,,,planned
+OMEGA-47-011,47,,1436,Panorama grouping.,,,planned
+OMEGA-47-012,47,,1437,Metadata indexing.,,,planned
+OMEGA-47-013,47,,1438,Search.,,,planned
+OMEGA-47-014,47,,1439,Ratings.,,,planned
+OMEGA-47-015,47,,1440,Flags.,,,planned
+OMEGA-47-016,47,,1441,Collections.,,,planned
+OMEGA-47-017,47,,1442,Sidecar files.,,,planned
+OMEGA-47-018,47,,1443,Processing history.,,,planned
+OMEGA-47-019,47,,1444,Automatic backup.,,,planned
+OMEGA-47-020,47,,1445,Storage management.,,,planned
+OMEGA-47-021,47,,1446,Recovery after interruption.,,,planned
+OMEGA-47-022,47,,1448,Never overwrite original ARW files.,,,planned
+OMEGA-48-001,48,,1452,Support appropriate versions of:,,,planned
+OMEGA-48-002,48,,1454,JPEG.,,,planned
+OMEGA-48-003,48,,1455,PNG.,,,planned
+OMEGA-48-004,48,,1456,TIFF.,,,planned
+OMEGA-48-005,48,,1457,16-bit TIFF.,,,planned
+OMEGA-48-006,48,,1458,Floating-point OpenEXR.,,,planned
+OMEGA-48-007,48,,1459,HEIF where supported.,,,planned
+OMEGA-48-008,48,,1460,DNG where interoperability is verified.,,,planned
+OMEGA-48-009,48,,1461,Metadata sidecars.,,,planned
+OMEGA-48-010,48,,1462,Layered project formats.,,,planned
+OMEGA-48-011,48,,1463,Benchmark reports.,,,planned
+OMEGA-48-012,48,,1465,Preserve metadata and color profiles where applicable.,,,planned
+OMEGA-48-013,48,,1467,Test DNG compatibility in independent applications before claiming compatibility.,,,planned
+OMEGA-49-001,49,,1475,Evaluate existing dependencies before introducing replacements.,,,planned
+OMEGA-49-002,49,,1477,Potential technologies:,,,planned
+OMEGA-49-003,49,,1479,LibRaw.,,,planned
+OMEGA-49-004,49,,1480,rawpy.,,,planned
+OMEGA-49-005,49,,1481,NumPy.,,,planned
+OMEGA-49-006,49,,1482,SciPy.,,,planned
+OMEGA-49-007,49,,1483,OpenCV.,,,planned
+OMEGA-49-008,49,,1484,C++.,,,planned
+OMEGA-49-009,49,,1485,Rust where justified.,,,planned
+OMEGA-49-010,49,,1486,Apple Metal.,,,planned
+OMEGA-49-011,49,,1487,Accelerate.,,,planned
+OMEGA-49-012,49,,1488,Core ML.,,,planned
+OMEGA-49-013,49,,1489,MLX.,,,planned
+OMEGA-49-014,49,,1490,ONNX Runtime.,,,planned
+OMEGA-49-015,49,,1491,SQLite.,,,planned
+OMEGA-49-016,49,,1492,SwiftUI.,,,planned
+OMEGA-49-017,49,,1493,Little CMS.,,,planned
+OMEGA-49-018,49,,1494,OpenColorIO.,,,planned
+OMEGA-49-019,49,,1495,Lensfun.,,,planned
+OMEGA-49-020,49,,1496,COLMAP.,,,planned
+OMEGA-49-021,49,,1497,OpenMVG.,,,planned
+OMEGA-49-022,49,,1498,Pytest.,,,planned
+OMEGA-49-023,49,,1499,JUnit.,,,planned
+OMEGA-49-024,49,,1501,"Select dependencies based on measured benefit, compatibility, licensing, maintenance and resource consumption.",,,planned
+OMEGA-49-025,49,,1503,Do not install every technology merely because it appears in this specification.,,,planned
+OMEGA-50-001,50,,1507,Measure:,,,planned
+OMEGA-50-002,50,,1509,RAW decoding speed.,,,planned
+OMEGA-50-003,50,,1510,Alignment speed.,,,planned
+OMEGA-50-004,50,,1511,Fusion speed.,,,planned
+OMEGA-50-005,50,,1512,Processing throughput.,,,planned
+OMEGA-50-006,50,,1513,CPU utilization.,,,planned
+OMEGA-50-007,50,,1514,GPU utilization.,,,planned
+OMEGA-50-008,50,,1515,Peak memory.,,,planned
+OMEGA-50-009,50,,1516,Disk usage.,,,planned
+OMEGA-50-010,50,,1517,Transfer latency.,,,planned
+OMEGA-50-011,50,,1518,AI inference latency.,,,planned
+OMEGA-50-012,50,,1519,Application startup.,,,planned
+OMEGA-50-013,50,,1520,UI responsiveness.,,,planned
+OMEGA-50-014,50,,1522,Investigate:,,,planned
+OMEGA-50-015,50,,1524,Vectorization.,,,planned
+OMEGA-50-016,50,,1525,SIMD.,,,planned
+OMEGA-50-017,50,,1526,GPU acceleration.,,,planned
+OMEGA-50-018,50,,1527,Tiled processing.,,,planned
+OMEGA-50-019,50,,1528,Streaming.,,,planned
+OMEGA-50-020,50,,1529,Bounded caches.,,,planned
+OMEGA-50-021,50,,1530,Parallel processing.,,,planned
+OMEGA-50-022,50,,1531,Incremental processing.,,,planned
+OMEGA-50-023,50,,1532,Low-resolution previews.,,,planned
+OMEGA-50-024,50,,1533,Shared feature caches.,,,planned
+OMEGA-50-025,50,,1534,Zero-copy operations where safe.,,,planned
+OMEGA-50-026,50,,1535,Adaptive algorithm selection.,,,planned
+OMEGA-50-027,50,,1537,Profile before optimizing.,,,planned
+OMEGA-50-028,50,,1539,Maintain a reliable CPU fallback.,,,planned
+OMEGA-50-029,50,,1541,Do not sacrifice image quality silently for speed.,,,planned
+OMEGA-51-001,51,,1545,Implement:,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-51-002,51,,1547,Structured logging.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-51-003,51,,1548,Error classification.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-51-004,51,,1549,Automatic recovery.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-51-005,51,,1550,Interrupted-job recovery.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-51-006,51,,1551,Atomic writes.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-51-007,51,,1552,Configuration validation.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-51-008,51,,1553,Input validation.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-51-009,51,,1554,Corrupted-file handling.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-51-010,51,,1555,Memory limits.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-51-011,51,,1556,Storage limits.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-51-012,51,,1557,Processing cancellation.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-51-013,51,,1558,Transactional project state.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-51-014,51,,1559,Dependency locking.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-51-015,51,,1560,Reproducible builds.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-51-016,51,,1561,Backup verification.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-51-017,51,,1563,Test invalid inputs and failure conditions.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-51-018,51,,1565,Do not silently discard photographs.,OM-Kamera-A7II/app/src/main/java/com/github/ronyx2/omkamera/AlphaStagedExport.java,tests/AlphaSprint17Test.java,unassessed
+OMEGA-52-001,52,,1573,Measure:,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-002,52,,1575,RAW RMS error.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-003,52,,1576,Mean absolute error.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-004,52,,1577,Signal-to-noise ratio.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-005,52,,1578,Noise power spectrum.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-006,52,,1579,Dynamic range under controlled conditions.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-007,52,,1580,Highlight clipping.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-008,52,,1581,Shadow residual error.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-009,52,,1582,MTF50.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-010,52,,1583,MTF10.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-011,52,,1584,Spatial resolution.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-012,52,,1585,Color accuracy.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-013,52,,1586,Delta E 2000.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-014,52,,1587,Chroma accuracy.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-015,52,,1588,Edge preservation.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-016,52,,1589,Texture preservation.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-017,52,,1590,False color.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-018,52,,1591,Moiré.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-019,52,,1592,Halos.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-020,52,,1593,Ghosting.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-021,52,,1594,Alignment residual.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-022,52,,1595,Geometric accuracy.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-023,52,,1596,Processing time.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-024,52,,1597,Peak memory.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-025,52,,1598,Determinism.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-026,52,,1600,Use multiple metrics.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-52-027,52,,1602,Do not optimize one metric at the expense of overall photographic quality.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-001,53,,1606,Create synthetic ground-truth and real-camera datasets covering:,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-002,53,,1608,Identical images.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-003,53,,1609,Integer translation.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-004,53,,1610,Odd-pixel translation.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-005,53,,1611,Subpixel translation.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-006,53,,1612,Rotation.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-007,53,,1613,Scale.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-008,53,,1614,Affine transformations.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-009,53,,1615,Perspective changes.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-010,53,,1616,Parallax.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-011,53,,1617,Different focal lengths.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-012,53,,1618,Different exposures.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-013,53,,1619,Different white balances.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-014,53,,1620,Different focus distances.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-015,53,,1621,Partial overlap.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-016,53,,1622,Occlusion.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-017,53,,1623,Moving subjects.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-018,53,,1624,Repeated textures.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-019,53,,1625,Low-texture scenes.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-020,53,,1626,High-ISO noise.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-021,53,,1627,Sensor defects.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-022,53,,1628,Night photography.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-023,53,,1629,Portraits.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-024,53,,1630,Architecture.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-025,53,,1631,Foliage.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-026,53,,1632,Water.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-027,53,,1633,Traffic.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-028,53,,1634,Star fields.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-029,53,,1635,Different capture dates.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-030,53,,1636,Corrupted files.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-031,53,,1637,Interrupted processing.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-53-032,53,,1639,Maintain fixture provenance and hashes.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-54-001,54,,1643,Treat these as provisional engineering targets:,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-54-002,54,,1645,Preserve all 21 reported Sprint 23 replay cases.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-54-003,54,,1646,Preserve previously validated Java and Python tests.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-54-004,54,,1647,Achieve median alignment error below 0.25 pixels on suitable controlled subpixel cases.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-54-005,54,,1648,Investigate at least 20% additional reconstruction RMS reduction where supported by the baseline.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-54-006,54,,1649,Preserve at least 95% of baseline MTF50 on controlled detail-preservation tests during denoising.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-54-007,54,,1650,Prevent invalid CFA channel mixing.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-54-008,54,,1651,Prevent unnecessary clipping.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-54-009,54,,1652,Prevent contributions from invalid or occluded regions.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-54-010,54,,1653,Reject unacceptable ghosting.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-54-011,54,,1654,Preserve original file hashes.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-54-012,54,,1655,Maintain deterministic builds where supported.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-54-013,54,,1656,Maintain reproducible benchmark results.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-54-014,54,,1658,Report actual measured results.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-54-015,54,,1660,Do not change tests merely to make failing implementations pass.,camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-54-016,54,,1662,"If a target proves inappropriate, document the reason and establish an evidence-based replacement.",camera_dev/benchmark_mean.py,camera_dev/test_benchmark_mean.py,unassessed
+OMEGA-55-001,55,,1666,Create exact capture instructions for:,,,planned
+OMEGA-55-002,55,,1668,Controlled low-ISO photographs.,,,planned
+OMEGA-55-003,55,,1669,Controlled high-ISO photographs.,,,planned
+OMEGA-55-004,55,,1670,Identical tripod bursts.,,,planned
+OMEGA-55-005,55,,1671,Handheld bursts.,,,planned
+OMEGA-55-006,55,,1672,Slight camera displacement.,,,planned
+OMEGA-55-007,55,,1673,Large camera displacement.,,,planned
+OMEGA-55-008,55,,1674,Camera rotation.,,,planned
+OMEGA-55-009,55,,1675,Different camera heights.,,,planned
+OMEGA-55-010,55,,1676,Different focal lengths.,,,planned
+OMEGA-55-011,55,,1677,Foreground and background parallax.,,,planned
+OMEGA-55-012,55,,1678,Moving subjects.,,,planned
+OMEGA-55-013,55,,1679,Exposure brackets.,,,planned
+OMEGA-55-014,55,,1680,Focus brackets.,,,planned
+OMEGA-55-015,55,,1681,Night photographs.,,,planned
+OMEGA-55-016,55,,1682,Color checker photographs.,,,planned
+OMEGA-55-017,55,,1683,Lens calibration charts.,,,planned
+OMEGA-55-018,55,,1684,Dark frames.,,,planned
+OMEGA-55-019,55,,1685,Flat frames.,,,planned
+OMEGA-55-020,55,,1687,"Include metadata requirements, capture settings and evaluation procedures.",,,planned
+OMEGA-56-001,56,,1695,Research:,,,planned
+OMEGA-56-002,56,,1697,Sony ILCE-7M2 official documentation.,,,planned
+OMEGA-56-003,56,,1698,Firmware 4.01 documentation.,,,planned
+OMEGA-56-004,56,,1699,Sony Imaging Edge.,,,planned
+OMEGA-56-005,56,,1700,Sony Camera Remote SDK compatibility.,,,planned
+OMEGA-56-006,56,,1701,Sony-PMCA-RE.,,,planned
+OMEGA-56-007,56,,1702,OpenMemories.,,,planned
+OMEGA-56-008,56,,1703,Existing verified camera APIs.,,,planned
+OMEGA-56-009,56,,1704,USB communication.,,,planned
+OMEGA-56-010,56,,1705,Wi-Fi communication.,,,planned
+OMEGA-56-011,56,,1706,Live-view availability.,,,planned
+OMEGA-56-012,56,,1707,Capture command availability.,,,planned
+OMEGA-56-013,56,,1708,Focus command availability.,,,planned
+OMEGA-56-014,56,,1709,Exposure control availability.,,,planned
+OMEGA-56-015,56,,1711,Do not assume a modern SDK supports this camera.,,,planned
+OMEGA-56-016,56,,1713,Create a capability probe using read-only operations first.,,,planned
+OMEGA-57-001,57,,1717,Do not claim that software alone can provide:,,,policy recorded
+OMEGA-57-002,57,,1719,A physically higher native sensor resolution.,,,policy recorded
+OMEGA-57-003,57,,1720,A global shutter.,,,policy recorded
+OMEGA-57-004,57,,1721,A faster physical sensor readout.,,,policy recorded
+OMEGA-57-005,57,,1722,Unsupported native burst rates.,,,policy recorded
+OMEGA-57-006,57,,1723,Additional physical autofocus points.,,,policy recorded
+OMEGA-57-007,57,,1724,Unsupported shutter speeds.,,,policy recorded
+OMEGA-57-008,57,,1725,Unsupported flash synchronization.,,,policy recorded
+OMEGA-57-009,57,,1726,Additional physical stabilization axes.,,,policy recorded
+OMEGA-57-010,57,,1727,Information never recorded by the sensor.,,,policy recorded
+OMEGA-57-011,57,,1729,Develop computational alternatives where appropriate.,,,policy recorded
+OMEGA-57-012,57,,1731,Label them accurately.,,,policy recorded
+OMEGA-58-001,58,,1735,Do not automatically:,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-002,58,,1737,Flash firmware.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-003,58,,1738,Modify bootloaders.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-004,58,,1739,Write undocumented hardware-control registers.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-005,58,,1740,Disable electrical protection.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-006,58,,1741,Disable thermal protection.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-007,58,,1742,Disable mechanical safety protections.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-008,58,,1743,Install experimental APKs.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-009,58,,1744,Change persistent camera settings.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-010,58,,1745,Delete camera photographs.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-011,58,,1747,Require explicit approval for experimental physical-camera operations.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-012,58,,1749,Provide:,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-013,58,,1751,Installation instructions.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-014,58,,1752,Compatibility checks.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-015,58,,1753,Backup instructions.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-016,58,,1754,Recovery instructions.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-017,58,,1755,Uninstallation instructions.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-018,58,,1756,Rollback procedures.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-019,58,,1757,Diagnostic logging.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-58-020,58,,1759,Keep the camera application independently removable from official firmware.,HARDWARE_VALIDATION.md,,policy recorded
+OMEGA-59-001,59,,1767,Investigate after foundational functionality is stable:,,,planned
+OMEGA-59-002,59,,1769,Joint alignment and reconstruction.,,,planned
+OMEGA-59-003,59,,1770,Blind deconvolution.,,,planned
+OMEGA-59-004,59,,1771,Spatially varying point-spread functions.,,,planned
+OMEGA-59-005,59,,1772,Lens-specific restoration.,,,planned
+OMEGA-59-006,59,,1773,Neural image restoration.,,,planned
+OMEGA-59-007,59,,1774,Learned burst fusion.,,,planned
+OMEGA-59-008,59,,1775,Self-supervised denoising.,,,planned
+OMEGA-59-009,59,,1776,Bayesian reconstruction.,,,planned
+OMEGA-59-010,59,,1777,Uncertainty-aware imaging.,,,planned
+OMEGA-59-011,59,,1778,Multi-camera image fusion.,,,planned
+OMEGA-59-012,59,,1779,Polarization-aware reconstruction from multiple captures.,,,planned
+OMEGA-59-013,59,,1780,Reflection separation.,,,planned
+OMEGA-59-014,59,,1781,Atmospheric haze correction.,,,planned
+OMEGA-59-015,59,,1782,Heat-shimmer reduction.,,,planned
+OMEGA-59-016,59,,1783,Turbulence mitigation.,,,planned
+OMEGA-59-017,59,,1784,Lucky imaging.,,,planned
+OMEGA-59-018,59,,1785,Atmospheric distortion compensation.,,,planned
+OMEGA-59-019,59,,1786,Photometric stereo under controlled lighting.,,,planned
+OMEGA-59-020,59,,1787,High-resolution texture reconstruction.,,,planned
+OMEGA-59-021,59,,1788,Depth-aware rendering.,,,planned
+OMEGA-59-022,59,,1789,3D scene reconstruction.,,,planned
+OMEGA-59-023,59,,1790,Novel-view synthesis as a separately labeled creative capability.,,,planned
+OMEGA-59-024,59,,1792,Prioritize scientifically defensible improvements.,,,planned
+OMEGA-59-025,59,,1794,Do not add experimental complexity without measurable benefit.,,,planned
+OMEGA-60-001,60,,1798,Start with:,,,planned
+OMEGA-60-002,60,,1800,Sony official documentation:,,,planned
+OMEGA-60-003,60,,1803,LibRaw:,,,planned
+OMEGA-60-004,60,,1806,rawpy:,,,planned
+OMEGA-60-005,60,,1809,Sony-PMCA-RE:,,,planned
+OMEGA-60-006,60,,1812,OpenMemories:,,,planned
+OMEGA-60-007,60,,1815,OpenCV:,,,planned
+OMEGA-60-008,60,,1818,COLMAP:,,,planned
+OMEGA-60-009,60,,1821,LightGlue:,,,planned
+OMEGA-60-010,60,,1824,LoFTR:,,,planned
+OMEGA-60-011,60,,1827,Lensfun:,,,planned
+OMEGA-60-012,60,,1830,RawTherapee:,,,planned
+OMEGA-60-013,60,,1833,darktable:,,,planned
+OMEGA-60-014,60,,1836,Google Research:,,,planned
+OMEGA-60-015,60,,1839,Hugin:,,,planned
+OMEGA-60-016,60,,1842,OM SYSTEM:,,,planned
+OMEGA-60-017,60,,1845,Adobe Photoshop documentation:,,,planned
+OMEGA-60-018,60,,1848,Apple developer documentation:,,,planned
+OMEGA-60-019,60,,1851,"Verify current documentation, repository status and licenses.",,,planned
+OMEGA-60-020,60,,1853,Maintain source provenance for all significant engineering decisions.,,,planned
+OMEGA-61-001,61,,1861,Use the following initial roadmap.,ROADMAP.md,,unassessed
+OMEGA-61-002,61,,1863,"Reorder work only when dependencies, benchmark results or existing implementation status justify it.",ROADMAP.md,,unassessed
+OMEGA-61-003,61,Phase A — Foundation,1867,Sprint 24: Odd-pixel and subpixel alignment.,ROADMAP.md,,unassessed
+OMEGA-61-004,61,Phase A — Foundation,1868,"Sprint 25: Rotation, scale and affine alignment.",ROADMAP.md,,unassessed
+OMEGA-61-005,61,Phase A — Foundation,1869,Sprint 26: Persistent sensor calibration.,ROADMAP.md,,unassessed
+OMEGA-61-006,61,Phase A — Foundation,1870,Sprint 27: Local motion-aware fusion.,ROADMAP.md,,unassessed
+OMEGA-61-007,61,Phase A — Foundation,1871,Sprint 28: Highlight and shadow reconstruction.,ROADMAP.md,,unassessed
+OMEGA-61-008,61,Phase A — Foundation,1872,Sprint 29: Detail-preserving denoising.,ROADMAP.md,,unassessed
+OMEGA-61-009,61,Phase A — Foundation,1873,Sprint 30: Real-camera regression infrastructure.,ROADMAP.md,,unassessed
+OMEGA-61-010,61,Phase B — Universal alignment,1877,Sprint 31: Universal registration engine.,ROADMAP.md,,unassessed
+OMEGA-61-011,61,Phase B — Universal alignment,1878,Sprint 32: Perspective correction.,ROADMAP.md,,unassessed
+OMEGA-61-012,61,Phase B — Universal alignment,1879,Sprint 33: Partial-overlap registration.,ROADMAP.md,,unassessed
+OMEGA-61-013,61,Phase B — Universal alignment,1880,Sprint 34: Dense optical flow.,ROADMAP.md,,unassessed
+OMEGA-61-014,61,Phase B — Universal alignment,1881,Sprint 35: Parallax compensation.,ROADMAP.md,,unassessed
+OMEGA-61-015,61,Phase B — Universal alignment,1882,Sprint 36: Depth-aware registration.,ROADMAP.md,,unassessed
+OMEGA-61-016,61,Phase B — Universal alignment,1883,Sprint 37: Alignment confidence and provenance.,ROADMAP.md,,unassessed
+OMEGA-61-017,61,Phase B — Universal alignment,1884,Sprint 38: Ghost Overlay.,ROADMAP.md,,unassessed
+OMEGA-61-018,61,Phase C — Computational image quality,1888,Sprint 39: Advanced demosaicing.,ROADMAP.md,,unassessed
+OMEGA-61-019,61,Phase C — Computational image quality,1889,Sprint 40: RAW burst fusion.,ROADMAP.md,,unassessed
+OMEGA-61-020,61,Phase C — Computational image quality,1890,Sprint 41: Multiframe super-resolution.,ROADMAP.md,,unassessed
+OMEGA-61-021,61,Phase C — Computational image quality,1891,Sprint 42: Computational HDR.,ROADMAP.md,,unassessed
+OMEGA-61-022,61,Phase C — Computational image quality,1892,Sprint 43: Night photography.,ROADMAP.md,,unassessed
+OMEGA-61-023,61,Phase C — Computational image quality,1893,Sprint 44: Advanced deblurring.,ROADMAP.md,,unassessed
+OMEGA-61-024,61,Phase C — Computational image quality,1894,Sprint 45: Lens calibration.,ROADMAP.md,,unassessed
+OMEGA-61-025,61,Phase C — Computational image quality,1895,Sprint 46: Professional color science.,ROADMAP.md,,unassessed
+OMEGA-61-026,61,Phase D — Professional photography,1899,Sprint 47: Focus stacking.,ROADMAP.md,,unassessed
+OMEGA-61-027,61,Phase D — Professional photography,1900,Sprint 48: Multiple exposure.,ROADMAP.md,,unassessed
+OMEGA-61-028,61,Phase D — Professional photography,1901,Sprint 49: Live Composite and Live Bulb.,ROADMAP.md,,unassessed
+OMEGA-61-029,61,Phase D — Professional photography,1902,Sprint 50: Virtual ND and graduated ND.,ROADMAP.md,,unassessed
+OMEGA-61-030,61,Phase D — Professional photography,1903,Sprint 51: Panorama and gigapixel mosaics.,ROADMAP.md,,unassessed
+OMEGA-61-031,61,Phase D — Professional photography,1904,Sprint 52: Crowd and object removal.,ROADMAP.md,,unassessed
+OMEGA-61-032,61,Phase D — Professional photography,1905,Sprint 53: Time blending.,ROADMAP.md,,unassessed
+OMEGA-61-033,61,Phase D — Professional photography,1906,Sprint 54: Astrophotography.,ROADMAP.md,,unassessed
+OMEGA-61-034,61,Phase D — Professional photography,1907,Sprint 55: Repeat photography.,ROADMAP.md,,unassessed
+OMEGA-61-035,61,Phase E — AI and capture intelligence,1911,Sprint 56: Image-quality assessment.,ROADMAP.md,,unassessed
+OMEGA-61-036,61,Phase E — AI and capture intelligence,1912,Sprint 57: Subject recognition.,ROADMAP.md,,unassessed
+OMEGA-61-037,61,Phase E — AI and capture intelligence,1913,Sprint 58: Focus assistance.,ROADMAP.md,,unassessed
+OMEGA-61-038,61,Phase E — AI and capture intelligence,1914,Sprint 59: Exposure intelligence.,ROADMAP.md,,unassessed
+OMEGA-61-039,61,Phase E — AI and capture intelligence,1915,Sprint 60: Capture presets.,ROADMAP.md,,unassessed
+OMEGA-61-040,61,Phase E — AI and capture intelligence,1916,Sprint 61: Advanced capture sequencing.,ROADMAP.md,,unassessed
+OMEGA-61-041,61,Phase E — AI and capture intelligence,1917,Sprint 62: Flash photography assistance.,ROADMAP.md,,unassessed
+OMEGA-61-042,61,Phase E — AI and capture intelligence,1918,Sprint 63: Professional feature inventory completion.,ROADMAP.md,,unassessed
+OMEGA-61-043,61,Phase F — Professional application,1922,Sprint 64: Remote camera integration.,ROADMAP.md,,unassessed
+OMEGA-61-044,61,Phase F — Professional application,1923,Sprint 65: Automatic file transfer.,ROADMAP.md,,unassessed
+OMEGA-61-045,61,Phase F — Professional application,1924,Sprint 66: macOS interface.,ROADMAP.md,,unassessed
+OMEGA-61-046,61,Phase F — Professional application,1925,Sprint 67: RAW development workspace.,ROADMAP.md,,unassessed
+OMEGA-61-047,61,Phase F — Professional application,1926,Sprint 68: Layer-based compositing.,ROADMAP.md,,unassessed
+OMEGA-61-048,61,Phase F — Professional application,1927,Sprint 69: Image library.,ROADMAP.md,,unassessed
+OMEGA-61-049,61,Phase F — Professional application,1928,Sprint 70: Batch processing.,ROADMAP.md,,unassessed
+OMEGA-61-050,61,Phase F — Professional application,1929,Sprint 71: Color-managed exports.,ROADMAP.md,,unassessed
+OMEGA-61-051,61,Phase F — Professional application,1930,Sprint 72: Automated processing workflows.,ROADMAP.md,,unassessed
+OMEGA-61-052,61,Phase G — Optimization and release,1934,Sprint 73: GPU acceleration.,ROADMAP.md,,unassessed
+OMEGA-61-053,61,Phase G — Optimization and release,1935,Sprint 74: Memory optimization.,ROADMAP.md,,unassessed
+OMEGA-61-054,61,Phase G — Optimization and release,1936,Sprint 75: Performance optimization.,ROADMAP.md,,unassessed
+OMEGA-61-055,61,Phase G — Optimization and release,1937,Sprint 76: Comprehensive regression testing.,ROADMAP.md,,unassessed
+OMEGA-61-056,61,Phase G — Optimization and release,1938,Sprint 77: Failure recovery.,ROADMAP.md,,unassessed
+OMEGA-61-057,61,Phase G — Optimization and release,1939,Sprint 78: Security and dependency audit.,ROADMAP.md,,unassessed
+OMEGA-61-058,61,Phase G — Optimization and release,1940,Sprint 79: Physical-camera validation preparation.,ROADMAP.md,,unassessed
+OMEGA-61-059,61,Phase G — Optimization and release,1941,Sprint 80: Release candidate.,ROADMAP.md,,unassessed
+OMEGA-61-060,61,Phase G — Optimization and release,1943,"After Sprint 80, generate additional sprints based on measured limitations and remaining opportunities.",ROADMAP.md,,unassessed
+OMEGA-61-061,61,Phase G — Optimization and release,1945,"Sprint numbers are organizational identifiers, not promises about the number of sessions required.",ROADMAP.md,,unassessed
+OMEGA-61-062,61,Phase G — Optimization and release,1947,Do not artificially delay improvements that can safely be completed earlier.,ROADMAP.md,,unassessed
+OMEGA-62-001,62,,1955,I use ChatGPT Plus.,,,policy recorded
+OMEGA-62-002,62,,1957,Optimize development for limited Codex usage and available local computing resources.,,,policy recorded
+OMEGA-62-003,62,,1959,"Do not assume unlimited tokens, unlimited cloud execution or unlimited background work.",,,policy recorded
+OMEGA-62-004,62,,1961,Do not purchase additional credits or services without approval.,,,policy recorded
+OMEGA-63-001,63,,1965,Maintain a concise project architecture index.,,,policy recorded
+OMEGA-63-002,63,,1967,Read only files relevant to the current task.,,,policy recorded
+OMEGA-63-003,63,,1969,Avoid repeatedly:,,,policy recorded
+OMEGA-63-004,63,,1971,Reading the entire repository.,,,policy recorded
+OMEGA-63-005,63,,1972,Reprinting large source files.,,,policy recorded
+OMEGA-63-006,63,,1973,Rebuilding unchanged components.,,,policy recorded
+OMEGA-63-007,63,,1974,Regenerating unchanged documentation.,,,policy recorded
+OMEGA-63-008,63,,1975,Performing identical research.,,,policy recorded
+OMEGA-63-009,63,,1976,Repeating previously validated work.,,,policy recorded
+OMEGA-63-010,63,,1977,Producing unnecessarily verbose logs.,,,policy recorded
+OMEGA-63-011,63,,1978,Starting unnecessary parallel agents.,,,policy recorded
+OMEGA-63-012,63,,1980,Use targeted file searches and incremental development.,,,policy recorded
+OMEGA-64-001,64,,1984,Use deterministic local scripts for:,,,policy recorded
+OMEGA-64-002,64,,1986,Unit tests.,,,policy recorded
+OMEGA-64-003,64,,1987,Regression tests.,,,policy recorded
+OMEGA-64-004,64,,1988,Benchmarks.,,,policy recorded
+OMEGA-64-005,64,,1989,File hashing.,,,policy recorded
+OMEGA-64-006,64,,1990,Build verification.,,,policy recorded
+OMEGA-64-007,64,,1991,Dependency checks.,,,policy recorded
+OMEGA-64-008,64,,1992,Static analysis.,,,policy recorded
+OMEGA-64-009,64,,1993,Formatting.,,,policy recorded
+OMEGA-64-010,64,,1994,Backups.,,,policy recorded
+OMEGA-64-011,64,,1995,Fixture generation.,,,policy recorded
+OMEGA-64-012,64,,1996,Report generation.,,,policy recorded
+OMEGA-64-013,64,,1998,Avoid using AI calls for tasks that ordinary code can perform reliably.,,,policy recorded
+OMEGA-64-014,64,,2000,Do not create a system that repeatedly calls Codex every 30 seconds.,,,policy recorded
+OMEGA-64-015,64,,2002,Use automated local validation rather than waste subscription allowance on repetitive AI requests.,,,policy recorded
+OMEGA-65-001,65,,2006,Before downloading large AI models:,,,policy recorded
+OMEGA-65-002,65,,2008,Establish a measurable need.,,,policy recorded
+OMEGA-65-003,65,,2009,Verify licensing.,,,policy recorded
+OMEGA-65-004,65,,2010,Verify local compatibility.,,,policy recorded
+OMEGA-65-005,65,,2011,Estimate storage requirements.,,,policy recorded
+OMEGA-65-006,65,,2012,Estimate memory requirements.,,,policy recorded
+OMEGA-65-007,65,,2013,Benchmark smaller alternatives.,,,policy recorded
+OMEGA-65-008,65,,2014,Check whether an existing model can be reused.,,,policy recorded
+OMEGA-65-009,65,,2016,Prefer local inference.,,,policy recorded
+OMEGA-65-010,65,,2018,No paid external APIs or cloud GPU services without approval.,,,policy recorded
+OMEGA-66-001,66,,2022,Rank proposed work by:,,,policy recorded
+OMEGA-66-002,66,,2024,Expected image-quality benefit.,,,policy recorded
+OMEGA-66-003,66,,2025,Technical feasibility.,,,policy recorded
+OMEGA-66-004,66,,2026,Dependency importance.,,,policy recorded
+OMEGA-66-005,66,,2027,Existing implementation status.,,,policy recorded
+OMEGA-66-006,66,,2028,Engineering effort.,,,policy recorded
+OMEGA-66-007,66,,2029,Regression risk.,,,policy recorded
+OMEGA-66-008,66,,2030,Hardware requirements.,,,policy recorded
+OMEGA-66-009,66,,2031,Resource consumption.,,,policy recorded
+OMEGA-66-010,66,,2033,Prioritize high-value improvements.,,,policy recorded
+OMEGA-66-011,66,,2035,Do not spend excessive development effort on decorative interface changes before core image processing is stable.,,,policy recorded
+OMEGA-67-001,67,,2043,Create or maintain:,PROJECT_STATE.json,,policy recorded
+OMEGA-67-002,67,,2045,AGENTS.md,PROJECT_STATE.json,,policy recorded
+OMEGA-67-003,67,,2047,PROJECT_STATE.json,PROJECT_STATE.json,,policy recorded
+OMEGA-67-004,67,,2049,ARCHITECTURE.md,PROJECT_STATE.json,,policy recorded
+OMEGA-67-005,67,,2051,REPOSITORY_INDEX.md,PROJECT_STATE.json,,policy recorded
+OMEGA-67-006,67,,2053,ROADMAP.md,PROJECT_STATE.json,,policy recorded
+OMEGA-67-007,67,,2055,MASTER_REQUIREMENTS.md,PROJECT_STATE.json,,policy recorded
+OMEGA-67-008,67,,2057,FEATURE_MATRIX.json,PROJECT_STATE.json,,policy recorded
+OMEGA-67-009,67,,2059,FEATURE_MATRIX.md,PROJECT_STATE.json,,policy recorded
+OMEGA-67-010,67,,2061,CAPABILITY_REGISTRY.json,PROJECT_STATE.json,,policy recorded
+OMEGA-67-011,67,,2063,BENCHMARK_BASELINE.json,PROJECT_STATE.json,,policy recorded
+OMEGA-67-012,67,,2065,BENCHMARK_HISTORY.json,PROJECT_STATE.json,,policy recorded
+OMEGA-67-013,67,,2067,RAW_FIXTURE_MANIFEST.json,PROJECT_STATE.json,,policy recorded
+OMEGA-67-014,67,,2069,TEST_MATRIX.md,PROJECT_STATE.json,,policy recorded
+OMEGA-67-015,67,,2071,DEPENDENCY_LOCK,PROJECT_STATE.json,,policy recorded
+OMEGA-67-016,67,,2073,KNOWN_ISSUES.md,PROJECT_STATE.json,,policy recorded
+OMEGA-67-017,67,,2075,HARDWARE_VALIDATION.md,PROJECT_STATE.json,,policy recorded
+OMEGA-67-018,67,,2077,RESEARCH_INDEX.md,PROJECT_STATE.json,,policy recorded
+OMEGA-67-019,67,,2079,NEXT_TASK.md,PROJECT_STATE.json,,policy recorded
+OMEGA-67-020,67,,2081,CHANGELOG.md,PROJECT_STATE.json,,policy recorded
+OMEGA-67-021,67,,2083,RELEASE_CHECKLIST.md,PROJECT_STATE.json,,policy recorded
+OMEGA-67-022,67,,2085,Do not overwrite useful existing documentation.,PROJECT_STATE.json,,policy recorded
+OMEGA-67-023,67,,2087,Merge and reconcile existing information.,PROJECT_STATE.json,,policy recorded
+OMEGA-68-001,68,,2091,Every validated checkpoint must record:,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-68-002,68,,2093,Sprint identifier.,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-68-003,68,,2094,Git commit.,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-68-004,68,,2095,Changed files.,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-68-005,68,,2096,Implemented functionality.,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-68-006,68,,2097,Tests executed.,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-68-007,68,,2098,Actual test results.,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-68-008,68,,2099,Actual benchmark results.,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-68-009,68,,2100,Dependency changes.,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-68-010,68,,2101,Known limitations.,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-68-011,68,,2102,Open issues.,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-68-012,68,,2103,Hardware-validation status.,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-68-013,68,,2104,Exact next task.,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-68-014,68,,2105,Build artifacts where applicable.,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-68-015,68,,2106,Artifact hashes.,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-68-016,68,,2108,Keep checkpoints compact and reproducible.,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-68-017,68,,2110,Do not repeatedly duplicate large RAW fixtures in every ZIP archive.,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-68-018,68,,2112,Store fixture references and hashes.,SPRINT23_CHECKPOINT.json,,unassessed
+OMEGA-69-001,69,,2116,Design the project so a new Codex session can resume by reading:,NEXT_TASK.md,,policy recorded
+OMEGA-69-002,69,,2118,AGENTS.md.,NEXT_TASK.md,,policy recorded
+OMEGA-69-003,69,,2119,PROJECT_STATE.json.,NEXT_TASK.md,,policy recorded
+OMEGA-69-004,69,,2120,NEXT_TASK.md.,NEXT_TASK.md,,policy recorded
+OMEGA-69-005,69,,2121,Relevant source files.,NEXT_TASK.md,,policy recorded
+OMEGA-69-006,69,,2122,Relevant benchmark records.,NEXT_TASK.md,,policy recorded
+OMEGA-69-007,69,,2124,Do not require the entire conversation to be reconstructed.,NEXT_TASK.md,,policy recorded
+OMEGA-69-008,69,,2126,Save progress frequently.,NEXT_TASK.md,,policy recorded
+OMEGA-69-009,69,,2128,"When execution stops because of resource limits, the latest completed checkpoint must remain usable.",NEXT_TASK.md,,policy recorded
+OMEGA-69-010,69,,2130,Do not promise automatic resumption unless the execution environment actually supports it.,NEXT_TASK.md,,policy recorded
+OMEGA-70-001,70,,2138,For every change:,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-70-002,70,,2140,Identify the limitation.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-70-003,70,,2141,Establish a reproducible baseline.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-70-004,70,,2142,Define a measurable success criterion.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-70-005,70,,2143,Select the simplest suitable implementation.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-70-006,70,,2144,Implement the improvement.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-70-007,70,,2145,Run focused tests.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-70-008,70,,2146,Measure results.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-70-009,70,,2147,Compare against the baseline.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-70-010,70,,2148,Correct or reject regressions.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-70-011,70,,2149,Run appropriate integration tests.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-70-012,70,,2150,Commit validated changes.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-70-013,70,,2151,Update documentation.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-70-014,70,,2152,Save the checkpoint.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-70-015,70,,2153,Proceed to the next prioritized task.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-70-016,70,,2155,Never claim improvement without evidence.,camera_dev/development.py,camera_dev/test_development.py,policy recorded
+OMEGA-71-001,71,,2159,A feature is complete only when:,,,policy recorded
+OMEGA-71-002,71,,2161,Implementation exists.,,,policy recorded
+OMEGA-71-003,71,,2162,Integration works.,,,policy recorded
+OMEGA-71-004,71,,2163,Interface is functional where applicable.,,,policy recorded
+OMEGA-71-005,71,,2164,Automated tests pass.,,,policy recorded
+OMEGA-71-006,71,,2165,Output quality is evaluated.,,,policy recorded
+OMEGA-71-007,71,,2166,Existing functionality is preserved.,,,policy recorded
+OMEGA-71-008,71,,2167,Limitations are documented.,,,policy recorded
+OMEGA-71-009,71,,2168,Licensing is verified.,,,policy recorded
+OMEGA-71-010,71,,2169,Source provenance is recorded.,,,policy recorded
+OMEGA-71-011,71,,2170,Hardware compatibility is verified or explicitly pending.,,,policy recorded
+OMEGA-71-012,71,,2171,Checkpoint is reproducible.,,,policy recorded
+OMEGA-72-001,72,,2175,Before producing a production release:,,,policy recorded
+OMEGA-72-002,72,,2177,Run full regression tests.,,,policy recorded
+OMEGA-72-003,72,,2178,Verify real-camera fixtures.,,,policy recorded
+OMEGA-72-004,72,,2179,Verify source-file integrity.,,,policy recorded
+OMEGA-72-005,72,,2180,Verify deterministic builds.,,,policy recorded
+OMEGA-72-006,72,,2181,Audit dependencies.,,,policy recorded
+OMEGA-72-007,72,,2182,Audit unsupported features.,,,policy recorded
+OMEGA-72-008,72,,2183,Audit error handling.,,,policy recorded
+OMEGA-72-009,72,,2184,Audit original-image preservation.,,,policy recorded
+OMEGA-72-010,72,,2185,Audit processing quality.,,,policy recorded
+OMEGA-72-011,72,,2186,Audit hardware safety.,,,policy recorded
+OMEGA-72-012,72,,2187,Prepare installation instructions.,,,policy recorded
+OMEGA-72-013,72,,2188,Prepare rollback instructions.,,,policy recorded
+OMEGA-72-014,72,,2189,Prepare physical-camera validation instructions.,,,policy recorded
+OMEGA-72-015,72,,2190,Produce release notes.,,,policy recorded
+OMEGA-72-016,72,,2191,Produce a complete feature inventory.,,,policy recorded
+OMEGA-72-017,72,,2193,Do not label a software-only build as physically validated.,,,policy recorded
+OMEGA-73-001,73,,2197,Begin immediately.,,,policy recorded
+OMEGA-73-002,73,,2199,First locate the newest validated ALPHA UNLOCKED checkpoint.,,,policy recorded
+OMEGA-73-003,73,,2201,Save this entire specification as MASTER_REQUIREMENTS.md.,,,policy recorded
+OMEGA-73-004,73,,2203,Create or update AGENTS.md with concise permanent engineering instructions derived from this specification.,,,policy recorded
+OMEGA-73-005,73,,2205,Reconcile all existing features against the master feature inventory.,,,policy recorded
+OMEGA-73-006,73,,2207,Preserve all prior validated functionality.,,,policy recorded
+OMEGA-73-007,73,,2209,Resume the highest-priority incomplete Sprint 24 objective.,,,policy recorded
+OMEGA-73-008,73,,2211,"Implement, test, benchmark, commit and checkpoint.",,,policy recorded
+OMEGA-73-009,73,,2213,Continue through the prioritized backlog as available execution resources permit.,,,policy recorded
+OMEGA-73-010,73,,2215,Do not merely return a development plan.,,,policy recorded
+OMEGA-73-011,73,,2217,Do not restart from scratch.,,,policy recorded
+OMEGA-73-012,73,,2219,Do not fabricate improvements.,,,policy recorded
+OMEGA-73-013,73,,2221,Do not install anything on the physical camera without approval.,,,policy recorded
+OMEGA-73-014,73,,2223,The ultimate objective is to extract the maximum scientifically defensible photographic performance from my Sony a7 II while building a professional computational photography platform that continues improving over time.,,,policy recorded
