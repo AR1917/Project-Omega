@@ -258,6 +258,7 @@ public class Processor {
         long t0 = SystemClock.uptimeMillis();
         RawTools.Rows src = null;
         AlphaStagedExport export = null;
+        final List<String[]> rejected = new ArrayList<String[]>();
         try {
             export = new AlphaStagedExport(out);
             src = j.kind.combines()
@@ -266,6 +267,11 @@ public class Processor {
                         public boolean step(int done, int total) {
                             host.keepAwake();
                             return !cancel;
+                        }
+
+                        @Override
+                        public void rejected(File file, String reason) {
+                            rejected.add(new String[]{file.getName(), reason});
                         }
                     })
                     : RawTools.single(new RawFile(first));
@@ -325,12 +331,19 @@ public class Processor {
             }
             if (cancel) throw new java.io.IOException("abgebrochen");
             export.publish();
+            boolean reportFailed = false;
             if (j.kind == Kind.MEAN) {
                 AlphaMergeReport.Result report = src.mergeResult();
                 if (report != null) {
                     completedMergeAt = SystemClock.uptimeMillis();
                     completedMerge = report;
                     Log.info(report.summary());
+                    try {
+                        report.save(out, src.meta().file.getName(), src.frameCount(), j.files.size(), rejected);
+                    } catch (java.io.IOException | SecurityException e) {
+                        reportFailed = true;
+                        Log.error("RAW merge report", e);
+                    }
                 }
             }
             long s = (SystemClock.uptimeMillis() - t0) / 1000;
@@ -341,7 +354,8 @@ public class Processor {
             String stack = j.kind != Kind.MEAN ? "" : src.frameCount() == 1
                     ? " · Einzelbild " + src.meta().file.getName()
                     : " · " + src.frameCount() + "/" + j.files.size() + " Bilder";
-            host.message(j.kind.label + " fertig: " + name + stack, false);
+            host.message(j.kind.label + " fertig: " + name + stack
+                    + (reportFailed ? " · Bericht nicht gespeichert" : ""), reportFailed);
         } catch (Throwable e) {
             Log.error("process " + j.kind, e);
             last = j.kind.label + " fehlgeschlagen: " + e.getMessage();

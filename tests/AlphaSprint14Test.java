@@ -21,7 +21,8 @@ public final class AlphaSprint14Test {
         for (int y = 0; y < SIZE; y++) {
             for (int x = 0; x < SIZE; x++) {
                 int texture = ((x + shift) / 4 + y / 4) % 2;
-                int motion = localChange && x >= 44 && x < 56 && y >= 44 && y < 56 ? 1800 : 0;
+                boolean motionRow = (y >= 44 && y < 56) || (y >= 64 && y < 72);
+                int motion = localChange && x >= 44 && x < 56 && motionRow ? 1800 : 0;
                 bytes.putShort((short) (2000 + offset + motion + (soft ? 0 : 2600 * texture)));
             }
         }
@@ -69,14 +70,23 @@ public final class AlphaSprint14Test {
                 for (int y = 0; y < SIZE; y++) {
                     local.row(y, row);
                     if (y == 0 && row[0] != 2050) throw new AssertionError("Static area was not averaged");
-                    if (y == 46 && row[46] != 2000 + referenceOffset) {
-                        throw new AssertionError("Local motion was averaged");
+                    if (y == 62 && row[46] != (referenceOffset == 0 ? 2033 : 2067)) {
+                        throw new AssertionError("Vertical feathering must see rejection in the next decode band");
+                    }
+                    if (y == 46) {
+                        if (row[46] != 2000 + referenceOffset) {
+                            throw new AssertionError("Local motion was averaged");
+                        }
+                        int expected = referenceOffset == 0 ? 2033 : 2067;
+                        if (row[30] != expected || row[31] != expected) {
+                            throw new AssertionError("The accepted Bayer pair next to the seam was not feathered");
+                        }
                     }
                 }
                 AlphaMergeReport.Result report = local.mergeResult();
                 if (report == null || report.referencePixels == 0 || report.mergedPixels == 0
                         || report.referencePixels + report.mergedPixels != SIZE * SIZE
-                        || report.boundaryPairs == 0 || report.maxBoundaryDelta != 50) {
+                        || report.boundaryPairs == 0 || report.maxBoundaryDelta != 33) {
                     throw new AssertionError("Local merge transition must be measured from real output");
                 }
             } finally {

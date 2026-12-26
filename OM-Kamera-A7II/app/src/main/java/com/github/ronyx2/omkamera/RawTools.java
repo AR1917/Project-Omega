@@ -28,6 +28,8 @@ public final class RawTools {
     /** Called per row; returns false to cancel */
     public interface Progress {
         boolean step(int done, int total);
+
+        default void rejected(File file, String reason) {}
     }
 
     /** CFA rows of the full sensor width (RawFile.width) */
@@ -722,6 +724,7 @@ public final class RawTools {
                 }
             } else {
                 Log.info("RAW mean rejected " + files[i].file.getName() + ": " + reason);
+                if (progress != null) progress.rejected(files[i].file, reason);
                 files[i].close();
             }
         }
@@ -798,6 +801,10 @@ public final class RawTools {
         private int left, right, top, bottom;
         private int[] reference;
         private byte[] counts;
+        private byte[] weights;
+        private int[] guardReference;
+        private boolean[] rejected;
+        private int guardTop, guardBottom;
         private int motionThreshold;
         private long excluded;
 
@@ -856,19 +863,15 @@ public final class RawTools {
             int n = Math.min(band, f[0].height - y0);
             int len = n * w;
             long t0 = System.currentTimeMillis();
-            f[0].readBand(y0, n, acc);
+            if (shifts == null) {
+                f[0].readBand(y0, n, acc);
+            } else {
+                prepareGuardBand(y0, n);
+            }
             readMs += System.currentTimeMillis() - t0;
             for (int i = 1; i < f.length; i++) {
                 t0 = System.currentTimeMillis();
                 if (shifts != null) {
-                    if (i == 1) {
-                        if (reference == null) {
-                            reference = new int[band * w];
-                            counts = new byte[band * w];
-                        }
-                        System.arraycopy(acc, 0, reference, 0, len);
-                        java.util.Arrays.fill(counts, 0, len, (byte) 1);
-                    }
                     addAlignedBand(i, y0, n);
                     continue;
                 }
@@ -904,38 +907,79 @@ public final class RawTools {
             bandN = n;
         }
 
+        private void prepareGuardBand(int y0, int n) throws IOException {
+            if (reference == null) {
+                reference = new int[band * w];
+                counts = new byte[band * w];
+                weights = new byte[band * w];
+                guardReference = new int[(band + 4) * w];
+                tmp = new int[(band + 4) * w];
+                rejected = new boolean[((band + 4) / 2) * ((right - left + 15) / 16)];
+            }
+            int first = Math.max(0, y0 - 2);
+            int last = Math.min(y0 + n + 2, f[0].height);
+            f[0].readBand(first, last - first, guardReference);
+            System.arraycopy(guardReference, (y0 - first) * w, reference, 0, n * w);
+            for (int i = 0; i < n * w; i++) acc[i] = 2 * reference[i];
+            java.util.Arrays.fill(counts, 0, n * w, (byte) 1);
+            java.util.Arrays.fill(weights, 0, n * w, (byte) 2);
+            guardTop = Math.max(first, top);
+            guardBottom = Math.min(last, bottom);
+            // Move the reference overlap to the start of the halo buffer for direct comparison.
+            if (guardBottom > guardTop) {
+                System.arraycopy(guardReference, (guardTop - first) * w,
+                        guardReference, 0, (guardBottom - guardTop) * w);
+            }
+        }
+
         private void addAlignedBand(int frame, int y0, int n) throws IOException {
+            int rows = guardBottom - guardTop;
             int start = Math.max(y0, top);
-            int rows = Math.min(y0 + n, bottom) - start;
-            if (rows <= 0) return;
-            if (tmp == null) tmp = new int[band * w];
+            int end = Math.min(y0 + n, bottom);
+            if (start >= end) return;
             int[] shift = shifts[frame];
             int dx = shift == null ? 0 : shift[0];
             int dy = shift == null ? 0 : shift[1];
-            f[frame].readBand(start + dy, rows, tmp);
-            for (int y = 0; y < rows; y += 2) {
-                int regionRows = Math.min(2, rows - y);
-                for (int x = left; x < right; x += 16) {
-                    int end = Math.min(right, x + 16);
+            f[frame].readBand(guardTop + dy, rows, tmp);
+            int columns = (right - left + 15) / 16;
+            int groups = (rows + 1) / 2;
+            for (int group = 0; group < groups; group++) {
+                for (int tile = 0; tile < columns; tile++) {
+                    int x = left + tile * 16, stop = Math.min(right, x + 16);
                     boolean differs = false;
-                    for (int row = 0; row < regionRows; row++) {
-                        int dst = (start + y + row - y0) * w;
-                        int src = (y + row) * w + dx;
-                        for (int col = x; col < end; col++) {
-                            differs |= Math.abs(reference[dst + col] - tmp[src + col]) > motionThreshold;
+                    for (int row = 2 * group; row < Math.min(rows, 2 * group + 2) && !differs; row++) {
+                        int offset = row * w;
+                        for (int col = x; col < stop; col++) {
+                            if (Math.abs(guardReference[offset + col] - tmp[offset + dx + col]) > motionThreshold) {
+                                differs = true;
+                                break;
+                            }
                         }
                     }
-                    if (differs) {
-                        excluded += (long) regionRows * (end - x);
+                    rejected[group * columns + tile] = differs;
+                }
+            }
+            for (int y = start; y < end; y++) {
+                int src = (y - guardTop) * w + dx;
+                int dst = (y - y0) * w;
+                int group = (y - guardTop) / 2;
+                for (int tile = 0; tile < columns; tile++) {
+                    int cell = group * columns + tile;
+                    int x = left + tile * 16, stop = Math.min(right, x + 16);
+                    if (rejected[cell]) {
+                        excluded += stop - x;
                         continue;
                     }
-                    for (int row = 0; row < regionRows; row++) {
-                        int dst = (start + y + row - y0) * w;
-                        int src = (y + row) * w + dx;
-                        for (int col = x; col < end; col++) {
-                            acc[dst + col] += tmp[src + col];
-                            counts[dst + col]++;
-                        }
+                    boolean aboveOrBelow = (group > 0 && rejected[cell - columns])
+                            || (group + 1 < groups && rejected[cell + columns]);
+                    boolean west = tile > 0 && rejected[cell - 1];
+                    boolean east = tile + 1 < columns && rejected[cell + 1];
+                    for (int col = x; col < stop; col++) {
+                        // Use the same weight for both samples in a Bayer pair.
+                        int weight = aboveOrBelow || (west && col < x + 2) || (east && col >= stop - 2) ? 1 : 2;
+                        acc[dst + col] += weight * tmp[src + col];
+                        weights[dst + col] += weight;
+                        counts[dst + col]++;
                     }
                 }
             }
@@ -955,9 +999,16 @@ public final class RawTools {
                 boolean inside = y >= top && y < bottom;
                 if (inside) {
                     for (int x = left; x < right; x++) {
-                        int count = counts[start + x];
-                        out[x] = (out[x] + count / 2) / count;
+                        int weight = weights[start + x];
+                        out[x] = (out[x] + weight / 2) / weight;
                     }
+                }
+                // Outside the common overlap every pixel is supplied by the reference.
+                if (inside) {
+                    System.arraycopy(reference, start, out, 0, left);
+                    System.arraycopy(reference, start + right, out, right, w - right);
+                } else {
+                    System.arraycopy(reference, start, out, 0, w);
                 }
                 if (report != null) {
                     report.row(y, out, reference, counts, start, inside ? left : 0, inside ? right : 0);

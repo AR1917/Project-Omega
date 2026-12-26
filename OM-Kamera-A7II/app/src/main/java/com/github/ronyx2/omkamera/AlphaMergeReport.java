@@ -1,5 +1,11 @@
 package com.github.ronyx2.omkamera;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.util.List;
+
 /** Full sensor contribution counts and same-CFA boundary differences for a sequential RAW Mean export. */
 final class AlphaMergeReport {
     static final int GRID = AlphaRawStackQuality.GRID;
@@ -21,6 +27,38 @@ final class AlphaMergeReport {
             this.boundaryPairs = boundaryPairs;
             this.meanBoundaryDelta = boundaryPairs == 0 ? 0 : (double) boundaryDelta / boundaryPairs;
             this.maxBoundaryDelta = maxBoundaryDelta;
+        }
+
+        void save(File dng, String referenceName, int retained, int inputs, List<String[]> rejected) throws IOException {
+            File target = new File(dng.getParentFile(), dng.getName() + ".merge.tsv");
+            AlphaStagedExport export = new AlphaStagedExport(target);
+            try {
+                try (Writer writer = new OutputStreamWriter(RawTools.open(export.staged), "UTF-8")) {
+                    writer.write("alpha_raw_mean_report\t1\n");
+                    writer.write("dng\t" + field(dng.getName()) + "\nreference\t" + field(referenceName) + "\n");
+                    writer.write("input_frames\t" + inputs + "\nretained_frames\t" + retained + "\n");
+                    writer.write("reference_pixels\t" + referencePixels + "\nmerged_pixels\t" + mergedPixels + "\n");
+                    writer.write("boundary_pairs\t" + boundaryPairs + "\nmean_boundary_dn\t" + meanBoundaryDelta
+                            + "\nmax_boundary_dn\t" + maxBoundaryDelta + "\n");
+                    for (String[] frame : rejected) {
+                        writer.write("rejected_frame\t" + field(frame[0]) + "\t" + field(frame[1]) + "\n");
+                    }
+                    writer.write("row\tcolumn\tmin_frames\tmax_frames\tregion\n");
+                    for (int i = 0; i < cells.length; i++) {
+                        String category = cells[i] == 3 ? "empty" : cells[i] == 2 ? "mixed"
+                                : cells[i] == 1 ? "merged" : "reference";
+                        writer.write((i / GRID + 1) + "\t" + (i % GRID + 1) + "\t"
+                                + minFrames[i] + "\t" + maxFrames[i] + "\t" + category + "\n");
+                    }
+                }
+                export.publish();
+            } finally {
+                export.close();
+            }
+        }
+
+        private static String field(String name) {
+            return name.replace('\t', ' ').replace('\r', ' ').replace('\n', ' ');
         }
 
         String summary() {
