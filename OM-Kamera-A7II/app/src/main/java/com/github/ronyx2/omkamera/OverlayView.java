@@ -807,6 +807,13 @@ public class OverlayView extends View {
         Processor pr = ui.processor();
         String t = pr != null ? pr.progress() : null;
         if (t == null) {
+            AlphaMergeReport.Result result = pr != null ? pr.recentMerge() : null;
+            if (result != null) {
+                float bottom = getHeight() - Theme.BAR * u - Theme.PAD * u - 50 * u;
+                drawMergeGrid(c, result.cells, bottom, "RAW final · green merged · amber mixed · gray reference",
+                        result.minFrames, result.maxFrames);
+                postInvalidateDelayed(500);
+            }
             return;
         }
         textSize(Theme.TEXT_SMALL);
@@ -821,25 +828,36 @@ public class OverlayView extends View {
         drawText(c, t, l + 26 * u, b - 8 * u, Theme.TEXT);
         byte[] map = pr.mergePreview();
         if (map != null) {
-            int grid = AlphaRawStackQuality.GRID;
-            float cell = 7 * u;
-            String legend = "RAW sample grid · green merge · amber review · gray reference";
-            float labelWidth = text.measureText(legend);
-            float mapW = Math.max(labelWidth, grid * cell) + 14 * u;
-            float mapX = (vw - mapW) / 2;
-            float mapB = b - 31 * u;
-            float mapY = mapB - grid * cell - 21 * u;
-            roundRect(c, mapX, mapY, mapX + mapW, mapB, Theme.PANEL);
-            float gridX = (vw - grid * cell) / 2;
-            for (int i = 0; i < map.length; i++) {
-                fill.setColor(map[i] == 1 ? 0xFF55BF83 : map[i] == 2 ? 0xFFFFBA52 : 0xFF909AA5);
-                float x = gridX + (i % grid) * cell;
-                float y = mapY + 4 * u + (i / grid) * cell;
-                c.drawRect(x, y, x + cell - u, y + cell - u, fill);
-            }
-            drawText(c, legend, (vw - labelWidth) / 2, mapB - 5 * u, Theme.TEXT);
+            drawMergeGrid(c, map, b - 31 * u, "RAW samples · green merge · amber review · gray reference",
+                    null, null);
         }
         postInvalidateDelayed(500);
+    }
+
+    private void drawMergeGrid(Canvas c, byte[] map, float bottom, String legend, int[] min, int[] max) {
+        int grid = AlphaRawStackQuality.GRID;
+        float cell = (min == null ? 7 : 22) * u;
+        textSize(Theme.TEXT_SMALL);
+        float labelWidth = text.measureText(legend);
+        float mapW = Math.max(labelWidth, grid * cell) + 14 * u;
+        float mapX = (vw - mapW) / 2;
+        float mapY = bottom - grid * cell - 21 * u;
+        roundRect(c, mapX, mapY, mapX + mapW, bottom, Theme.PANEL);
+        float gridX = (vw - grid * cell) / 2;
+        for (int i = 0; i < map.length; i++) {
+            fill.setColor(map[i] == 1 ? 0xFF55BF83 : map[i] == 2 ? 0xFFFFBA52
+                    : map[i] == 3 ? 0xFF343A43 : 0xFF909AA5);
+            float x = gridX + (i % grid) * cell;
+            float y = mapY + 4 * u + (i / grid) * cell;
+            c.drawRect(x, y, x + cell - u, y + cell - u, fill);
+            if (min != null && max[i] > 0) {
+                String count = min[i] == max[i] ? String.valueOf(min[i]) : min[i] + "–" + max[i];
+                textSize(Theme.TEXT_SMALL * 0.78f);
+                drawText(c, count, x + (cell - text.measureText(count)) / 2, y + cell * 0.67f, 0xFF101820);
+            }
+        }
+        textSize(Theme.TEXT_SMALL);
+        drawText(c, legend, (vw - labelWidth) / 2, bottom - 5 * u, Theme.TEXT);
     }
 
     private void drawSequence(Canvas c) {

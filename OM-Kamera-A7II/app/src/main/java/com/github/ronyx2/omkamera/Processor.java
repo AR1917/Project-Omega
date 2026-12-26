@@ -75,6 +75,12 @@ public class Processor {
     private volatile boolean cancel;
     private volatile String current;
     private volatile byte[] mergePreview;
+    private volatile AlphaMergeReport.Result completedMerge;
+    private volatile long completedMergeAt;
+
+    AlphaMergeReport.Result recentMerge() {
+        return SystemClock.uptimeMillis() - completedMergeAt < 12000 ? completedMerge : null;
+    }
 
     byte[] mergePreview() { return mergePreview; }
 
@@ -264,6 +270,7 @@ public class Processor {
                     })
                     : RawTools.single(new RawFile(first));
             if (j.kind == Kind.MEAN) {
+                src.trackMerge();
                 byte[] map = src.mergePreview();
                 mergePreview = map == null ? new byte[AlphaRawStackQuality.GRID * AlphaRawStackQuality.GRID] : map;
                 current = "RAW Mean · " + src.meta().file.getName() + " · "
@@ -318,6 +325,14 @@ public class Processor {
             }
             if (cancel) throw new java.io.IOException("abgebrochen");
             export.publish();
+            if (j.kind == Kind.MEAN) {
+                AlphaMergeReport.Result report = src.mergeResult();
+                if (report != null) {
+                    completedMergeAt = SystemClock.uptimeMillis();
+                    completedMerge = report;
+                    Log.info(report.summary());
+                }
+            }
             long s = (SystemClock.uptimeMillis() - t0) / 1000;
             long bytes = out.length();
             last = "OMKAMERA/" + name + " (" + (bytes >= 1024 * 1024 ? bytes / (1024 * 1024) + " MB" : bytes / 1024 + " KB")

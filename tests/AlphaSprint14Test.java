@@ -63,14 +63,21 @@ public final class AlphaSprint14Test {
             File motion = AlphaSprint8Test.write(root, "motion.ARW", frame(100, 0, false, true));
             RawTools.Rows local = RawTools.combine(Arrays.asList(sharp, motion), RawTools.Mode.MEAN);
             try {
+                local.trackMerge();
                 int[] row = new int[SIZE];
-                local.row(0, row);
-                if (row[0] != 2050) throw new AssertionError("Static area was not averaged");
-                local.row(46, row);
                 int referenceOffset = local.meta().file.equals(sharp) ? 0 : 1900;
-                int texture = (46 / 4 + 46 / 4) % 2;
-                if (row[46] != 2000 + referenceOffset + 2600 * texture) {
-                    throw new AssertionError("Local motion was averaged");
+                for (int y = 0; y < SIZE; y++) {
+                    local.row(y, row);
+                    if (y == 0 && row[0] != 2050) throw new AssertionError("Static area was not averaged");
+                    if (y == 46 && row[46] != 2000 + referenceOffset) {
+                        throw new AssertionError("Local motion was averaged");
+                    }
+                }
+                AlphaMergeReport.Result report = local.mergeResult();
+                if (report == null || report.referencePixels == 0 || report.mergedPixels == 0
+                        || report.referencePixels + report.mergedPixels != SIZE * SIZE
+                        || report.boundaryPairs == 0 || report.maxBoundaryDelta != 50) {
+                    throw new AssertionError("Local merge transition must be measured from real output");
                 }
             } finally {
                 local.close();

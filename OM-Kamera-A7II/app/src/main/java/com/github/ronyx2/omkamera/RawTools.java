@@ -40,6 +40,12 @@ public final class RawTools {
 
         default int frameCount() { return 1; }
 
+        default void trackMerge() {}
+
+        default AlphaMergeReport.Result mergeResult() {
+            return AlphaMergeReport.uniform(meta().width, meta().height, frameCount());
+        }
+
         void close();
     }
 
@@ -771,6 +777,17 @@ public final class RawTools {
         private int bandY = -1, bandN;
 
         private byte[] preview;
+        private AlphaMergeReport report;
+
+        @Override
+        public void trackMerge() {
+            if (shifts != null) report = new AlphaMergeReport(w, f[0].height);
+        }
+
+        @Override
+        public AlphaMergeReport.Result mergeResult() {
+            return shifts == null ? Rows.super.mergeResult() : report == null ? null : report.complete();
+        }
 
         @Override
         public byte[] mergePreview() {
@@ -934,12 +951,16 @@ public final class RawTools {
                 return;
             }
             if (shifts != null) {
-                if (y >= top && y < bottom) {
-                    int start = (y - bandY) * w;
+                int start = (y - bandY) * w;
+                boolean inside = y >= top && y < bottom;
+                if (inside) {
                     for (int x = left; x < right; x++) {
                         int count = counts[start + x];
                         out[x] = (out[x] + count / 2) / count;
                     }
+                }
+                if (report != null) {
+                    report.row(y, out, reference, counts, start, inside ? left : 0, inside ? right : 0);
                 }
                 return;
             }
