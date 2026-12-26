@@ -4,4 +4,4 @@ The first odd-pixel RAW fixture shifts scene content by one sensor pixel while p
 
 The Project Omega master specification is linked to 1,547 trace entries across 73 sections. Evidence pointers are contextual and statuses are conservative. Requirements that need physical observations remain open. The two supplied firmware 4.01 compressed ARWs have full Java-to-LibRaw decoder parity. The specified DSC00627.ARW and an uncompressed 4.01 capture remain unavailable.
 
-Verification on this checkpoint passed 48 Java suites, 184 Python tests, and two clean matching unsigned APK builds. The APK hash is unchanged from Sprint 23 because no packaged application source changed. The odd-pixel test verifies a safe fallback, not odd-pixel fusion.
+Host verification before the line-ending correction passed 48 Java suites, 184 Python tests, and two clean matching unsigned APK builds. The APK hash is unchanged from Sprint 23 because no packaged application source changed. The odd-pixel test verifies a safe fallback, not odd-pixel fusion.

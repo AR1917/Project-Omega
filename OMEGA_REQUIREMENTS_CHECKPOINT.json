@@ -1,0 +1,15 @@
+{
+  "status": "host-verified requirements and odd-shift fallback checkpoint",
+  "master_sha256": "bd57dd562afb2ac82102c78aac9d490875366852f6cb385efd9fef4d79af0889",
+  "requirement_count": 1547,
+  "java_suites": 48,
+  "python_tests": 184,
+  "apk_unsigned_sha256": "69a1ed80fb1ed53589d78c02dba0634cfbdd8f69671635d6e22fb96092fd02d7",
+  "clean_apk_builds_identical": true,
+  "hardware_validation": "pending",
+  "open": [
+    "Bayer-safe odd-pixel and subpixel fusion",
+    "physical camera testing",
+    "DSC00627.ARW fixture"
+  ]
+}
