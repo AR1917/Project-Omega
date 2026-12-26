@@ -1,0 +1,16 @@
+{
+  "scene": "synthetic smooth per-phase ramps with independent Gaussian noise",
+  "shift_yx": [
+    1.25,
+    -0.5
+  ],
+  "shape": [
+    4024,
+    6024
+  ],
+  "reference_rms_dn": 12.0034992914586,
+  "fused_rms_dn": 7.470427016334972,
+  "support_fraction": 0.9898569241919004,
+  "fusion_seconds": 1.579419613990467,
+  "host_process_peak_rss_kib": 736516
+}
