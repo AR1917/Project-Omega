@@ -70,15 +70,17 @@ public final class AlphaSprint14Test {
                 for (int y = 0; y < SIZE; y++) {
                     local.row(y, row);
                     if (y == 0 && row[0] != 2050) throw new AssertionError("Static area was not averaged");
-                    if (y == 62 && row[46] != (referenceOffset == 0 ? 2033 : 2067)) {
+                    if (y == 62 && row[46] != (referenceOffset == 0 ? 2020 : 2080)) {
                         throw new AssertionError("Vertical feathering must see rejection in the next decode band");
                     }
                     if (y == 46) {
                         if (row[46] != 2000 + referenceOffset) {
                             throw new AssertionError("Local motion was averaged");
                         }
-                        int expected = referenceOffset == 0 ? 2033 : 2067;
-                        if (row[30] != expected || row[31] != expected) {
+                        int expected = referenceOffset == 0 ? 2020 : 2080;
+                        if (row[30] != expected || row[31] != expected
+                                || row[28] != (referenceOffset == 0 ? 2033 : 2067)
+                                || row[26] != (referenceOffset == 0 ? 4643 : 4657)) {
                             throw new AssertionError("The accepted Bayer pair next to the seam was not feathered");
                         }
                     }
@@ -86,7 +88,7 @@ public final class AlphaSprint14Test {
                 AlphaMergeReport.Result report = local.mergeResult();
                 if (report == null || report.referencePixels == 0 || report.mergedPixels == 0
                         || report.referencePixels + report.mergedPixels != SIZE * SIZE
-                        || report.boundaryPairs == 0 || report.maxBoundaryDelta != 33) {
+                        || report.boundaryPairs == 0 || report.maxBoundaryDelta != 20 || report.featheredPixels <= 0) {
                     throw new AssertionError("Local merge transition must be measured from real output");
                 }
             } finally {

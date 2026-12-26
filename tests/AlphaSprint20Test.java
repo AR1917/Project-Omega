@@ -21,6 +21,7 @@ public final class AlphaSprint20Test {
             String saved = new String(first, StandardCharsets.UTF_8);
             if (!saved.contains("reference\tselected.ARW\n") || !saved.contains("retained_frames\t2\n")
                     || !saved.contains("rejected_frame\tshifted.ARW\tsampled region disagreement\n")
+                    || !saved.contains("feathered_pixels\t0\n")
                     || !saved.contains("merged_pixels\t100\n") || !saved.contains("5\t5\t2\t2\tmerged\n")) {
                 throw new AssertionError("Missing source, counts, or map cells");
             }

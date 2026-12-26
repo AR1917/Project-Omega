@@ -54,3 +54,5 @@ Numbering follows the 50-item Sprint 14 improvement list. **Host** identifies wo
 | 48 | Firmware 4.01 fixture set | Camera |
 | 49 | Blind RAW versus merge evaluation | Camera |
 | 50 | Release-bound physical evidence | Camera, existing candidate hash gates provide a starting point |
+
+Sprint 21 adds graduated same-phase feathering to item 4 and records feathered pixel coverage for item 12. Camera validation is still pending.

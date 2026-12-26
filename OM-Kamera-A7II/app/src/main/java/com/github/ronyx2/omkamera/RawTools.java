@@ -912,17 +912,17 @@ public final class RawTools {
                 reference = new int[band * w];
                 counts = new byte[band * w];
                 weights = new byte[band * w];
-                guardReference = new int[(band + 4) * w];
-                tmp = new int[(band + 4) * w];
-                rejected = new boolean[((band + 4) / 2) * ((right - left + 15) / 16)];
+                guardReference = new int[(band + 2 * AlphaMergeWeights.HALO_ROWS) * w];
+                tmp = new int[(band + 2 * AlphaMergeWeights.HALO_ROWS) * w];
+                rejected = new boolean[((band + 2 * AlphaMergeWeights.HALO_ROWS) / 2) * ((right - left + 15) / 16)];
             }
-            int first = Math.max(0, y0 - 2);
-            int last = Math.min(y0 + n + 2, f[0].height);
+            int first = Math.max(0, y0 - AlphaMergeWeights.HALO_ROWS);
+            int last = Math.min(y0 + n + AlphaMergeWeights.HALO_ROWS, f[0].height);
             f[0].readBand(first, last - first, guardReference);
             System.arraycopy(guardReference, (y0 - first) * w, reference, 0, n * w);
-            for (int i = 0; i < n * w; i++) acc[i] = 2 * reference[i];
+            for (int i = 0; i < n * w; i++) acc[i] = AlphaMergeWeights.FULL * reference[i];
             java.util.Arrays.fill(counts, 0, n * w, (byte) 1);
-            java.util.Arrays.fill(weights, 0, n * w, (byte) 2);
+            java.util.Arrays.fill(weights, 0, n * w, (byte) AlphaMergeWeights.FULL);
             guardTop = Math.max(first, top);
             guardBottom = Math.min(last, bottom);
             // Move the reference overlap to the start of the halo buffer for direct comparison.
@@ -970,13 +970,12 @@ public final class RawTools {
                         excluded += stop - x;
                         continue;
                     }
-                    boolean aboveOrBelow = (group > 0 && rejected[cell - columns])
-                            || (group + 1 < groups && rejected[cell + columns]);
+                    int vertical = AlphaMergeWeights.vertical(rejected, cell, columns, group, groups);
                     boolean west = tile > 0 && rejected[cell - 1];
                     boolean east = tile + 1 < columns && rejected[cell + 1];
                     for (int col = x; col < stop; col++) {
                         // Use the same weight for both samples in a Bayer pair.
-                        int weight = aboveOrBelow || (west && col < x + 2) || (east && col >= stop - 2) ? 1 : 2;
+                        int weight = AlphaMergeWeights.pair(vertical, west, east, col, x, stop);
                         acc[dst + col] += weight * tmp[src + col];
                         weights[dst + col] += weight;
                         counts[dst + col]++;
@@ -1011,7 +1010,7 @@ public final class RawTools {
                     System.arraycopy(reference, start, out, 0, w);
                 }
                 if (report != null) {
-                    report.row(y, out, reference, counts, start, inside ? left : 0, inside ? right : 0);
+                    report.row(y, out, reference, counts, weights, start, inside ? left : 0, inside ? right : 0);
                 }
                 return;
             }

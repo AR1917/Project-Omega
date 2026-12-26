@@ -13,17 +13,18 @@ final class AlphaMergeReport {
     static final class Result {
         final byte[] cells;
         final int[] minFrames, maxFrames;
-        final long referencePixels, mergedPixels, boundaryPairs;
+        final long referencePixels, mergedPixels, featheredPixels, boundaryPairs;
         final int maxBoundaryDelta;
         final double meanBoundaryDelta;
 
         Result(byte[] cells, int[] minFrames, int[] maxFrames, long referencePixels, long mergedPixels,
-               long boundaryPairs, long boundaryDelta, int maxBoundaryDelta) {
+               long featheredPixels, long boundaryPairs, long boundaryDelta, int maxBoundaryDelta) {
             this.cells = cells;
             this.minFrames = minFrames;
             this.maxFrames = maxFrames;
             this.referencePixels = referencePixels;
             this.mergedPixels = mergedPixels;
+            this.featheredPixels = featheredPixels;
             this.boundaryPairs = boundaryPairs;
             this.meanBoundaryDelta = boundaryPairs == 0 ? 0 : (double) boundaryDelta / boundaryPairs;
             this.maxBoundaryDelta = maxBoundaryDelta;
@@ -34,10 +35,11 @@ final class AlphaMergeReport {
             AlphaStagedExport export = new AlphaStagedExport(target);
             try {
                 try (Writer writer = new OutputStreamWriter(RawTools.open(export.staged), "UTF-8")) {
-                    writer.write("alpha_raw_mean_report\t1\n");
+                    writer.write("alpha_raw_mean_report\t2\n");
                     writer.write("dng\t" + field(dng.getName()) + "\nreference\t" + field(referenceName) + "\n");
                     writer.write("input_frames\t" + inputs + "\nretained_frames\t" + retained + "\n");
                     writer.write("reference_pixels\t" + referencePixels + "\nmerged_pixels\t" + mergedPixels + "\n");
+                    writer.write("feathered_pixels\t" + featheredPixels + "\n");
                     writer.write("boundary_pairs\t" + boundaryPairs + "\nmean_boundary_dn\t" + meanBoundaryDelta
                             + "\nmax_boundary_dn\t" + maxBoundaryDelta + "\n");
                     for (String[] frame : rejected) {
@@ -63,7 +65,7 @@ final class AlphaMergeReport {
 
         String summary() {
             return "RAW Mean reference pixels " + referencePixels + ", merged pixels " + mergedPixels
-                    + ", boundary pairs " + boundaryPairs + ", mean boundary residual "
+                    + ", feathered pixels " + featheredPixels + ", boundary pairs " + boundaryPairs + ", mean boundary residual "
                     + Math.round(meanBoundaryDelta * 10) / 10.0 + ", max " + maxBoundaryDelta;
         }
     }
@@ -74,7 +76,7 @@ final class AlphaMergeReport {
     private final boolean[][] merged;
     private final int[][] residual;
     private int nextRow;
-    private long referencePixels, mergedPixels, pairs, sum;
+    private long referencePixels, mergedPixels, featheredPixels, pairs, sum;
     private int maxDelta;
 
     AlphaMergeReport(int width, int height) {
@@ -87,7 +89,7 @@ final class AlphaMergeReport {
         }
     }
 
-    void row(int y, int[] output, int[] original, byte[] counts, int offset, int left, int right) {
+    void row(int y, int[] output, int[] original, byte[] counts, byte[] weights, int offset, int left, int right) {
         if (y != nextRow || y >= height) return;
         int tile = y * GRID / height * GRID;
         boolean[] previous = merged[y & 1];
@@ -98,8 +100,10 @@ final class AlphaMergeReport {
                 if (min[tile] == 0 || count < min[tile]) min[tile] = count;
                 max[tile] = Math.max(max[tile], count);
                 boolean blended = count > 1;
-                if (blended) mergedPixels++;
-                else referencePixels++;
+                if (blended) {
+                    mergedPixels++;
+                    if (weights != null && weights[offset + x] < AlphaMergeWeights.FULL * count) featheredPixels++;
+                } else referencePixels++;
                 int delta = output[x] - original[offset + x];
                 if (x >= 2 && previous[x - 2] != blended) boundary(delta, previousResidual[x - 2]);
                 if (y >= 2 && previous[x] != blended) boundary(delta, previousResidual[x]);
@@ -118,7 +122,7 @@ final class AlphaMergeReport {
     }
 
     Result complete() {
-        return nextRow == height ? result(min, max, referencePixels, mergedPixels, pairs, sum, maxDelta) : null;
+        return nextRow == height ? result(min, max, referencePixels, mergedPixels, featheredPixels, pairs, sum, maxDelta) : null;
     }
 
     static Result uniform(int width, int height, int frames) {
@@ -132,14 +136,14 @@ final class AlphaMergeReport {
             }
         }
         long pixels = (long) width * height;
-        return result(counts, counts, frames == 1 ? pixels : 0, frames > 1 ? pixels : 0, 0, 0, 0);
+        return result(counts, counts, frames == 1 ? pixels : 0, frames > 1 ? pixels : 0, 0, 0, 0, 0);
     }
 
-    private static Result result(int[] min, int[] max, long reference, long merged, long pairs, long sum, int peak) {
+    private static Result result(int[] min, int[] max, long reference, long merged, long feathered, long pairs, long sum, int peak) {
         byte[] cells = new byte[GRID * GRID];
         for (int i = 0; i < cells.length; i++) {
             cells[i] = max[i] == 0 ? 3 : max[i] == 1 ? 0 : min[i] == 1 ? (byte) 2 : 1;
         }
-        return new Result(cells, min.clone(), max.clone(), reference, merged, pairs, sum, peak);
+        return new Result(cells, min.clone(), max.clone(), reference, merged, feathered, pairs, sum, peak);
     }
 }

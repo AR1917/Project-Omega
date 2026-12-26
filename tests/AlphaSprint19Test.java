@@ -16,9 +16,9 @@ public final class AlphaSprint19Test {
                 counts[x] = (byte) (x < 5 ? 1 : 3);
                 output[x] = reference[x] + (x < 5 ? 0 : 24);
             }
-            report.row(y, output, reference, counts, 0, 0, 10);
+            report.row(y, output, reference, counts, null, 0, 0, 10);
             // Requests for a row already accounted for must not double its contribution.
-            report.row(y, output, reference, counts, 0, 0, 10);
+            report.row(y, output, reference, counts, null, 0, 0, 10);
         }
         AlphaMergeReport.Result result = report.complete();
         if (result == null || result.referencePixels != 50 || result.mergedPixels != 50
@@ -36,7 +36,7 @@ public final class AlphaSprint19Test {
         for (int y = 0; y < 10; y++) {
             Arrays.fill(counts, (byte) (y < 4 ? 1 : 2));
             Arrays.fill(output, y < 4 ? 2000 : 2016);
-            vertical.row(y, output, reference, counts, 0, 0, 10);
+            vertical.row(y, output, reference, counts, null, 0, 0, 10);
         }
         if (vertical.complete().boundaryPairs != 20 || vertical.complete().maxBoundaryDelta != 16) {
             throw new AssertionError("Vertical same-CFA seam accounting");
