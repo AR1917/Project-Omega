@@ -6,8 +6,8 @@ Numbering follows the 50-item Sprint 14 improvement list. **Host** identifies wo
 |---|---|---|
 | 1 | Offset sampling grid | Host |
 | 2 | Agreement-based sharp reference | Host, up to 24 frames |
-| 3 | CFA-safe translation alignment | Host, two sensor pixels per axis in bursts up to 24 |
-| 4 | Region-local rejection | |
+| 3 | CFA-safe translation alignment | Host, four sensor pixels per axis in bursts up to 24 |
+| 4 | Region-local rejection | Host, Bayer-preserving region comparisons for bursts up to 24 |
 | 5 | Rejection threshold calibration | Camera |
 | 6 | Noise-resistant sharpness ranking | |
 | 7 | Rotation and scale detection | |
@@ -15,7 +15,7 @@ Numbering follows the 50-item Sprint 14 improvement list. **Host** identifies wo
 | 9 | Defective-pixel weighting | |
 | 10 | Estimate merge benefit | |
 | 11 | Visible fallback and retained count | Host |
-| 12 | Rejection diagnostics | Host, accepted shifts, detail and region disagreements; separate motion and exposure diagnoses open |
+| 12 | Rejection diagnostics | Host, accepted shifts, detail and region disagreements; widespread brightness change reported separately |
 | 13 | AF hit rate from captured RAWs | Camera |
 | 14 | AF repeatability and accuracy | Camera |
 | 15 | Selectable sharpness region | |
@@ -47,9 +47,9 @@ Numbering follows the 50-item Sprint 14 improvement list. **Host** identifies wo
 | 41 | Highlight reconstruction | |
 | 42 | Measured lens correction | Camera |
 | 43 | Post-burst review | |
-| 44 | Burst disagreement preview | |
+| 44 | Burst disagreement preview | Reference and retained count shown before writing; spatial map open |
 | 45 | Processing progress and cancellation stages | |
-| 46 | Interrupted export recovery | |
+| 46 | Interrupted export recovery | Host, staged publish and identifiable pending files; power-loss trials open |
 | 47 | Device memory, heat, and write benchmarks | Camera |
 | 48 | Firmware 4.01 fixture set | Camera |
 | 49 | Blind RAW versus merge evaluation | Camera |

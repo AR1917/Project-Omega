@@ -60,8 +60,8 @@ final class AlphaRawStackQuality {
         int best = error(reference, baseline);
         int next = Integer.MAX_VALUE;
         int[] shift = null;
-        for (int dy = -2; dy <= 2; dy += 2) {
-            for (int dx = -2; dx <= 2; dx += 2) {
+        for (int dy = -4; dy <= 4; dy += 2) {
+            for (int dx = -4; dx <= 4; dx += 2) {
                 if (dx == 0 && dy == 0) continue;
                 int[] candidate = sample(raw, dx, dy);
                 if (candidate == null) continue;
@@ -118,19 +118,46 @@ final class AlphaRawStackQuality {
         return best;
     }
 
-    static String rejection(int[] reference, int[] candidate, long referenceDetail, long candidateDetail) {
-        if (reference == null || candidate == null || referenceDetail == 0) return "insufficient detail";
-        if (candidateDetail * 4 < referenceDetail * 3) return "detail loss";
+    private static int badTiles(int[] reference, int[] candidate) {
+        int bad = 0;
         for (int tile = 0; tile < reference.length; tile += TILE) {
-            int differences = 0;
+            int difference = 0;
             int outliers = 0;
             for (int i = tile; i < tile + TILE; i++) {
                 int delta = Math.abs(reference[i] - candidate[i]);
-                differences += delta;
+                difference += delta;
                 if (delta > 48) outliers++;
             }
-            if (differences > 16 * TILE || outliers > 2) return "sampled region disagreement";
+            if (difference > 16 * TILE || outliers > 2) bad++;
         }
-        return null;
+        return bad;
+    }
+
+    private static boolean brightnessChange(int[] reference, int[] candidate) {
+        int brighter = 0, darker = 0, usable = 0;
+        for (int tile = 0; tile < reference.length; tile += TILE) {
+            int sum = 0, count = 0;
+            for (int i = tile; i < tile + TILE; i++) {
+                if (reference[i] < 16 || reference[i] > 1000 || candidate[i] > 1000) continue;
+                sum += candidate[i] - reference[i];
+                count++;
+            }
+            if (count < TILE / 2) continue;
+            usable++;
+            if (sum > 12 * count) brighter++;
+            if (sum < -12 * count) darker++;
+        }
+        return usable >= 5 && Math.max(brighter, darker) * 5 >= usable * 4;
+    }
+
+    static boolean localDisagreement(int[] reference, int[] candidate) {
+        return badTiles(reference, candidate) * 5 <= reference.length / TILE;
+    }
+
+    static String rejection(int[] reference, int[] candidate, long referenceDetail, long candidateDetail) {
+        if (reference == null || candidate == null || referenceDetail == 0) return "insufficient detail";
+        if (brightnessChange(reference, candidate)) return "widespread brightness change";
+        if (candidateDetail * 4 < referenceDetail * 3) return "detail loss";
+        return badTiles(reference, candidate) == 0 ? null : "sampled region disagreement";
     }
 }

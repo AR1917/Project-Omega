@@ -39,7 +39,7 @@ public final class AlphaSprint16Test {
                 for (int x = 0; x < row.length; x++) row[x] = 1200 + random.nextInt(6000);
             }
             byte[] a = frame(scene, 0, 0, 0);
-            byte[] b = frame(scene, 2, 2, 96);
+            byte[] b = frame(scene, 4, 4, 96);
             File first = AlphaSprint8Test.write(root, "reference.ARW", a);
             File second = AlphaSprint8Test.write(root, "shifted.ARW", b);
             RawTools.Rows rows = RawTools.combine(Arrays.asList(first, second), RawTools.Mode.MEAN);
@@ -52,7 +52,7 @@ public final class AlphaSprint16Test {
                 for (int y = 0; y < SIZE; y++) {
                     rows.row(y, row);
                     for (int x = 0; x < SIZE; x++) {
-                        boolean overlap = original ? x >= 2 && y >= 2 : x < SIZE - 2 && y < SIZE - 2;
+                        boolean overlap = original ? x >= 4 && y >= 4 : x < SIZE - 4 && y < SIZE - 4;
                         int expected = (source.getShort(256 + 2 * (y * SIZE + x)) & 65535)
                                 + (overlap ? (original ? 48 : -48) : 0);
                         if (row[x] != expected) throw new AssertionError("Bayer phase or overlap mismatch");

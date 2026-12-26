@@ -247,7 +247,9 @@ public class Processor {
         host.redraw();
         long t0 = SystemClock.uptimeMillis();
         RawTools.Rows src = null;
+        AlphaStagedExport export = null;
         try {
+            export = new AlphaStagedExport(out);
             src = j.kind.combines()
                     ? RawTools.combine(j.files, RawTools.Mode.valueOf(j.kind.name()), new RawTools.Progress() {
                         @Override
@@ -257,6 +259,11 @@ public class Processor {
                         }
                     })
                     : RawTools.single(new RawFile(first));
+            if (j.kind == Kind.MEAN) {
+                current = "RAW Mean · " + src.meta().file.getName() + " · "
+                        + src.frameCount() + "/" + j.files.size() + " Bilder";
+                host.redraw();
+            }
             Log.info("process " + j.kind + " " + src.meta().describe() + " -> " + out.getPath() + ", Dekoder " + RawCore.STATUS);
             TiffOut.Lens lens = host.lens();
             String sw = "OM Kamera " + host.version();
@@ -281,28 +288,30 @@ public class Processor {
             switch (j.kind) {
                 case DETAIL_TIFF:
                 case CLEAN_TIFF:
-                    RawTools.writeFilteredTiff(out, src, lens, sw + " Alpha " + j.kind.name(), p,
+                    RawTools.writeFilteredTiff(export.staged, src, lens, sw + " Alpha " + j.kind.name(), p,
                             j.kind == Kind.DETAIL_TIFF ? AlphaRgbRows.Strength.DETAIL : AlphaRgbRows.Strength.CLEAN);
                     break;
                 case QUALITY_TIFF:
-                    RawTools.writeEnhancedTiff(out, src, lens, sw + " Alpha Quality", p);
+                    RawTools.writeEnhancedTiff(export.staged, src, lens, sw + " Alpha Quality", p);
                     break;
                 case TIFF:
-                    RawTools.writeTiff(out, src, lens, sw, p);
+                    RawTools.writeTiff(export.staged, src, lens, sw, p);
                     break;
                 case PNG:
-                    RawTools.writePng(out, src, host.pngBits(), lens, sw, p);
+                    RawTools.writePng(export.staged, src, host.pngBits(), lens, sw, p);
                     break;
                 case HEIC:
-                    Heif.write(out, src, Heif.HEIC, host.heifQuality(), 4, host.heifScale(), lens, sw, p);
+                    Heif.write(export.staged, src, Heif.HEIC, host.heifQuality(), 4, host.heifScale(), lens, sw, p);
                     break;
                 case AVIF:
-                    Heif.write(out, src, Heif.AVIF, host.heifQuality(), host.avifThreads(), host.heifScale(), lens, sw, p);
+                    Heif.write(export.staged, src, Heif.AVIF, host.heifQuality(), host.avifThreads(), host.heifScale(), lens, sw, p);
                     break;
                 default:
-                    RawTools.writeDng(out, src, lens, sw, j.kind.combines() ? null : first.getName(), p);
+                    RawTools.writeDng(export.staged, src, lens, sw, j.kind.combines() ? null : first.getName(), p);
                     break;
             }
+            if (cancel) throw new java.io.IOException("abgebrochen");
+            export.publish();
             long s = (SystemClock.uptimeMillis() - t0) / 1000;
             long bytes = out.length();
             last = "OMKAMERA/" + name + " (" + (bytes >= 1024 * 1024 ? bytes / (1024 * 1024) + " MB" : bytes / 1024 + " KB")
@@ -317,6 +326,7 @@ public class Processor {
             last = j.kind.label + " fehlgeschlagen: " + e.getMessage();
             host.message(last, true);
         } finally {
+            if (export != null) export.close();
             if (src != null) {
                 src.close();
             }

@@ -65,8 +65,13 @@ public final class AlphaSprint14Test {
             try {
                 int[] row = new int[SIZE];
                 local.row(0, row);
-                int expected = local.meta().file.equals(sharp) ? 2000 : 2100;
-                if (row[0] != expected) throw new AssertionError("Local motion was averaged");
+                if (row[0] != 2050) throw new AssertionError("Static area was not averaged");
+                local.row(46, row);
+                int referenceOffset = local.meta().file.equals(sharp) ? 0 : 1900;
+                int texture = (46 / 4 + 46 / 4) % 2;
+                if (row[46] != 2000 + referenceOffset + 2600 * texture) {
+                    throw new AssertionError("Local motion was averaged");
+                }
             } finally {
                 local.close();
             }
