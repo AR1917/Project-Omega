@@ -1,0 +1,42 @@
+{
+  "baseline": "afb16d242638ecd6bf38989bb58be2961a009a1d",
+  "heap_limit": "24 MiB host Java",
+  "seed": 20261222,
+  "type": "synthetic repeats of fixed public mosaics with controlled perturbations",
+  "numpy": "2.5.5",
+  "rawpy": "0.28.0",
+  "results": [
+    {
+      "source": "967.arw",
+      "case": "drift_noise",
+      "shape": [
+        4024,
+        6024
+      ],
+      "sprint21": {
+        "reference": 3,
+        "retained": 5,
+        "merged": 24240576,
+        "mean_abs_dn": 7.251358796094614,
+        "rmse_dn": 14.313044139537505,
+        "peak_dn": 239,
+        "changed_pixels": 22365001,
+        "common_scale_rmse_dn": 13.975358025296485
+      },
+      "current": {
+        "reference": 0,
+        "retained": 5,
+        "merged": 24240576,
+        "mean_abs_dn": 4.277469850551406,
+        "rmse_dn": 6.296608509331003,
+        "peak_dn": 108,
+        "changed_pixels": 22066797,
+        "common_scale_rmse_dn": 6.296608509331003,
+        "repaired_reference_pixels": 0.0,
+        "excluded_impulse_samples": 0.0,
+        "exposure_matched_frames": 2.0,
+        "predicted_noise_rms_ratio": 0.44723195400200466
+      }
+    }
+  ]
+}

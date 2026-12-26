@@ -73,17 +73,23 @@ final class AlphaExposureMatch {
             int points = 0, good = 0, quadrants = 0;
             for (int tile = 0; tile < count / TILE; tile++) {
                 int n = 0, a = 0, b = 0;
-                double xy = 0, xx = 0;
+                double xy = 0, xx = 0, residualPower = 0;
                 for (int i = tile * TILE; i < (tile + 1) * TILE; i++) {
                     int r = reference[4 * i + p] - black[p], c = sample[4 * i + p] - black[p];
                     if (r < min || c < min || r > max || c > max) continue;
                     n++;
                     a += r;
                     b += c;
+                    double residual = r - median * c;
+                    residualPower += residual * residual;
                     xy += (double) c * r;
                     xx += (double) c * c;
                 }
-                if (n < TILE / 3 || Math.abs(a - median * b) > .01 * b + 2 * n) continue;
+                if (n < TILE / 3) continue;
+                double residualSum = a - median * b;
+                double scatter = Math.max(0, residualPower - residualSum * residualSum / n);
+                double allowance = Math.min(5.0 * n, 2.5 * Math.sqrt(scatter));
+                if (Math.abs(residualSum) > .01 * b + 2 * n + allowance) continue;
                 if (tile < 25) quadrants |= 1 << ((tile / 5 < 2 ? 0 : 2) + (tile % 5 < 2 ? 0 : 1));
                 good++;
                 cross += xy;

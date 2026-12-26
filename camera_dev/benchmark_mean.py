@@ -124,6 +124,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('raw_directory', type=Path)
     parser.add_argument('--full', action='store_true', help='6024 x 4024 instead of center crops')
+    parser.add_argument('--sample', choices=['851.arw', '967.arw', '968.arw'])
+    parser.add_argument('--case', choices=['identity', 'drift', 'impulses', 'motion', 'noise', 'drift_noise'])
     args = parser.parse_args()
     manifest = json.loads((ROOT / 'camera_dev/evidence/sprint9-public-samples.json').read_text())
     report = {'baseline': BASE, 'heap_limit': '24 MiB host Java', 'seed': SEED,
@@ -136,6 +138,8 @@ def main():
             directory.mkdir()
             compile_replay(directory, directory == base)
         for sample in manifest['samples']:
+            if args.sample and sample['path'] != args.sample:
+                continue
             source = args.raw_directory / sample['path']
             if hashlib.sha256(source.read_bytes()).hexdigest() != sample['sha256']:
                 raise ValueError('Unexpected source checksum for ' + source.name)
@@ -144,6 +148,8 @@ def main():
             if not args.full:
                 scene = scene[1500:2524, 2244:3780].copy()
             for case in ['identity', 'drift', 'impulses', 'motion', 'noise', 'drift_noise']:
+                if args.case and case != args.case:
+                    continue
                 with tempfile.TemporaryDirectory(dir=tmp) as job:
                     folder = Path(job) / case
                     folder.mkdir()
