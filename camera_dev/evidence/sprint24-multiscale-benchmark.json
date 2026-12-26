@@ -1,0 +1,73 @@
+{
+  "cases": [
+    {
+      "seed": 107,
+      "single_rms_dn": 5.990306673156353,
+      "conservative_rms_dn": 6.020395523519645,
+      "low_band_rms_dn": 5.958632055560881,
+      "single_mtf50": 0.18406067110954108,
+      "low_band_mtf50": 0.18417135632702408,
+      "single_false_chroma_rms_dn": 6.356599489439573,
+      "low_band_false_chroma_rms_dn": 6.185655365548714,
+      "low_band_coverage": 0.9240685096153847,
+      "conservative_coverage": 0.014813701923076922,
+      "seconds": 0.0040772539941826835
+    },
+    {
+      "seed": 223,
+      "single_rms_dn": 6.010920050688516,
+      "conservative_rms_dn": 6.043985035402808,
+      "low_band_rms_dn": 5.981844150017296,
+      "single_mtf50": 0.18426728643778073,
+      "low_band_mtf50": 0.1843846744036055,
+      "single_false_chroma_rms_dn": 6.380337766162534,
+      "low_band_false_chroma_rms_dn": 6.232022234811981,
+      "low_band_coverage": 0.9240685096153847,
+      "conservative_coverage": 0.014851262019230769,
+      "seconds": 0.007106605000444688
+    },
+    {
+      "seed": 409,
+      "single_rms_dn": 6.013997344736693,
+      "conservative_rms_dn": 6.041762336223086,
+      "low_band_rms_dn": 5.981168489718698,
+      "single_mtf50": 0.18426023805910507,
+      "low_band_mtf50": 0.18439527192615288,
+      "single_false_chroma_rms_dn": 6.405233605721157,
+      "low_band_false_chroma_rms_dn": 6.2581496917618935,
+      "low_band_coverage": 0.9240685096153847,
+      "conservative_coverage": 0.01446063701923077,
+      "seconds": 0.00425321699003689
+    },
+    {
+      "seed": 601,
+      "single_rms_dn": 6.01171045211728,
+      "conservative_rms_dn": 6.042065705765575,
+      "low_band_rms_dn": 5.98124133409066,
+      "single_mtf50": 0.18403726764275538,
+      "low_band_mtf50": 0.18415944970257897,
+      "single_false_chroma_rms_dn": 6.494671945055471,
+      "low_band_false_chroma_rms_dn": 6.348187458174811,
+      "low_band_coverage": 0.9240685096153847,
+      "conservative_coverage": 0.014708533653846154,
+      "seconds": 0.004160137992585078
+    },
+    {
+      "seed": 809,
+      "single_rms_dn": 6.0243982603276205,
+      "conservative_rms_dn": 6.054067663682188,
+      "low_band_rms_dn": 5.991852064751381,
+      "single_mtf50": 0.1839635769906799,
+      "low_band_mtf50": 0.18409725884783787,
+      "single_false_chroma_rms_dn": 6.444149193146401,
+      "low_band_false_chroma_rms_dn": 6.292608732839082,
+      "low_band_coverage": 0.9240685096153847,
+      "conservative_coverage": 0.014618389423076923,
+      "seconds": 0.0033830519969342276
+    }
+  ],
+  "motion": {
+    "center_mean_source_weight": 0.0,
+    "center_unchanged_fraction": 1.0
+  }
+}

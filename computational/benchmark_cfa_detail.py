@@ -13,6 +13,7 @@ import numpy as np
 
 from cfa_registration import fuse_automatic
 from cfa_translation import fuse
+from cfa_multiscale import fuse_low_band
 
 
 SHAPE = (320, 416)
@@ -104,21 +105,28 @@ def run():
     reference = capture(seed=71)
     source = capture(shift=SHIFT, seed=72)
     results = {"single": metrics(reference, truth)}
-    for name in ("supplied", "automatic"):
+    for name in ("supplied", "automatic", "low_band"):
         tracemalloc.start()
         start = time.perf_counter()
         if name == "supplied":
             output, mask, diagnostics = fuse(reference, source, SHIFT, noise_dn=NOISE,
                                              white=WHITE, return_diagnostics=True)
             registration = None
-        else:
+        elif name == "automatic":
             output, mask, registration = fuse_automatic(reference, source, noise_dn=NOISE, white=WHITE)
+        else:
+            output, confidence = fuse_low_band(reference, source, SHIFT, noise_dn=NOISE, white=WHITE)
+            mask = confidence > 0
+            registration = None
         elapsed = time.perf_counter()-start
         _, peak = tracemalloc.get_traced_memory()
         tracemalloc.stop()
         result = metrics(output, truth)
         result.update(coverage=float(mask.mean()), seconds=elapsed, peak_traced_bytes=peak,
                       estimated_shift=registration.shift if registration else None)
+        if name == "low_band":
+            result["mean_source_weight"] = float(confidence.mean())
+            result["confidence_map_20x26"] = confidence.reshape(20, 16, 26, 16).mean(axis=(1, 3)).round(3).tolist()
         if name == "supplied":
             result["exclusive_rejections"] = diagnostics["exclusive_counts"]
             result["overlapping_rejections"] = diagnostics["overlapping_counts"]
