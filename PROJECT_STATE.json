@@ -9,8 +9,8 @@
     "DSC00634.ARW"
   ],
   "missing_named_fixture": "DSC00627.ARW",
-  "next_task": "Evaluate experimental low-band CFA fusion on independent scene families and shifts, calibrated shot-noise and motion cases; retain conservative default until robust quality gates pass.",
+  "next_task": "Compare pixel-integrated forward models against fractional detail bias and add perspective alignment validation.",
   "requirements_trace": "REQUIREMENT_TRACEABILITY.csv",
   "requirements_count": 1547,
-  "sprint24_status": "Experimental phase-safe low-band fusion reduces mean held-out synthetic detail RMS 6.010 to 5.979 DN with MTF50 preserved, false chroma reduced and injected motion center rejected. Not camera-deployed; broader scene and physical gates open."
+  "sprint24_status": "Joint CFA inverse improved aligned synthetic detail and regressed fractional detail. Desktop similarity overlay verified on synthetic images. Camera validation pending."
 }
