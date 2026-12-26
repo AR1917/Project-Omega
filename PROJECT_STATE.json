@@ -1,0 +1,10 @@
+{
+  "baseline_commit": "58131a8861685f31c9cf18ce7757bbe8079f9947",
+  "baseline": "Sprint 23 host-verified interim",
+  "current_sprint": 24,
+  "target": "Sony ILCE-7M2 firmware 4.01",
+  "camera_validation": "pending",
+  "uploaded_raws": ["DSC00628.ARW", "DSC00634.ARW"],
+  "missing_named_fixture": "DSC00627.ARW",
+  "next_task": "Odd-pixel alignment with Bayer-safe interpolation and measured regression"
+}

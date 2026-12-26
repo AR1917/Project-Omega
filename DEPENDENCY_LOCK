@@ -1,0 +1,1 @@
+See PROJECT_INDEX.json for exact Gradle wrapper and compile-jar SHA-256 hashes. The Android build uses JDK 17, Gradle 8.14.3, AGP 8.13.2, Android API 35 and Build Tools 35.0.0. Python test dependencies are recorded in computational/requirements.txt.

@@ -1,0 +1,3 @@
+# ALPHA UNLOCKED engineering instructions
+
+Target the Sony ILCE-7M2 firmware 4.01 and still photography. Preserve the standalone camera application and earlier verified behavior. Use measurable image-quality results to prioritize changes. Keep original RAWs unchanged and record hashes. Run relevant regressions, build the Android app, compare against a baseline, and checkpoint validated work. Treat physical compatibility as pending until measured on the camera. Obtain approval before installing experimental camera software, firmware changes, destructive actions, paid services, or irreversible changes. Read PROJECT_STATE.json and NEXT_TASK.md when resuming. Avoid repeated Codex polling.
