@@ -30,6 +30,13 @@ def validate_all(root=ROOT):
     if manifest_path.exists():
         json.loads(manifest_path.read_text())
 
+    cap_path = root / "CAPABILITY_REGISTRY.json"
+    if cap_path.exists():
+        c = json.loads(cap_path.read_text())
+        for req in ("target", "observed_on_physical_camera"):
+            if req not in c:
+                errors.append(f"CAPABILITY_REGISTRY.json missing required key: {req}")
+
     return errors
 
 

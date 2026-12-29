@@ -1,1 +1,13 @@
-{"target":"ILCE-7M2 firmware 4.01","declared_source":"camera_dev/api_inventory.py","observed_on_physical_camera":false,"verified_uploaded_raw_decoder":true}
+{
+  "target": "ILCE-7M2 firmware 4.01",
+  "declared_source": "camera_dev/api_inventory.py",
+  "observed_on_physical_camera": false,
+  "verified_uploaded_raw_decoder": true,
+  "feature_flags": {
+    "experimental_inverse": true,
+    "superres_2x": false,
+    "hdr_merge": false,
+    "mesh_warp": false,
+    "pano_stitch": false
+  }
+}

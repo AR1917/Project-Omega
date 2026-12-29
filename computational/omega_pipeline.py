@@ -8,6 +8,14 @@ import tifffile
 
 from cfa_inverse import reconstruct
 from cfa_registration import estimate_translation_pyramid
+from raw_wave2 import estimate_posterior_variance
+
+PIPELINE_PRESETS = {
+    "balanced": {"robust": "huber", "iterations": 16},
+    "low_noise": {"robust": "huber", "iterations": 20},
+    "detail_preserve": {"robust": "tukey", "iterations": 12},
+    "night_stack": {"robust": "hard", "iterations": 24},
+}
 
 
 def _array_sha256(arr):
@@ -15,14 +23,21 @@ def _array_sha256(arr):
 
 
 def run_mosaic_pipeline(frames, output_dir, *, white=16383, noise_dn=6.0,
-                        robust="huber", write_report=True):
-    """Register, reconstruct, and export a 16-bit lossless TIFF + provenance JSON (#64, #66).
+                        robust=None, preset="balanced", write_report=True,
+                        export_variance=True):
+    """Register, reconstruct, and export a 16-bit lossless TIFF + provenance JSON (#64, #66, #70, #15).
 
     Preserves input arrays untouched and writes outputs to a new directory.
     """
     frames = tuple(frames)
     if len(frames) < 2:
         raise ValueError("Need >= 2 uint16 Bayer frames")
+    if preset not in PIPELINE_PRESETS:
+        raise ValueError(f"Unknown preset: {preset}")
+    cfg = PIPELINE_PRESETS[preset]
+    eff_robust = cfg["robust"] if robust is None else robust
+    eff_iters = cfg["iterations"]
+
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=False)
 
@@ -39,9 +54,10 @@ def run_mosaic_pipeline(frames, output_dir, *, white=16383, noise_dn=6.0,
         accepted_frames.append(src)
 
     if len(accepted_frames) >= 2:
-        fused = reconstruct(accepted_frames, shifts, white=white, noise_dn=noise_dn, robust=robust)
+        fused = reconstruct(accepted_frames, shifts, white=white, noise_dn=noise_dn,
+                            robust=eff_robust, iterations=eff_iters)
         result_u16 = np.rint(np.clip(fused, 0.0, white - 1.0)).astype(np.uint16)
-        method = f"cfa_inverse_{robust}"
+        method = f"cfa_inverse_{eff_robust}"
     else:
         result_u16 = ref.copy()
         method = "single_frame_fallback"
@@ -49,8 +65,16 @@ def run_mosaic_pipeline(frames, output_dir, *, white=16383, noise_dn=6.0,
     tiff_path = output_dir / "fused_linear.tiff"
     tifffile.imwrite(tiff_path, result_u16, compression="zlib")
 
+    variance_name = None
+    if export_variance and len(accepted_frames) >= 2:
+        var_map = estimate_posterior_variance(accepted_frames, white=white, noise_dn=noise_dn)
+        var_path = output_dir / "variance.tiff"
+        tifffile.imwrite(var_path, var_map, compression="zlib")
+        variance_name = var_path.name
+
     provenance = {
         "schema": 1,
+        "preset": preset,
         "method": method,
         "input_frame_count": len(frames),
         "accepted_frame_count": len(accepted_frames),
@@ -60,6 +84,7 @@ def run_mosaic_pipeline(frames, output_dir, *, white=16383, noise_dn=6.0,
         "noise_dn": noise_dn,
         "input_sha256": [_array_sha256(f) for f in frames],
         "output_tiff": tiff_path.name,
+        "variance_tiff": variance_name,
         "output_sha256": _array_sha256(result_u16),
         "validation_status": "host_processed_non_destructive",
     }
@@ -68,6 +93,7 @@ def run_mosaic_pipeline(frames, output_dir, *, white=16383, noise_dn=6.0,
     if write_report:
         md = (
             "# Project Omega Pipeline Report\n\n"
+            f"- **Preset:** `{preset}`\n"
             f"- **Method:** `{method}`\n"
             f"- **Frames:** {len(accepted_frames)} accepted / {len(frames)} total\n"
             f"- **Output:** `{tiff_path.name}`\n"

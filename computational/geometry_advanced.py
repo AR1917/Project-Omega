@@ -152,3 +152,23 @@ def find_seamline_mask(img_a, img_b, overlap):
         seam_x[y] = back[y + 1, seam_x[y + 1]]
     xs = np.arange(w)[None, :]
     return xs <= seam_x[:, None]
+
+
+def triangle_signed_area(tri):
+    """Compute signed area of a 2D triangle to guard against mesh fold-over (#19)."""
+    (x0, y0), (x1, y1), (x2, y2) = tri
+    return 0.5 * float((x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0))
+
+
+def estimate_edge_angle_deg(patch):
+    """Estimate dominant edge angle (degrees) via gradient structure tensor (#29)."""
+    g = patch.astype(np.float32)
+    gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)
+    gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
+    jxx = float(np.mean(gx * gx))
+    jyy = float(np.mean(gy * gy))
+    jxy = float(np.mean(gx * gy))
+    # Dominant gradient direction
+    theta_grad = 0.5 * np.arctan2(2.0 * jxy, jxx - jyy)
+    # Edge tangent is perpendicular to gradient
+    return float(np.degrees(theta_grad + np.pi * 0.5))

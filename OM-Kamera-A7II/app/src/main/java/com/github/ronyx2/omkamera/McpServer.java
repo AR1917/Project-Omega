@@ -66,7 +66,7 @@ public class McpServer {
         } else {
             token = r.param("k");
         }
-        if (ui.mcpToken() == null || !ui.mcpToken().equals(token)) {
+        if (!AlphaApiGuard.constantTimeEquals(ui.mcpToken(), token)) {
             return DebugServer.Response.text(401, "text/plain", "Token fehlt oder falsch");
         }
         if (!"POST".equals(r.method)) {

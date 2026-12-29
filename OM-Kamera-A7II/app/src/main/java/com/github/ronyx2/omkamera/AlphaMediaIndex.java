@@ -265,6 +265,20 @@ public final class AlphaMediaIndex {
         return null;
     }
 
+    /** Compute a stable weak ETag for a media listing so clients can skip redundant transfers (#52). */
+    public static String etagFor(List<MediaPair> pairs) {
+        long hash = 1469598103934665603L;
+        for (int i = 0; i < pairs.size(); i++) {
+            MediaPair p = pairs.get(i);
+            String sig = p.baseKey + "|" + p.rawBytes + "|" + p.previewBytes + "|" + p.modifiedMs;
+            for (int j = 0; j < sig.length(); j++) {
+                hash ^= sig.charAt(j);
+                hash *= 1099511628211L;
+            }
+        }
+        return "W/\"" + Long.toHexString(hash) + "\"";
+    }
+
     private static String quote(String s) {
         StringBuilder out = new StringBuilder(s.length() + 2);
         out.append('"');
