@@ -105,3 +105,61 @@ def test_raw_wave2_and_sensor_hardening():
     sat_m = np.full((8, 8), 16383, dtype=np.uint16)
     assert suppress_banding(sat_m, white=16383)[0, 0] == 16383
     assert equalize_green_channels(sat_m, white=16383, origin=(0, 1))[0, 0] == 16383
+
+
+def test_tier2_validation_and_contracts(tmp_path):
+    from cfa_inverse import reconstruct
+    from cfa_registration import estimate_translation_pyramid
+    from omega_calibrate import profile
+    import omega_studio
+    import tifffile
+
+    f0 = np.full((32, 32), 500, dtype=np.uint16)
+    f1 = np.full((32, 32), 500, dtype=np.uint16)
+
+    # #21 channel_shifts and iterations validation
+    with pytest.raises(ValueError):
+        reconstruct([f0, f1], [(0, 0), (0, 0)], white=16383, noise_dn=4.0, iterations=0)
+    with pytest.raises(ValueError):
+        reconstruct([f0, f1], [(0, 0), (0, 0)], white=16383, noise_dn=4.0, channel_shifts=[(0, 0), (0, np.nan), (0, 0), (0, 0)])
+    with pytest.raises(ValueError):
+        reconstruct([f0, f1], [(0, 0), (0, 0)], white=16383, noise_dn=4.0, channel_shifts=[(0, 0)])
+
+    # #22 pyramid registration parameter validation
+    m = np.full((64, 64), 500, dtype=np.uint16)
+    with pytest.raises(ValueError):
+        estimate_translation_pyramid(m, m, white=16383, levels=0)
+    with pytest.raises(ValueError):
+        estimate_translation_pyramid(m, m, white=16383, noise_dn=float("nan"))
+    with pytest.raises(ValueError):
+        estimate_translation_pyramid(m, m, white=16383, max_shift=-1)
+
+    # #25 omega_calibrate 14-bit clipping detection at 16383
+    darks = [np.full((8, 8, 3), 100, dtype=np.uint16) for _ in range(3)]
+    flats_ok = [np.full((8, 8, 3), 2000, dtype=np.uint16) for _ in range(3)]
+    flats_clip = [np.full((8, 8, 3), 16383, dtype=np.uint16) for _ in range(3)]
+    profile(darks, flats_ok, white=16383)
+    with pytest.raises(ValueError):
+        profile(darks, flats_clip, white=16383)
+
+    # #26 omega_studio transform validation (mirror flip, ill-conditioned, perspective zero-cross)
+    with pytest.raises(ValueError):
+        omega_studio._validate_transform(np.diag([-1.0, 1.0, 1.0]), (100, 100), (100, 100))
+    with pytest.raises(ValueError):
+        omega_studio._validate_transform(np.array([[1.0, 0.0, 0.0], [0.0, 1e-6, 0.0], [0.0, 0.0, 1.0]]), (100, 100), (100, 100))
+    with pytest.raises(ValueError):
+        omega_studio._validate_transform(np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, -0.05, 1.0]]), (100, 100), (100, 100))
+
+    # #28 float32 result.tiff round-trip in omega_studio.read()
+    fp = tmp_path / "result.tiff"
+    arr = np.full((16, 16, 3), 1234.5, dtype=np.float32)
+    tifffile.imwrite(fp, arr, photometric="rgb")
+    loaded = omega_studio.read(fp)
+    assert loaded.dtype == np.float32 and np.allclose(loaded, arr)
+
+    # #29 package imports for pyproject.toml entry points
+    import computational.omega_pipeline
+    import computational.omega_pano
+    assert callable(computational.omega_pipeline.main)
+    assert callable(computational.omega_pano.main)
+

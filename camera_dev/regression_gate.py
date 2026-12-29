@@ -14,32 +14,53 @@ BASELINE_PATH = ROOT / "camera_dev" / "quality_baseline.json"
 FLOAT_EPS = 1e-9
 
 
-def count_collected_tests():
+def count_executed_passing_tests():
+    import re
+
     proc = subprocess.run(
-        [sys.executable, "-m", "pytest", "--collect-only", "-q"],
+        [sys.executable, "-m", "pytest", "-q"],
         cwd=ROOT,
         capture_output=True,
         text=True,
-        check=True,
     )
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"pytest failed with exit code {proc.returncode}:\n{proc.stdout}\n{proc.stderr}"
+        )
     lines = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
     for line in reversed(lines):
-        if "test" in line and "collected" in line:
-            token = line.split()[0]
-            if token.isdigit():
-                return int(token)
-        if "::" in line:
-            return sum(1 for item in lines if "::" in item)
-    raise RuntimeError(f"Could not parse pytest collection count from:\n{proc.stdout}")
+        m = re.search(r"(\d+)\s+passed\b", line)
+        if m:
+            return int(m.group(1))
+    raise RuntimeError(f"Could not parse executed passing pytest count from:\n{proc.stdout}")
 
 
-def evaluate(baseline, current_bench, test_count, *, suite_bench=None):
+def run_java_suite():
+    java_files = sorted((ROOT / "tests").glob("*Test.java"))
+    proc = subprocess.run(
+        ["sh", str(ROOT / "test.sh")],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"Java test suite failed with exit code {proc.returncode}:\n{proc.stdout}\n{proc.stderr}"
+        )
+    return len(java_files)
+
+
+def evaluate(baseline, current_bench, test_count, *, suite_bench=None, java_test_count=None):
     failures = []
     min_tests = baseline["min_python_tests"]
     if test_count < min_tests:
         failures.append(f"Python test count regressed: {test_count} < {min_tests}")
     if "min_java_test_files" in baseline:
-        java_count = len(list((ROOT / "tests").glob("*Test.java")))
+        java_count = (
+            len(list((ROOT / "tests").glob("*Test.java")))
+            if java_test_count is None
+            else int(java_test_count)
+        )
         if java_count < baseline["min_java_test_files"]:
             failures.append(
                 f"Java test file count regressed: {java_count} < {baseline['min_java_test_files']}"
@@ -122,13 +143,22 @@ def main():
 
     current_bench = benchmark_cfa_inverse.run()
     suite_bench = benchmark_cfa_suite.run() if "benchmark_cfa_suite_cases" in baseline else None
-    test_count = count_collected_tests()
+    test_count = count_executed_passing_tests()
+    java_test_count = run_java_suite() if "min_java_test_files" in baseline else None
     elapsed = time.perf_counter() - start
     import resource
-    rss_raw = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    self_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    child_rss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+    rss_raw = max(self_rss, child_rss)
     # Linux reports ru_maxrss in KiB; macOS reports bytes.
     rss_mb = rss_raw / (1024.0 * 1024.0) if sys.platform == "darwin" else rss_raw / 1024.0
-    failures = evaluate(baseline, current_bench, test_count, suite_bench=suite_bench)
+    failures = evaluate(
+        baseline,
+        current_bench,
+        test_count,
+        suite_bench=suite_bench,
+        java_test_count=java_test_count,
+    )
     max_seconds = baseline.get("max_gate_seconds")
     if max_seconds is not None and elapsed > float(max_seconds):
         failures.append(f"Gate runtime regressed: {elapsed:.2f}s > {float(max_seconds):.2f}s")

@@ -2,7 +2,9 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
+import shutil
 import tempfile
 import warnings
 
@@ -17,12 +19,44 @@ from real_pair_overlay import decode
 
 def read(path):
     a = decode(path) if path.suffix.lower() == ".arw" else tifffile.imread(path)
-    if a.ndim != 3 or a.shape[2] != 3 or a.dtype != np.uint16:
-        raise ValueError("Supply linear RGB uint16 TIFFs or ARWs")
-    return a
+    if a.ndim != 3 or a.shape[2] != 3:
+        raise ValueError("Supply linear RGB uint16 or float32 TIFFs, or ARWs")
+    if a.dtype == np.uint16:
+        return a
+    if np.issubdtype(a.dtype, np.floating):
+        if not np.isfinite(a).all():
+            raise ValueError("Floating-point input contains non-finite values")
+        return a.astype(np.float32, copy=False)
+    raise ValueError("Supply linear RGB uint16 or float32 TIFFs, or ARWs")
 
 
-def register(ref, src):
+def _validate_transform(transform, src_shape, dst_shape, *, max_cond=1e4):
+    if not np.isfinite(transform).all():
+        raise ValueError("Degenerate full-resolution transform")
+    lin = transform[:2, :2]
+    det = float(np.linalg.det(lin))
+    if det <= 1e-8:
+        raise ValueError("Mirror flip or degenerate transform")
+    cond = float(np.linalg.cond(lin))
+    if not np.isfinite(cond) or cond > max_cond:
+        raise ValueError("Ill-conditioned transform")
+    sh, sw = src_shape[:2]
+    src_corners = np.array([[0.0, 0.0, 1.0], [sw - 1.0, 0.0, 1.0], [0.0, sh - 1.0, 1.0], [sw - 1.0, sh - 1.0, 1.0]])
+    w_src = src_corners @ transform[2, :]
+    if np.any(w_src <= 1e-6):
+        raise ValueError("Perspective denominator crosses zero")
+    dh, dw = dst_shape[:2]
+    try:
+        inv_t = np.linalg.inv(transform)
+    except np.linalg.LinAlgError as exc:
+        raise ValueError("Singular transform") from exc
+    dst_corners = np.array([[0.0, 0.0, 1.0], [dw - 1.0, 0.0, 1.0], [0.0, dh - 1.0, 1.0], [dw - 1.0, dh - 1.0, 1.0]])
+    w_dst = dst_corners @ inv_t[2, :]
+    if np.any(w_dst <= 1e-6):
+        raise ValueError("Inverse perspective denominator crosses zero")
+
+
+def register(ref, src, *, min_overlap=0.05, max_cond=1e4):
     def preview(a):
         h, w = a.shape[:2]
         s = min(1, 1500/max(w, h))
@@ -30,7 +64,7 @@ def register(ref, src):
         sy, sx = small.shape[0]/h, small.shape[1]/w
         matrix = np.array([[sx, 0, (sx-1)/2], [0, sy, (sy-1)/2], [0, 0, 1]])
         gray = cv2.cvtColor(small, cv2.COLOR_RGB2GRAY)
-        return np.sqrt(gray.astype(float)).clip(0, 255).astype(np.uint8), matrix
+        return np.sqrt(np.maximum(gray.astype(float), 0.0)).clip(0, 255).astype(np.uint8), matrix
     a, ra = preview(ref)
     b, sb = preview(src)
     stats = compare_transforms(a, b, grid=(4, 4, 80), cross_check=True)
@@ -47,14 +81,14 @@ def register(ref, src):
     else:
         raise ValueError("Degenerate homography")
     transform = np.linalg.solve(ra, m @ sb)
-    if not np.isfinite(transform).all() or abs(np.linalg.det(transform[:2, :2])) < 1e-8:
-        raise ValueError("Degenerate full-resolution transform")
+    _validate_transform(transform, src.shape, ref.shape, max_cond=max_cond)
     size = ref.shape[1], ref.shape[0]
     valid = cv2.warpPerspective(np.ones(src.shape[:2], np.float32), transform, size) >= 1
-    if not valid.any():
-        raise ValueError("Empty overlap")
+    overlap = float(valid.mean())
+    if not valid.any() or overlap < min_overlap:
+        raise ValueError("Insufficient overlap")
     return cv2.warpPerspective(src, transform, size), valid, dict(
-        model=model, transform=transform.tolist(), overlap=float(valid.mean()))
+        model=model, transform=transform.tolist(), overlap=overlap)
 
 
 def combine(images, masks, mode, exposures=None):
@@ -144,6 +178,8 @@ def main():
     if args.mode == "overlay" and len(args.files)!=2:
         parser.error("Overlay compares exactly two frames")
     hashes = [hashlib.sha256(p.read_bytes()).hexdigest() for p in args.files]
+    if len(set(hashes)) != len(hashes):
+        parser.error("Duplicate input frames")
     images = [read(args.files[0])]
     masks = [np.ones(images[0].shape[:2], bool)]
     transforms = []
@@ -175,7 +211,16 @@ def main():
             raise ValueError("Input changed")
         (folder/"report.json").write_text(json.dumps(dict(mode=args.mode, source_sha256=hashes,
             exposures=args.exposures, transforms=transforms, units="linear RGB codes"), indent=2))
-        folder.rename(args.target)
+        try:
+            os.mkdir(args.target)
+        except FileExistsError as exc:
+            raise FileExistsError(f"Target already exists: {args.target}") from exc
+        try:
+            for item in folder.iterdir():
+                os.replace(item, args.target / item.name)
+        except Exception:
+            shutil.rmtree(args.target, ignore_errors=True)
+            raise
 
 
 def viewer(images, valid, folder):

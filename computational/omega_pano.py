@@ -5,8 +5,12 @@ Reuses compare_transforms and find_seamline_mask from the shared registration co
 import cv2
 import numpy as np
 
-from geometry_advanced import find_seamline_mask
-from handheld_overlay import compare_transforms
+if __package__:
+    from .geometry_advanced import find_seamline_mask
+    from .handheld_overlay import compare_transforms
+else:
+    from geometry_advanced import find_seamline_mask
+    from handheld_overlay import compare_transforms
 
 
 def homography_condition_ok(matrix, *, max_cond=1e5):

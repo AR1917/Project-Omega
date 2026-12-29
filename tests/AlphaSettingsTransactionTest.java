@@ -83,6 +83,34 @@ public final class AlphaSettingsTransactionTest {
         check(flakyRes.rolledBackCleanly, "clean rollback after exception");
         check("1".equals(throwing.data.get("a")) && "2".equals(throwing.data.get("b")), "both keys intact");
 
+        // Absent key on non-deletable Store is rejected upfront without leaving dangling keys
+        Map<String, String> absentUpdates = new LinkedHashMap<String, String>();
+        absentUpdates.put("new_key", "val");
+        AlphaSettingsTransaction.Result absentPlain = AlphaSettingsTransaction.apply(store, absentUpdates);
+        check(!absentPlain.committed && !store.data.containsKey("new_key"), "plain store rejects absent key upfront");
+
+        // Absent key on DeletableStore is deleted cleanly on rollback
+        final MemoryStore backing = new MemoryStore();
+        backing.data.put("existing", "1");
+        AlphaSettingsTransaction.DeletableStore deletable = new AlphaSettingsTransaction.DeletableStore() {
+            private int writes = 0;
+            @Override public String read(String key) { return backing.read(key); }
+            @Override public void write(String key, String value) throws Exception {
+                writes++;
+                if (writes == 2) {
+                    throw new IllegalStateException("fail on second key");
+                }
+                backing.write(key, value);
+            }
+            @Override public void delete(String key) { backing.data.remove(key); }
+        };
+        Map<String, String> delUpdates = new LinkedHashMap<String, String>();
+        delUpdates.put("brand_new", "99");
+        delUpdates.put("existing", "2");
+        AlphaSettingsTransaction.Result delRes = AlphaSettingsTransaction.apply(deletable, delUpdates);
+        check(!delRes.committed && delRes.rolledBackCleanly, "DeletableStore rolls back absent key cleanly");
+        check(!backing.data.containsKey("brand_new") && "1".equals(backing.data.get("existing")), "new key deleted and existing intact");
+
         System.out.println("AlphaSettingsTransactionTest passed");
     }
 }

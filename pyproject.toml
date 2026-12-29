@@ -16,3 +16,4 @@ omega-health = "camera_dev.repo_health:main"
 [tool.pytest.ini_options]
 testpaths = ["computational", "camera_dev"]
 python_files = ["test_*.py"]
+pythonpath = ["computational", "camera_dev", "."]

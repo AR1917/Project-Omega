@@ -18,6 +18,10 @@ public final class AlphaSettingsTransaction {
         void write(String key, String value) throws Exception;
     }
 
+    public interface DeletableStore extends Store {
+        void delete(String key) throws Exception;
+    }
+
     public static final class Record {
         public final String key;
         public final String previousValue;
@@ -70,7 +74,11 @@ public final class AlphaSettingsTransaction {
                 return new Result(false, true, "null key or value", records);
             }
             try {
-                backup.put(key, store.read(key));
+                String prev = store.read(key);
+                if (prev == null && !(store instanceof DeletableStore)) {
+                    return new Result(false, true, "absent key requires DeletableStore for rollback: " + key, records);
+                }
+                backup.put(key, prev);
             } catch (Exception e) {
                 return new Result(false, true, "backup failed for " + key + ": " + e.getMessage(), records);
             }
@@ -104,11 +112,18 @@ public final class AlphaSettingsTransaction {
         for (int i = writtenOrder.size() - 1; i >= 0; i--) {
             String key = writtenOrder.get(i);
             String original = backup.get(key);
-            if (original == null) {
-                allOk = false;
-                continue;
-            }
             try {
+                if (original == null) {
+                    if (store instanceof DeletableStore) {
+                        ((DeletableStore) store).delete(key);
+                        if (store.read(key) != null) {
+                            allOk = false;
+                        }
+                    } else {
+                        allOk = false;
+                    }
+                    continue;
+                }
                 store.write(key, original);
                 if (!original.equals(store.read(key))) {
                     allOk = false;

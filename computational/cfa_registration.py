@@ -131,12 +131,17 @@ def estimate_translation_pyramid(reference, source, *, white, reference_origin=(
     """
     if any(a.dtype != np.uint16 or a.ndim != 2 for a in (reference, source)):
         raise ValueError("Expected uint16 Bayer mosaics")
+    if (not np.isfinite(noise_dn) or noise_dn <= 0
+            or not np.isfinite(max_shift) or max_shift < 0
+            or not np.isfinite(white) or white <= 0
+            or isinstance(levels, bool) or not isinstance(levels, (int, np.integer)) or int(levels) < 1):
+        raise ValueError("Invalid registration parameters: require finite positive noise_dn/white, max_shift >= 0, levels >= 1")
     ref_g = _full_green_bandpass(reference, reference_origin, white)
     src_g = _full_green_bandpass(source, source_origin, white)
     if min(*ref_g.shape, *src_g.shape) < 32:
         return None
     shift_half = np.array([0.0, 0.0], dtype=np.float64)
-    for lvl in range(levels - 1, -1, -1):
+    for lvl in range(int(levels) - 1, -1, -1):
         scale = 1.0 / (2 ** lvl)
         r_lvl = cv2.resize(ref_g, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if lvl else ref_g
         s_lvl = cv2.resize(src_g, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if lvl else src_g
@@ -146,11 +151,11 @@ def estimate_translation_pyramid(reference, source, *, white, reference_origin=(
         s_warped = cv2.warpAffine(s_lvl, m, (r_lvl.shape[1], r_lvl.shape[0]), flags=cv2.INTER_LINEAR)
         win = cv2.createHanningWindow((r_lvl.shape[1], r_lvl.shape[0]), cv2.CV_32F)
         (dx_p, dy_p), response = cv2.phaseCorrelate(r_lvl * win, s_warped * win)
-        if response < 0.05 or not np.isfinite([dx_p, dy_p]).all():
+        if not np.isfinite(response) or response < 0.05 or not np.isfinite([dx_p, dy_p]).all():
             return None
         shift_half += np.array([dy_p, dx_p], dtype=np.float64) / scale
     dy, dx = float(shift_half[0] * 2.0), float(shift_half[1] * 2.0)
-    if max(abs(dy), abs(dx)) > max_shift:
+    if not np.isfinite([dy, dx]).all() or max(abs(dy), abs(dx)) > max_shift:
         return None
     return (dy, dx)
 

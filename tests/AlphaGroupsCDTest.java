@@ -28,6 +28,20 @@ public final class AlphaGroupsCDTest {
         level.reset();
         level.update(5.0, 2.0);
         check(Math.abs(level.pitchDeg() - 5.0) < 1e-9, "reset re-initializes filter");
+        boolean rejectedNaN = false;
+        try {
+            level.update(Double.NaN, 1.0);
+        } catch (IllegalArgumentException expected) {
+            rejectedNaN = true;
+        }
+        check(rejectedNaN && Math.abs(level.pitchDeg() - 5.0) < 1e-9, "NaN rejected without latching filter");
+        boolean rejectedInf = false;
+        try {
+            level.update(1.0, Double.POSITIVE_INFINITY);
+        } catch (IllegalArgumentException expected) {
+            rejectedInf = true;
+        }
+        check(rejectedInf && Math.abs(level.rollDeg() - 2.0) < 1e-9, "Infinity rejected without latching filter");
 
         // #42 hyperfocal & DoF
         double h = AlphaHyperfocal.hyperfocalMeters(50.0, 8.0, AlphaHyperfocal.FULL_FRAME_COC_MM);

@@ -9,9 +9,14 @@ from pathlib import Path
 import numpy as np
 import tifffile
 
-from cfa_inverse import reconstruct, reconstruct_tiled
-from cfa_registration import estimate_translation_pyramid
-from raw_wave2 import estimate_posterior_variance
+if __package__:
+    from .cfa_inverse import reconstruct, reconstruct_tiled
+    from .cfa_registration import estimate_translation, estimate_translation_pyramid
+    from .raw_wave2 import estimate_posterior_variance
+else:
+    from cfa_inverse import reconstruct, reconstruct_tiled
+    from cfa_registration import estimate_translation, estimate_translation_pyramid
+    from raw_wave2 import estimate_posterior_variance
 
 PIPELINE_PRESETS = {
     "balanced": {"robust": "huber", "iterations": 16},

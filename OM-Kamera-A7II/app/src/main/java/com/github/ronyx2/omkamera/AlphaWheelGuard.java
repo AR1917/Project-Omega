@@ -52,7 +52,7 @@ public final class AlphaWheelGuard {
      * Decide whether a wheel/dial tick should be dispatched to the UI.
      *
      * @param channel   Logical dial/wheel channel id (non-negative).
-     * @param direction +1 for clockwise, -1 for counterclockwise, 0 to ignore.
+     * @param direction +1 for clockwise, -1 for counterclockwise, 0 for non-dial keys (always passes without debouncing).
      * @param eventTimeMs Timestamp when the hardware event occurred (uptime ms).
      * @param nowMs     Current monotonic clock timestamp (uptime ms).
      * @return true if the event should be processed, false if dropped as stale or bounce.

@@ -18,6 +18,9 @@ public final class AlphaLevelFilter {
     }
 
     public void update(double rawPitchDeg, double rawRollDeg) {
+        if (!Double.isFinite(rawPitchDeg) || !Double.isFinite(rawRollDeg)) {
+            throw new IllegalArgumentException("pitch and roll must be finite");
+        }
         if (!initialized) {
             this.pitchDeg = rawPitchDeg;
             this.rollDeg = rawRollDeg;

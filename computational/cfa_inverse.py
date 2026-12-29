@@ -146,6 +146,15 @@ def reconstruct(frames, shifts, *, white, noise_dn, iterations=16, kernel="bicub
         raise ValueError("black_level must be a scalar or 4-element tuple")
     if not all(np.isfinite(b) and 0.0 <= b < white for b in blacks):
         raise ValueError("black_level values must be finite and in [0, white)")
+    if isinstance(iterations, bool) or not isinstance(iterations, (int, np.integer)) or int(iterations) < 1:
+        raise ValueError("iterations must be an integer >= 1")
+    if channel_shifts is not None:
+        try:
+            cs_arr = np.asarray(channel_shifts, dtype=float)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("channel_shifts must be four finite (dy, dx) pairs") from exc
+        if cs_arr.shape != (4, 2) or not np.isfinite(cs_arr).all():
+            raise ValueError("channel_shifts must be four finite (dy, dx) pairs")
     if noise_model is not None:
         rn, sg = noise_model
         if not (np.isfinite(rn) and np.isfinite(sg) and rn >= 0.0 and sg >= 0.0):
