@@ -21,3 +21,5 @@ The separate holdout benchmark uses an analytic scene, four subpixel integration
 ## Import from Sony ARW
 
 Run `python computational/verified_arw.py imported A.ARW B.ARW` with distinct originals. The import preserves unrotated visible sensor order, records orientation and margins, subtracts per-phase black and clips all channels at the lowest corrected white. For the four uploaded fixtures the corrected ceiling is 14848. For a confirmed matching pair use `python computational/omega_pipeline.py products imported/frame0.tiff imported/frame1.tiff --input-manifest imported/input.json --white 14848 --auto-noise`. Use the actual manifest ceiling for other captures. Keep the original files for verification. Large fractional-shift solves can exhaust memory. Start with patches until tiled reconstruction is validated.
+
+Use `--tile-size 512` to limit the inverse operator footprint. The patch solver has a fractional translation regression test. Input arrays and variance estimation still scale with burst length. See computational/benchmark_aligned_scaling.py for the separate 32-frame aligned synthetic experiment.

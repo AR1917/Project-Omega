@@ -20,6 +20,12 @@
       "audit": "camera_dev/evidence/quality-audit.json",
       "alignment": "camera_dev/evidence/pair-626-627.json",
       "limitations": "Synthetic shot and read noise. Texture unchanged on seed 507. Real pair unsuitable for burst fusion."
+    },
+    {
+      "sprint": 24,
+      "source": "camera_dev/evidence/aligned-scaling.json",
+      "script": "computational/benchmark_aligned_scaling.py",
+      "conditions": "Synthetic aligned fine texture, seeds 7100-7131. Full patch inverse."
     }
   ]
 }

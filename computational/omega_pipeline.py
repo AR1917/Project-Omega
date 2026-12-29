@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import tifffile
 
-from cfa_inverse import reconstruct
+from cfa_inverse import reconstruct, reconstruct_tiled
 from cfa_registration import estimate_translation_pyramid
 from raw_wave2 import estimate_posterior_variance
 
@@ -123,7 +123,7 @@ def run_mosaic_pipeline(frames, output_dir, *, source_records=None, manifest_has
 
 def _process(frames, output_dir, *, white=16383, noise_dn=6.0,
                         robust=None, preset="balanced", write_report=True,
-                        export_variance=True, auto_noise=False):
+                        export_variance=True, auto_noise=False, tile_size=None):
     """Register, reconstruct, and export a 16-bit lossless TIFF + provenance JSON (#64, #66, #70, #15).
 
     Preserves input arrays untouched and writes outputs to a new directory.
@@ -157,8 +157,10 @@ def _process(frames, output_dir, *, white=16383, noise_dn=6.0,
         accepted_frames.append(src)
 
     if len(accepted_frames) >= 2:
-        fused = reconstruct(accepted_frames, shifts, white=white, noise_dn=eff_noise,
-                            robust=eff_robust, iterations=eff_iters)
+        solver = reconstruct if tile_size is None else reconstruct_tiled
+        extra = {} if tile_size is None else {"tile_size": tile_size}
+        fused = solver(accepted_frames, shifts, white=white, noise_dn=eff_noise,
+                       robust=eff_robust, iterations=eff_iters, **extra)
         result_u16 = np.rint(fused).astype(np.uint16)
         result_u16[ref >= white] = ref[ref >= white]
         method = f"cfa_inverse_{eff_robust}"
@@ -184,6 +186,7 @@ def _process(frames, output_dir, *, white=16383, noise_dn=6.0,
     provenance = {
         "schema": 1,
         "preset": preset,
+        "tile_size": tile_size,
         "auto_noise": bool(auto_noise),
         "method": method,
         "input_frame_count": len(frames),
@@ -223,6 +226,7 @@ def main():
     parser.add_argument("frames", nargs="+", type=Path)
     parser.add_argument("--white", type=int, default=16383)
     parser.add_argument("--noise-dn", type=float, default=6.0)
+    parser.add_argument("--tile-size", type=int, help="Experimental even tile width in sensor pixels")
     parser.add_argument("--auto-noise", action="store_true")
     parser.add_argument("--preset", choices=tuple(PIPELINE_PRESETS.keys()), default="balanced")
     parser.add_argument("--no-variance", action="store_true")
@@ -239,7 +243,7 @@ def main():
         loaded, args.output_dir, source_records=input_manifest["frames"], manifest_hash=manifest_hash,
         white=args.white, noise_dn=args.noise_dn,
         preset=args.preset, export_variance=not args.no_variance,
-        auto_noise=args.auto_noise,
+        auto_noise=args.auto_noise, tile_size=args.tile_size,
     )
     print(json.dumps(prov, indent=2))
 

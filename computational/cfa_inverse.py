@@ -242,3 +242,26 @@ def reconstruct(frames, shifts, *, white, noise_dn, iterations=16, kernel="bicub
 
         result[y::2, x::2] = updated + black
     return result
+
+
+def reconstruct_tiled(frames, shifts, *, white, noise_dn, iterations=16,
+                      robust="hard", tile_size=512):
+    """Solve overlapping even-aligned patches. Independent CG steps can differ slightly."""
+    frames, shifts = tuple(frames), tuple(shifts)
+    if (not frames or len(frames) != len(shifts) or tile_size < 32 or tile_size % 2
+            or any(f.shape != frames[0].shape for f in frames)
+            or not np.isfinite(shifts).all() or np.max(np.abs(shifts)) > 64):
+        raise ValueError("Invalid tile size, frames or shifts")
+    height, width = frames[0].shape
+    result = np.empty((height, width), dtype=np.float64)
+    # Bicubic normal operator spreads by three same-color sites per iteration.
+    margin = 2*int(np.ceil(np.max(np.abs(shifts))/2)) + 6*(iterations+1)
+    for y in range(0, height, tile_size):
+        for x in range(0, width, tile_size):
+            top, left = max(0, y-margin), max(0, x-margin)
+            bottom, right = min(height, y+tile_size), min(width, x+tile_size)
+            patch = np.s_[top:bottom+margin, left:right+margin]
+            solved = reconstruct([f[patch] for f in frames], shifts, white=white,
+                                 noise_dn=noise_dn, iterations=iterations, robust=robust)
+            result[y:bottom, x:right] = solved[y-top:bottom-top, x-left:right-left]
+    return result

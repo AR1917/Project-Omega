@@ -42,3 +42,13 @@ def test_fractional_shift_prevents_aliasing_regression():
     smooth_single_rms = float(np.sqrt(np.mean((smooth_ref.astype(float) - smooth_truth)**2)))
     smooth_inv_rms = float(np.sqrt(np.mean((smooth_out - smooth_truth)**2)))
     assert smooth_inv_rms < smooth_single_rms - 0.5
+
+
+def test_tiled_fractional_seams():
+    from cfa_inverse import reconstruct_tiled
+    rng = np.random.default_rng(471)
+    frames = [np.rint(rng.normal(1200, 6, (300, 338))).astype(np.uint16) for _ in range(2)]
+    shifts = [(0, 0), (-1.25, 3.75)]
+    full = reconstruct(frames, shifts, white=4000, noise_dn=6)
+    tiled = reconstruct_tiled(frames, shifts, white=4000, noise_dn=6, tile_size=160)
+    np.testing.assert_allclose(tiled, full, rtol=0, atol=1e-5)

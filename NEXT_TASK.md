@@ -1,3 +1,3 @@
 # Next task
 
-Validate tiled inverse reconstruction against full-frame patches and bound memory before 24 MP burst processing. See docs/OMEGA_100.md for outstanding work.
+Measure tiled memory and seam error on larger shifted bursts with scene edges and motion. Profile the variance export independently. See docs/OMEGA_100.md.
