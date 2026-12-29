@@ -68,15 +68,22 @@ def align_mask(ref,frame,shot,read):
 def evaluate(frames,metadata,shot,read):
     a=validate(frames,metadata)
     scores=[sharpness_score(f,shot,read) for f in a]; i=int(np.argmax(scores)); ref=a[i].copy()
-    total=ref.copy(); weight=np.ones(ref.shape[:2],np.float32); rejected={}; accepted=[i]
+    total=ref.copy(); weight=np.ones(ref.shape[:2],np.float32); rejected={}; rejection_codes={}; accepted=[i]
     for j,f in enumerate(a):
         if j==i: continue
-        if any(np.array_equal(f,a[k]) for k in accepted): rejected[j]='Pixel-identical frame'; continue
+        if any(np.array_equal(f,a[k]) for k in accepted):
+            rejected[j] = 'Pixel-identical frame'
+            rejection_codes[j] = 'duplicate_frame'
+            continue
         try: aligned,ok,c=align_mask(ref,f,shot,read)
-        except (ValueError,cv2.error) as e: rejected[j]=str(e); continue
+        except (ValueError, cv2.error) as e:
+            rejected[j] = str(e)
+            rejection_codes[j] = 'registration_failed'
+            continue
         total+=aligned*(ok*c)[...,None]; weight+=ok*c; accepted.append(j)
     candidate=total/weight[...,None]; candidate[weight==1]=ref[weight==1]
-    return ref,candidate,weight,dict(reference=i,scores=scores,accepted=accepted,rejected=rejected,encoding=metadata[0].encoding)
+    return ref,candidate,weight,dict(reference=i,scores=scores,accepted=accepted,rejected=rejected,
+                                           rejection_schema=1,rejection_codes=rejection_codes,encoding=metadata[0].encoding)
 
 
 def compare(ref,candidate,support):

@@ -15,9 +15,9 @@ public class AlphaRawPipelineTest {
   ArrayList<Object> f=new ArrayList<>(Arrays.asList(new Object(),new Object()));
   B b=new B(); AlphaRawPipeline.run(b,AlphaRawPipeline.Mode.NR,f);check(b.log.equals("ppNRaLsc"));
   b=new B();AlphaRawPipeline.run(b,AlphaRawPipeline.Mode.HDR,f);check(b.log.equals("ppHDRaLsc"));
-  b=new B();b.ok=false;try{AlphaRawPipeline.run(b,AlphaRawPipeline.Mode.NR,f);throw new AssertionError();}catch(IllegalStateException e){check(b.log.isEmpty());}
+  b=new B();b.ok=false;try{AlphaRawPipeline.run(b,AlphaRawPipeline.Mode.NR,f);throw new AssertionError();}catch(IllegalStateException e){check(b.log.isEmpty());check(AlphaRawPipeline.rejectionCode(e).equals("backend_unverified"));}
   b=new B();b.fail=true;try{AlphaRawPipeline.run(b,AlphaRawPipeline.Mode.NR,f);throw new AssertionError();}catch(Exception e){check(b.log.equals("pc"));}
-  b=new B();f.set(1,f.get(0));try{AlphaRawPipeline.run(b,AlphaRawPipeline.Mode.NR,f);throw new AssertionError();}catch(IllegalArgumentException e){check(b.log.isEmpty());}
-  System.out.println("AlphaRawPipeline: 5 checks passed");
+  b=new B();f.set(1,f.get(0));try{AlphaRawPipeline.run(b,AlphaRawPipeline.Mode.NR,f);throw new AssertionError();}catch(IllegalArgumentException e){check(b.log.isEmpty());check(AlphaRawPipeline.rejectionCode(e).equals("duplicate_frame"));}
+  System.out.println("AlphaRawPipeline: 7 checks passed");
  }
 }

@@ -24,10 +24,10 @@ The numbers follow the submitted 54-item list. Host evidence covers the exercise
 | 39–41 | Four Bayer layouts for matching crops, explicit inverse workspace budget, and exclusive staged directory publication. Automatic free-RAM detection and whole-job memory limits remain open. |
 | 42–45 | Persistent dark and weak flat-response masks, EXIF checks, row-wise optical black tracking, and existing finite/positive calibration guards. |
 | 46–48 | LibRaw white-balance provenance, exclusive RAW import publication, and hash-verified ordered stack manifests. Full MakerNote extraction remains open. |
-| 49 | Open. The Java native adapter and desktop registration use different failure models. Shared diagnostic codes need a versioned contract. |
+| 49 | Schema 1 reason identifiers distinguish shared duplicate failures and component-specific backend or registration failures. Desktop reports expose the codes. Camera HTTP integration remains pending. |
 | 50 | Partial. Additional RAW range and finiteness checks. A complete helper-by-helper audit remains open. |
 | 51–53 | Camera hash-only verification, bounded backoff for transient transfers, and strict metric comparison with direction flags. |
-| 54 | Wheel and console scripts with dependency floors. Exact minimum-version testing remains pending. |
+| 54 | Wheel and console scripts. All 268 host Python tests passed with the declared minimum dependencies on Linux and Python 3.12, and LibRaw imported the real pair with white-balance metadata. |
 
 ## Reproduce the evidence
 
