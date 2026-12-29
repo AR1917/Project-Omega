@@ -24,11 +24,19 @@ public final class AlphaBurstReadiness {
     }
 
     public static Status evaluate(long freeBytes, int batteryMv, long bytesPerFrame, int requestedFrames) {
-        if (bytesPerFrame <= 0L || requestedFrames <= 0) {
+        return evaluate(freeBytes, batteryMv, bytesPerFrame, requestedFrames, 0, Integer.MAX_VALUE);
+    }
+
+    public static Status evaluate(long freeBytes, int batteryMv, long bytesPerFrame, int requestedFrames,
+                                  int thermalCelsius, int maxThermalCelsius) {
+        if (freeBytes < 0L || batteryMv < 0 || bytesPerFrame <= 0L || requestedFrames <= 0) {
             return new Status(false, 0, "invalid_request");
         }
         long usable = Math.max(0L, freeBytes - DEFAULT_SAFETY_MARGIN_BYTES);
         int capacity = (int) Math.min(Integer.MAX_VALUE, usable / bytesPerFrame);
+        if (thermalCelsius > maxThermalCelsius) {
+            return new Status(false, capacity, "thermal_limit");
+        }
         if (batteryMv > 0 && batteryMv < DEFAULT_MIN_BATTERY_MV) {
             return new Status(false, capacity, "low_battery");
         }

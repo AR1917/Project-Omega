@@ -9,6 +9,10 @@ final class AlphaMergeWeights {
     private AlphaMergeWeights() {}
 
     static int vertical(boolean[] rejected, int cell, int columns, int group, int groups) {
+        if (rejected == null || columns <= 0 || groups <= 0 || cell < 0 || cell >= rejected.length
+                || group < 0 || group >= groups) {
+            throw new IllegalArgumentException("Invalid merge grid parameters");
+        }
         for (int distance = 1; distance < FULL; distance++) {
             if ((group >= distance && rejected[cell - distance * columns])
                     || (group + distance < groups && rejected[cell + distance * columns])) {

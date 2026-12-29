@@ -16,7 +16,12 @@ public final class AlphaRecipeStore {
     private AlphaRecipeStore() {
     }
 
+    public static final int MAX_YAML_CHARS = 65536;
+
     public static String toYaml(Map<String, String> recipe) {
+        if (recipe == null) {
+            return "";
+        }
         StringBuilder sb = new StringBuilder();
         for (String key : ALLOWED_KEYS) {
             String value = recipe.get(key);
@@ -31,6 +36,9 @@ public final class AlphaRecipeStore {
     public static Map<String, String> parseYaml(String text) {
         if (text == null) {
             return Collections.emptyMap();
+        }
+        if (text.length() > MAX_YAML_CHARS) {
+            throw new IllegalArgumentException("Recipe YAML exceeds 64 KiB limit");
         }
         Map<String, String> out = new LinkedHashMap<String, String>();
         String[] lines = text.split("\\r?\\n");

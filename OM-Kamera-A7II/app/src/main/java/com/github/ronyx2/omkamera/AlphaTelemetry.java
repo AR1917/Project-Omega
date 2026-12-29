@@ -9,6 +9,11 @@ public final class AlphaTelemetry {
     }
 
     public static String snapshotJson(AlphaWheelGuard wheelGuard, AlphaApiGuard apiGuard, AlphaRingLog ringLog) {
+        return snapshotJson(wheelGuard, apiGuard, ringLog, -1, Integer.MIN_VALUE);
+    }
+
+    public static String snapshotJson(AlphaWheelGuard wheelGuard, AlphaApiGuard apiGuard, AlphaRingLog ringLog,
+                                      int batteryMv, int thermalCelsius) {
         Runtime rt = Runtime.getRuntime();
         long free = rt.freeMemory();
         long total = rt.totalMemory();
@@ -17,13 +22,21 @@ public final class AlphaTelemetry {
         long dropped = wheelGuard == null ? 0L : wheelGuard.droppedCount();
         long rejected = apiGuard == null ? 0L : apiGuard.rejectedCount();
         int logs = ringLog == null ? 0 : ringLog.size();
-        return "{\"schema\":" + AlphaApiGuard.SCHEMA_VERSION
-                + ",\"heap_used_bytes\":" + used
-                + ",\"heap_total_bytes\":" + total
-                + ",\"heap_max_bytes\":" + max
-                + ",\"wheel_dropped\":" + dropped
-                + ",\"api_rejected\":" + rejected
-                + ",\"ring_log_entries\":" + logs
-                + "}";
+        StringBuilder sb = new StringBuilder();
+        sb.append("{\"schema\":").append(AlphaApiGuard.SCHEMA_VERSION)
+                .append(",\"heap_used_bytes\":").append(used)
+                .append(",\"heap_total_bytes\":").append(total)
+                .append(",\"heap_max_bytes\":").append(max)
+                .append(",\"wheel_dropped\":").append(dropped)
+                .append(",\"api_rejected\":").append(rejected)
+                .append(",\"ring_log_entries\":").append(logs);
+        if (batteryMv >= 0) {
+            sb.append(",\"battery_mv\":").append(batteryMv);
+        }
+        if (thermalCelsius != Integer.MIN_VALUE) {
+            sb.append(",\"thermal_celsius\":").append(thermalCelsius);
+        }
+        sb.append("}");
+        return sb.toString();
     }
 }

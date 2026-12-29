@@ -20,9 +20,17 @@ public final class AlphaRingLog {
         this.entries = new String[capacity];
     }
 
+    private static String sanitize(String s, String fallback) {
+        if (s == null) {
+            return fallback;
+        }
+        String clean = s.replace('\r', ' ').replace('\n', ' ');
+        return clean.replaceAll("(?i)(password|token|secret)=\\S+", "$1=[REDACTED]");
+    }
+
     public synchronized void record(long uptimeMs, String tag, String message) {
-        String safeTag = tag == null ? "log" : tag.replace('\n', ' ');
-        String safeMsg = message == null ? "" : message.replace('\n', ' ');
+        String safeTag = sanitize(tag, "log");
+        String safeMsg = sanitize(message, "");
         entries[head] = uptimeMs + " [" + safeTag + "] " + safeMsg;
         head = (head + 1) % entries.length;
         if (count < entries.length) {
@@ -44,6 +52,7 @@ public final class AlphaRingLog {
     }
 
     public synchronized void clear() {
+        java.util.Arrays.fill(entries, null);
         head = 0;
         count = 0;
     }
