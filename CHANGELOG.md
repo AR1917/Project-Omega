@@ -7,3 +7,5 @@ Host-only hardening of the experimental studio stack: `omega_studio.combine` now
 Follow-up fix: partially supported pixels where the reference frame is invalid but other frames are valid now use the mean of valid samples in `focus`/`clean`/`hdr` fallbacks instead of black `0.0`; regression test added.
 
 Portability fix: `camera_dev/repo_health.py` now reports `head`/`branch` as `unknown` when `.git` is absent (for example GitHub tarball snapshots), so full host verification passes outside a Git checkout. Regression test added; host-only.
+
+Performance: `computational/cfa_inverse.py` memoizes the deterministic sampling operator across the four CFA phases when `channel_shifts` is None; output remains bit-identical and operator builds drop 4x (measured 1.12x default, 3.21x area-kernel speedup on 320x416). Added `computational/profile_fullframe.py` to measure stage time and peak RSS at configurable sizes, plus 4 tests. Host-only synthetic profile (1024x1536, 3 frames): full 2.46s, tiled 6.46s, peak 664 MB, max tile/full difference 4.6e-08 DN with 0 rounded differences. Full 6024x4024 profiling remains unmeasured.

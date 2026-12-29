@@ -1,0 +1,33 @@
+{
+  "checkpoint": "operator-cache-and-fullframe-profiler",
+  "validation_scope": "host-only, deterministic synthetic frames; no physical camera access",
+  "change": {
+    "file": "computational/cfa_inverse.py",
+    "description": "Memoize _observation_with_footprint per (shape, effective shift, kernel) inside reconstruct() when channel_shifts is None, so the same sampling operator is shared across the four CFA phases instead of rebuilt four times."
+  },
+  "equivalence": "Bit-identical output vs pre-change main on 320x416 frames across default, per-channel shift, area kernel, highlight_knee, psf_sigma and regularization variants.",
+  "speedup_observed": {
+    "default_bicubic": 1.12,
+    "area_kernel": 3.21,
+    "per_channel_shifts": 1.0
+  },
+  "profiler": {
+    "entry": "computational/profile_fullframe.py",
+    "shape": [1024, 1536],
+    "mosaic_pixels": 1572864,
+    "frames": 3,
+    "shifts": [[0.0, 0.0], [1.25, -0.5], [-0.75, 2.5]],
+    "iterations": 16,
+    "kernel": "bicubic",
+    "tile_size": 256,
+    "seconds_generate": 0.109,
+    "seconds_full": 2.463,
+    "seconds_tiled": 6.455,
+    "max_abs_diff_dn": 4.583853296935558e-08,
+    "seam_max_dn": 4.583853296935558e-08,
+    "rounded_differences": 0,
+    "peak_rss_mb": 663.98
+  },
+  "full_resolution_6024x4024": "not measured in this checkpoint; harness supports --width 6024 --height 4024 but memory/time limits must be assessed before claiming full-frame results",
+  "limitations": "Synthetic host benchmark only. No camera application, firmware, RAW fixture, or image-quality baseline change."
+}

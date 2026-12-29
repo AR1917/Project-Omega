@@ -216,6 +216,21 @@ def reconstruct(frames, shifts, *, white, noise_dn, iterations=16, kernel="bicub
     good_ref = good_masks[0]
     diagnostics = []
 
+    # Reuse identical sampling operators across the four CFA phases when no
+    # per-channel shifts split them. This is a pure memoization of the
+    # deterministic operator build and preserves bit-identical output.
+    operator_cache = {} if channel_shifts is None else None
+
+    def _operator(shape, eff_shift, kernel_name):
+        if operator_cache is None:
+            return _observation_with_footprint(shape, eff_shift, kernel=kernel_name)
+        key = (shape, float(eff_shift[0]), float(eff_shift[1]), kernel_name)
+        cached = operator_cache.get(key)
+        if cached is None:
+            cached = _observation_with_footprint(shape, eff_shift, kernel=kernel_name)
+            operator_cache[key] = cached
+        return cached
+
     # Precompute green-channel curvature proxy when cross-channel coupling is requested (#4)
     green_curv_map = None
     if cross_channel_weight > 0.0:
@@ -238,8 +253,8 @@ def reconstruct(frames, shifts, *, white, noise_dn, iterations=16, kernel="bicub
 
         for frame_idx, (frame, shift) in enumerate(zip(frames[1:], shifts[1:]), start=1):
             eff_shift = (np.asarray(shift, dtype=float) + np.asarray(per_ch_offset, dtype=float)) / 2.0
-            fwd_raw, adj_raw, valid, indices, is_integer = _observation_with_footprint(
-                plane.shape, eff_shift, kernel=kernel)
+            fwd_raw, adj_raw, valid, indices, is_integer = _operator(
+                plane.shape, eff_shift, kernel)
             if not np.any(valid):
                 continue
             if optical_psf is not None:
@@ -331,8 +346,8 @@ def reconstruct(frames, shifts, *, white, noise_dn, iterations=16, kernel="bicub
                 unclipped_neighbors = []
                 for frame_idx, (frame, shift) in enumerate(zip(frames[1:], shifts[1:]), start=1):
                     eff_shift = (np.asarray(shift, dtype=float) + np.asarray(per_ch_offset, dtype=float)) / 2.0
-                    fwd_h, _, valid_h, indices_h, _ = _observation_with_footprint(
-                        plane.shape, -eff_shift, kernel="bilinear")
+                    fwd_h, _, valid_h, indices_h, _ = _operator(
+                        plane.shape, -eff_shift, "bilinear")
                     if not np.any(valid_h):
                         continue
                     src_h = frame[y::2, x::2].astype(float) - black
