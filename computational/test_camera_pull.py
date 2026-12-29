@@ -11,9 +11,9 @@ from camera_pull import download_verified, group_bursts, list_media
 from omega_pipeline import run_mosaic_pipeline
 
 
-def _start_mock_camera(payload_bytes, *, corrupt_hash=False):
+def _start_mock_camera(payload_bytes, *, corrupt_hash=False, served_hash_override=None):
     real_hash = hashlib.sha256(payload_bytes).hexdigest()
-    served_hash = "0" * 64 if corrupt_hash else real_hash
+    served_hash = served_hash_override or ("0" * 64 if corrupt_hash else real_hash)
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):
@@ -100,6 +100,33 @@ def test_camera_pull_rejects_corrupt_sha256(tmp_path):
     server, port = _start_mock_camera(payload, corrupt_hash=True)
     try:
         with pytest.raises(ValueError, match="SHA-256 mismatch"):
+            download_verified("127.0.0.1", port, "DCIM/100MSDCF/DSC00001.ARW", tmp_path / "bad.ARW")
+        tag = hashlib.sha256(b"DCIM/100MSDCF/DSC00001.ARW").hexdigest()[:8]
+        assert not (tmp_path / f".bad.ARW.{tag}.part").exists()
+    finally:
+        server.shutdown()
+
+
+def test_camera_pull_recovers_from_stale_part_after_hash_failure(tmp_path):
+    payload = b"FRESH-RAW-" * 80
+    server, port = _start_mock_camera(payload)
+    try:
+        dest = tmp_path / "fresh.ARW"
+        tag = hashlib.sha256(b"DCIM/100MSDCF/DSC00001.ARW").hexdigest()[:8]
+        part = tmp_path / f".fresh.ARW.{tag}.part"
+        part.write_bytes(b"STALE-OLD-FILE-" * 8)  # same length prefix, wrong bytes
+        out = download_verified("127.0.0.1", port, "DCIM/100MSDCF/DSC00001.ARW", dest)
+        assert out.read_bytes() == payload
+        assert not part.exists()
+    finally:
+        server.shutdown()
+
+
+def test_camera_pull_rejects_malformed_camera_hash(tmp_path):
+    payload = b"ARWBYTES" * 20
+    server, port = _start_mock_camera(payload, served_hash_override="not-a-sha256")
+    try:
+        with pytest.raises(ValueError, match="Invalid camera SHA-256"):
             download_verified("127.0.0.1", port, "DCIM/100MSDCF/DSC00001.ARW", tmp_path / "bad.ARW")
         tag = hashlib.sha256(b"DCIM/100MSDCF/DSC00001.ARW").hexdigest()[:8]
         assert not (tmp_path / f".bad.ARW.{tag}.part").exists()

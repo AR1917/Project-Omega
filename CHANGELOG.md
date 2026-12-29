@@ -13,3 +13,5 @@ Performance: `computational/cfa_inverse.py` memoizes the deterministic sampling 
 Tiled follow-up: `reconstruct_tiled` now passes a call-scoped operator cache into `reconstruct`, reusing sampling operators across tiles that share patch shape and shift (bit-identical output; 6 tiles at 128x192 build 2 distinct operators, measured 1.21x faster on 512x768). Regression test added.
 
 Studio HDR fix: `omega_studio.combine` now infers the integer saturation ceiling from the dtype and any observed full-scale value (10/12/14/16-bit stored in uint16) instead of hardcoding 65000. Clipped 14-bit reference highlights are excluded from the HDR merge so unclipped exposures are recovered (16383 @ 1x + 9000 @ 0.5x -> 18000). Regression test added; host-only synthetic.
+
+Pull client fix: `camera_pull.download_verified` now recovers from a stale/corrupt `.part` resume prefix by retrying once from byte zero when hash verification fails, validates the camera SHA-256 format before comparing, and cleans up the part file on malformed hashes. Docstring corrected to match implemented endpoints (no preview fetch). Two regression tests added; host-only mock server.

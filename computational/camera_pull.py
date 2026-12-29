@@ -1,6 +1,6 @@
 """Desktop selective Wi-Fi RAW pull client for OM-Kamera-A7II (#42).
 
-Queries /api/media, downloads lightweight previews first, pulls selected ARW
+Queries /api/media metadata (optionally grouped into bursts), pulls selected ARW
 files with HTTP Range resume support, and verifies SHA-256 against /api/sha256.
 Never modifies or deletes any file on the camera.
 """
@@ -49,13 +49,17 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
+def _validate_hash(digest):
+    if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+        raise ValueError("Invalid camera SHA-256")
+    return digest
+
+
 def _camera_hash(host, port, remote_path):
     encoded = urllib.parse.quote(remote_path, safe="/")
     with urllib.request.urlopen(f"{_base_url(host, port)}/api/sha256?path={encoded}", timeout=30) as resp:
         digest = json.loads(resp.read())["sha256"]
-    if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
-        raise ValueError("Invalid camera SHA-256")
-    return digest
+    return _validate_hash(digest)
 
 
 def verify_local(host, port, remote_path, local_path):
@@ -89,44 +93,58 @@ def download_verified(host, port, remote_path, dest_path, *, verify_hash=True):
     encoded = urllib.parse.quote(remote_path, safe="/")
     url = f"{_base_url(host, port)}/api/file?path={encoded}"
 
-    for attempt in range(2):
-        headers = {}
-        mode = "wb"
-        offset = 0
-        if part_path.exists():
-            offset = part_path.stat().st_size
-            headers["Range"] = f"bytes={offset}-"
-            mode = "ab"
-        req = urllib.request.Request(url, headers=headers)
-        try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                if resp.status == 206:
-                    cr = resp.headers.get("Content-Range", "")
-                    if not cr.startswith(f"bytes {offset}-"):
-                        part_path.unlink(missing_ok=True)
-                        if attempt == 0:
-                            continue
-                        raise ValueError(f"Invalid Content-Range {cr!r} for offset {offset}")
-                elif resp.status == 200 and mode == "ab":
-                    mode = "wb"
-                with open(part_path, mode) as out:
-                    for chunk in iter(lambda: resp.read(64 * 1024), b""):
-                        out.write(chunk)
-            break
-        except urllib.error.HTTPError as err:
-            if err.code == 416 and attempt == 0:
-                part_path.unlink(missing_ok=True)
-                continue
-            raise
+    for hash_attempt in range(2):
+        resumed = part_path.exists() and part_path.stat().st_size > 0
+        for attempt in range(2):
+            headers = {}
+            mode = "wb"
+            offset = 0
+            if part_path.exists():
+                offset = part_path.stat().st_size
+                if offset:
+                    headers["Range"] = f"bytes={offset}-"
+                    mode = "ab"
+            req = urllib.request.Request(url, headers=headers)
+            try:
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    if resp.status == 206:
+                        cr = resp.headers.get("Content-Range", "")
+                        if not cr.startswith(f"bytes {offset}-"):
+                            part_path.unlink(missing_ok=True)
+                            if attempt == 0:
+                                continue
+                            raise ValueError(f"Invalid Content-Range {cr!r} for offset {offset}")
+                    elif resp.status == 200 and mode == "ab":
+                        mode = "wb"
+                    with open(part_path, mode) as out:
+                        for chunk in iter(lambda: resp.read(64 * 1024), b""):
+                            out.write(chunk)
+                break
+            except urllib.error.HTTPError as err:
+                if err.code == 416 and attempt == 0:
+                    part_path.unlink(missing_ok=True)
+                    continue
+                raise
 
-    if verify_hash:
+        if not verify_hash:
+            break
         hash_url = f"{_base_url(host, port)}/api/sha256?path={encoded}"
         with urllib.request.urlopen(hash_url, timeout=30) as resp:
-            expected = json.loads(resp.read().decode("utf-8"))["sha256"]
-        actual = sha256_file(part_path)
-        if actual != expected:
+            payload = json.loads(resp.read().decode("utf-8"))
+        try:
+            expected = _validate_hash(payload.get("sha256"))
+        except ValueError:
             part_path.unlink(missing_ok=True)
-            raise ValueError(f"SHA-256 mismatch for {remote_path}: {actual} != {expected}")
+            raise
+        actual = sha256_file(part_path)
+        if actual == expected:
+            break
+        part_path.unlink(missing_ok=True)
+        if resumed and hash_attempt == 0:
+            # A stale or corrupt resume prefix can pass Content-Range checks
+            # while producing a mismatched hash; retry once from byte zero.
+            continue
+        raise ValueError(f"SHA-256 mismatch for {remote_path}: {actual} != {expected}")
     part_path.replace(dest_path)
     return dest_path
 
