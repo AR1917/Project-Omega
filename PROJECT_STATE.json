@@ -10,8 +10,8 @@
     "DSC00627.ARW",
     "DSC00626.ARW"
   ],
-  "next_task": "Measure full-resolution local registration residuals and compare similarity, affine and homography on DSC00626/27; gate any real-camera fusion on sharpness and exposure consistency.",
+  "next_task": "Validate the manifest-backed CFA pipeline on a matched, calibrated RAW burst and expand independent quality tests with optical blur, motion, false color and MTF.",
   "requirements_trace": "REQUIREMENT_TRACEABILITY.csv",
   "requirements_count": 1547,
-  "sprint24_status": "Full-resolution rendered alignment diagnostics generated for DSC00626/27 with 83.86% overlap. Pair differs in aperture and geometry; reconstruction quality remains pending."
+  "sprint24_status": "Host pipeline now checks uint16 CFA shape, hashes and matching capture metadata. Nine independent pixel-integrated synthetic cases improved inverse RMS with calibrated noise. 241 Python tests and Java host suite pass. Camera validation pending."
 }
