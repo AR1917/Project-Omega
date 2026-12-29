@@ -62,3 +62,27 @@ def stitch_pair(reference, source, *, feather_px=9):
         "overlap_fraction": float(overlap.mean()),
         "condition_ok": True,
     }
+
+
+def main():
+    import argparse
+    import json
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("reference", type=Path)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--feather-px", type=int, default=9)
+    args = parser.parse_args()
+    ref = cv2.imread(str(args.reference))
+    src = cv2.imread(str(args.source))
+    if ref is None or src is None:
+        raise ValueError("Could not decode both input images")
+    stitched, _, rep = stitch_pair(ref, src, feather_px=args.feather_px)
+    cv2.imwrite(str(args.output), stitched)
+    print(json.dumps(rep, indent=2))
+
+
+if __name__ == "__main__":
+    main()

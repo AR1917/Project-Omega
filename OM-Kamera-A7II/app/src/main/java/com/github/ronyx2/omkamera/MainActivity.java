@@ -1115,7 +1115,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
             return DebugServer.Response.text(403, "application/json", AlphaApiGuard.errorJson("invalid_code"));
         }
         if (!apiGuard.allowRequest(SystemClock.uptimeMillis(), AlphaApiGuard.isMutatingPath(path))) {
-            return DebugServer.Response.text(429, "application/json", AlphaApiGuard.errorJson("rate_limited_or_readonly"));
+            return DebugServer.Response.text(429, "application/json", AlphaApiGuard.errorJson("rate_limited_or_readonly"))
+                    .withHeader("Retry-After", "1");
         }
         if (path.equals("/api/telemetry")) {
             return DebugServer.Response.text(200, "application/json",
@@ -1216,12 +1217,12 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
             String etag = AlphaMediaIndex.etagFor(pairs);
             String ifNoneMatch = r.header("if-none-match");
             if (etag.equals(ifNoneMatch)) {
-                return DebugServer.Response.text(304, "text/plain", "");
+                return DebugServer.Response.text(304, "text/plain", "").withHeader("ETag", etag);
             }
             return DebugServer.Response.text(
                     200,
                     "application/json",
-                    AlphaMediaIndex.toJson(pairs));
+                    AlphaMediaIndex.toJson(pairs)).withHeader("ETag", etag);
         }
         if (path.equals("/api/sha256")) {
             java.io.File root = android.os.Environment.getExternalStorageDirectory();

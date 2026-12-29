@@ -71,19 +71,33 @@ public class DebugServer {
         public final byte[] body;
         /** Streamed instead of body (large files from the card) */
         public final java.io.File file;
+        /** Optional extra HTTP response headers (e.g., ETag, Retry-After) */
+        public final Map<String, String> headers;
 
         public Response(int code, String type, byte[] body) {
-            this.code = code;
-            this.type = type;
-            this.body = body;
-            this.file = null;
+            this(code, type, body, null, new HashMap<String, String>());
         }
 
         public Response(java.io.File file) {
-            this.code = 200;
-            this.type = "application/octet-stream";
-            this.body = new byte[0];
+            this(200, "application/octet-stream", new byte[0], file, new HashMap<String, String>());
+        }
+
+        private Response(int code, String type, byte[] body, java.io.File file, Map<String, String> headers) {
+            this.code = code;
+            this.type = type;
+            this.body = body;
             this.file = file;
+            this.headers = headers;
+        }
+
+        /** Return a copy of this response with an additional header (strips CR/LF for safety). */
+        public Response withHeader(String name, String value) {
+            Map<String, String> next = new HashMap<String, String>(this.headers);
+            if (name != null && value != null) {
+                next.put(name.replace("\r", "").replace("\n", ""),
+                        value.replace("\r", "").replace("\n", ""));
+            }
+            return new Response(this.code, this.type, this.body, this.file, next);
         }
 
         public static Response text(int code, String type, String body) {
@@ -317,15 +331,22 @@ public class DebugServer {
             }
             OutputStream out = socket.getOutputStream();
             String reason = statusCode == 200 ? "OK" : statusCode == 206 ? "Partial Content"
-                    : statusCode == 202 ? "Accepted" : statusCode == 400 ? "Bad Request"
-                    : statusCode == 401 ? "Unauthorized" : statusCode == 404 ? "Not Found"
-                    : statusCode == 403 ? "Forbidden" : statusCode == 503 ? "Service Unavailable" : "Error";
+                    : statusCode == 202 ? "Accepted" : statusCode == 304 ? "Not Modified"
+                    : statusCode == 400 ? "Bad Request" : statusCode == 401 ? "Unauthorized"
+                    : statusCode == 403 ? "Forbidden" : statusCode == 404 ? "Not Found"
+                    : statusCode == 429 ? "Too Many Requests"
+                    : statusCode == 503 ? "Service Unavailable" : "Error";
+            StringBuilder customHeaders = new StringBuilder();
+            for (Map.Entry<String, String> entry : r.headers.entrySet()) {
+                customHeaders.append(entry.getKey()).append(": ").append(entry.getValue()).append("\r\n");
+            }
             long contentLength = fin != null ? rangeLength : r.body.length;
             String head = "HTTP/1.0 " + statusCode + " " + reason + "\r\n"
                     + "Content-Type: " + r.type + "\r\n"
                     + "Content-Length: " + contentLength + "\r\n"
                     + (r.file != null ? "Accept-Ranges: bytes\r\n" : "")
                     + extraHeaders
+                    + customHeaders.toString()
                     + "Cache-Control: no-store\r\n"
                     + "Connection: close\r\n\r\n";
             out.write(head.getBytes("UTF-8"));

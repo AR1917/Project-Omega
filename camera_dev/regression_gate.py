@@ -96,6 +96,9 @@ def evaluate(baseline, current_bench, test_count, *, suite_bench=None):
 
 
 def main():
+    import time
+
+    start = time.perf_counter()
     baseline = json.loads(BASELINE_PATH.read_text())
     sys.path.insert(0, str(ROOT / "computational"))
     import benchmark_cfa_inverse
@@ -104,7 +107,11 @@ def main():
     current_bench = benchmark_cfa_inverse.run()
     suite_bench = benchmark_cfa_suite.run() if "benchmark_cfa_suite_cases" in baseline else None
     test_count = count_collected_tests()
+    elapsed = time.perf_counter() - start
     failures = evaluate(baseline, current_bench, test_count, suite_bench=suite_bench)
+    max_seconds = baseline.get("max_gate_seconds")
+    if max_seconds is not None and elapsed > float(max_seconds):
+        failures.append(f"Gate runtime regressed: {elapsed:.2f}s > {float(max_seconds):.2f}s")
     if failures:
         print("NON-REGRESSION GATE FAILED:", file=sys.stderr)
         for msg in failures:
@@ -112,7 +119,7 @@ def main():
         return 1
     suite_count = len(baseline.get("benchmark_cfa_suite_cases", {}))
     print(
-        f"NON-REGRESSION GATE PASSED: {len(baseline['cfa_inverse_cases'])} inverse cases, "
+        f"NON-REGRESSION GATE PASSED ({elapsed:.2f}s): {len(baseline['cfa_inverse_cases'])} inverse cases, "
         f"{suite_count} suite scenes, and {test_count} Python tests meet or exceed baseline."
     )
     return 0
