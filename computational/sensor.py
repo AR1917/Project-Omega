@@ -145,3 +145,18 @@ def apply_vignetting_correction(mosaic, flat_field, *, white=16383):
     sat = mosaic >= white
     res[sat] = mosaic[sat]
     return res
+
+
+def optical_black_pedestal(border, *, white=16383):
+    """Median pedestal per row and column parity from a masked sensor strip."""
+    a = np.asarray(border)
+    if a.ndim != 2 or a.dtype != np.uint16 or a.shape[1] < 8 or not 0 < white <= 65535:
+        raise ValueError("Expected a uint16 masked sensor strip with eight or more columns")
+    rows = []
+    for phase in (0, 1):
+        active = a[:, phase::2].astype(float)
+        valid = active < white
+        if np.any(valid.sum(axis=1) < 3):
+            raise ValueError("Insufficient unclipped optical-black samples")
+        rows.append(np.nanmedian(np.where(valid, active, np.nan), axis=1))
+    return np.column_stack(rows)

@@ -25,6 +25,7 @@ def fuse(reference, source, shift, *, noise_dn, white, reference_origin=(0, 0),
     support = np.zeros(reference.shape, bool)
     reasons = {name: np.zeros(reference.shape, bool) for name in
                ("border", "saturation", "photometric_disagreement", "interpolation_variation")} if return_diagnostics else None
+    confidence = np.zeros(reference.shape, np.float32) if return_diagnostics else None
     for ry in range(2):
         for rx in range(2):
             sy = (ry + reference_origin[0] - source_origin[0]) % 2
@@ -69,6 +70,11 @@ def fuse(reference, source, shift, *, noise_dn, white, reference_origin=(0, 0),
                 # Reject neighborhoods whose variation is too large to safely interpolate.
                 valid &= high.astype(np.int32)-low <= 8*noise_dn
                 out = output[ry+2*start:ry+2*end:2, rx::2]
+                if return_diagnostics:
+                    contrast = high.astype(np.int32)-low
+                    score = (1-np.minimum(abs(estimate-base)/(3*noise_dn), 1)) * (
+                        1-np.minimum(contrast/(8*noise_dn), 1))
+                    confidence[sl] = np.where(valid, score, 0)
                 out[valid] = np.rint((base[valid]+estimate[valid])/2).astype(np.uint16)
                 support[ry+2*start:ry+2*end:2, rx::2] = valid
     if return_diagnostics:
@@ -80,7 +86,8 @@ def fuse(reference, source, shift, *, noise_dn, white, reference_origin=(0, 0),
             exclusive[name] = int((remaining & mask).sum())
             remaining &= ~mask
         exclusive["other"] = int(remaining.sum())
-        return output, support, {"reason_masks": reasons,
+        return output, support, {"reason_masks": reasons, "source_confidence": confidence,
+                                 "reference_fallback": ~support,
                                  "exclusive_counts": exclusive,
                                  "overlapping_counts": {k: int(v.sum()) for k,v in reasons.items()}}
     return output, support

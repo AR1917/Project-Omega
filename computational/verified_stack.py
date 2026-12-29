@@ -1,4 +1,7 @@
 """Desktop equal-exposure stack with conservative motion rejection and support reporting."""
+import hashlib
+import json
+from pathlib import Path
 import numpy as np
 import cv2
 from reconstruction import translation, rgb
@@ -17,3 +20,29 @@ def fuse(frames,threshold=.035):
         if ok.mean()<.5: continue
         weight=ok.astype(np.float32)*conf; total+=aligned*weight[...,None]; support+=weight; accepted+=1
     return total/support[...,None],support,accepted
+
+
+
+def write_stack_manifest(path, sources, frame_order):
+    """Record file hashes and reject duplicate or reversed capture ordinals."""
+    sources = [Path(p) for p in sources]
+    order = list(frame_order)
+    if (len(sources) < 2 or len(sources) != len(order)
+            or any(type(n) is not int or n < 0 for n in order)
+            or any(a >= b for a,b in zip(order, order[1:]))):
+        raise ValueError("Frame ordinals must increase strictly")
+
+    def record():
+        rows = []
+        for source, number in zip(sources, order):
+            with source.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            rows.append(dict(file=source.name, ordinal=number, sha256=digest))
+        return rows
+
+    rows = record()
+    if len({r["sha256"] for r in rows}) != len(rows) or record() != rows:
+        raise ValueError("Duplicated or changed source files")
+    with Path(path).open("x") as stream:
+        json.dump(dict(schema=1, frames=rows), stream, indent=2)
+    return rows

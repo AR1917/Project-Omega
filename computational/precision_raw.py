@@ -97,3 +97,13 @@ def review_bundle(dest,reference,candidate,provenance):
         os.link(tmp,p)
     finally: os.unlink(tmp)
     return report
+
+
+def shadow_precision(samples):
+    """Compare float32 and float64 means with an exact uint16 accumulator."""
+    a = np.asarray(samples)
+    if a.ndim < 2 or a.dtype != np.uint16 or a.shape[0] < 2 or a.max() > 64:
+        raise ValueError("Expected a shadow burst in 0–64 DN")
+    exact = a.sum(axis=0, dtype=np.uint64)/len(a)
+    return {name: float(np.max(np.abs(a.mean(axis=0, dtype=dtype)-exact)))
+            for name, dtype in (("float32_max_dn", np.float32), ("float64_max_dn", np.float64))}

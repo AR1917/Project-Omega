@@ -97,3 +97,16 @@ def main():
     finally:os.unlink(tmp)
 
 if __name__=='__main__':main()
+
+
+def tone_ramp_artifacts(reference, candidate, *, shadow_limit=.05, highlight_start=.8):
+    """Detect reversals in a known ascending ramp and newly crushed shadows."""
+    a, b = np.asarray(reference, float), np.asarray(candidate, float)
+    if (a.ndim != 1 or a.shape != b.shape or len(a) < 2
+            or not np.isfinite(a).all() or not np.isfinite(b).all()
+            or a.min() < 0 or a.max() > 1 or np.any(np.diff(a) < 0)
+            or not 0 < shadow_limit < highlight_start < 1):
+        raise ValueError("Expected a normalized ascending reference ramp")
+    return dict(highlight_reversals=int(np.sum((a[1:] >= highlight_start)&(np.diff(b) < 0))),
+                crushed_shadows=int(np.sum((a > 0)&(a <= shadow_limit)&(b <= 0))),
+                out_of_range=int(np.sum((b < 0)|(b > 1))))

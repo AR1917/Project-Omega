@@ -1,0 +1,27 @@
+{
+  "cases": [
+    {
+      "angular_frequency": 0.15,
+      "rms_dn": {
+        "bicubic": 0.32642752147735205,
+        "area": 0.11883786655344476
+      }
+    },
+    {
+      "angular_frequency": 0.6,
+      "rms_dn": {
+        "bicubic": 1.0738275164535331,
+        "area": 0.6375932841817382
+      }
+    },
+    {
+      "angular_frequency": 1.4,
+      "rms_dn": {
+        "bicubic": 11.840325193446148,
+        "area": 12.088588701469147
+      }
+    }
+  ],
+  "latent_samples": "point sampled",
+  "noise": "none"
+}

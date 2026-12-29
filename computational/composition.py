@@ -63,7 +63,11 @@ def valid(c,w,h,boxes,min_pixels,min_fraction):
 
 def propose(a,analysis,format='original',aggression=0.,min_pixels=8_000_000,preferences=None,limit=8):
     if format not in FORMATS or not 0<=aggression<=1 or min_pixels<1: raise ValueError('Invalid settings')
-    h,w=a.shape[:2]; ratio=FORMATS[format] or w/h; sal=analysis['saliency']; sh,sw=sal.shape; scale=min(1,180/max(sh,sw)); sal=cv2.resize(sal,(max(1,round(sw*scale)),max(1,round(sh*scale))),interpolation=cv2.INTER_AREA); sh,sw=sal.shape; total=float(sal.sum()); out=[]; seen=set(); fraction=1-.65*aggression
+    h,w=a.shape[:2]
+    ratio=FORMATS[format] or w/h
+    if aggression == 0 and abs(w-ratio*h) > max(1.,ratio):
+        return []
+    sal=analysis['saliency']; sh,sw=sal.shape; scale=min(1,180/max(sh,sw)); sal=cv2.resize(sal,(max(1,round(sw*scale)),max(1,round(sh*scale))),interpolation=cv2.INTER_AREA); sh,sw=sal.shape; total=float(sal.sum()); out=[]; seen=set(); fraction=1-.65*aggression
     for scale in np.linspace(1,math.sqrt(fraction),6):
         cw=min(w,round(min(w,h*ratio)*scale)); ch=min(h,round(cw/ratio))
         for x in np.linspace(0,w-cw,9):

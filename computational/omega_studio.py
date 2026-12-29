@@ -2,9 +2,7 @@
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
-import shutil
 import tempfile
 import warnings
 
@@ -12,9 +10,20 @@ import cv2
 import numpy as np
 import tifffile
 
-from focus_stack import fuse
-from handheld_overlay import compare_transforms
-from real_pair_overlay import decode
+if __package__:
+    from .focus_stack import align_breathing, fuse
+    from .handheld_overlay import compare_transforms
+    from .real_pair_overlay import decode
+else:
+    from focus_stack import align_breathing, fuse
+    from handheld_overlay import compare_transforms
+    from real_pair_overlay import decode
+
+
+if __package__:
+    from .atomic_output import publish_directory
+else:
+    from atomic_output import publish_directory
 
 
 def read(path):
@@ -91,7 +100,8 @@ def register(ref, src, *, min_overlap=0.05, max_cond=1e4):
         model=model, transform=transform.tolist(), overlap=overlap)
 
 
-def combine(images, masks, mode, exposures=None):
+def combine(images, masks, mode, exposures=None, *, confidence=None,
+            defect_masks=None, return_confidence=False, smooth_depth=False):
     """Process aligned strips including a halo for focus scoring.
 
     Unsupported samples are excluded from scoring and fusion. Regions with no
@@ -107,17 +117,43 @@ def combine(images, masks, mode, exposures=None):
     if mode == 'hdr' and (exposures is None or len(exposures) != len(images)
                           or not np.isfinite(exposures).all() or min(exposures) <= 0):
         raise ValueError("HDR needs one positive relative exposure per frame")
+    if exposures is not None and (np.shape(exposures) != (len(images),)
+                                  or not np.isfinite(exposures).all() or min(exposures) <= 0):
+        raise ValueError("Expected positive finite exposure ratios")
+    for maps, is_defect in ((confidence, False), (defect_masks, True)):
+        if maps is not None and (len(maps) != len(images) or any(
+                a.shape != ref.shape[:2] or
+                (a.dtype != bool if is_defect else
+                 (not np.isfinite(a).all() or a.min() < 0 or a.max() > 1))
+                for a in maps)):
+            raise ValueError("Invalid confidence or defect map")
     if mode == 'clean' and len(images) < 3:
         raise ValueError("Clean plate needs three or more frames")
     out = np.empty_like(ref, dtype=np.float32)
+    confidence_out = np.zeros(ref.shape[:2], np.float32) if return_confidence else None
+    ratios = (np.asarray(exposures, np.float64) / exposures[0]).astype(np.float32) if exposures is not None else None
+    if ratios is not None and (not np.isfinite(ratios).all() or np.any(ratios <= 0)):
+        raise ValueError("Exposure ratio outside float32 range")
     for start in range(0, len(ref), 128):
         top = max(0, start-16)
         roi = slice(top, start+144)
         stack = np.stack([a[roi] for a in images]).astype(np.float32)
         valid = np.stack([m[roi] for m in masks])[..., None]
+        if defect_masks is not None:
+            valid &= ~np.stack([m[roi] for m in defect_masks])[..., None]
+        weight = valid.astype(np.float32)
+        if confidence is not None:
+            weight *= np.stack([m[roi] for m in confidence])[..., None]
+            valid &= weight > 0
+        if ratios is not None and mode in ("nd", "clean", "focus"):
+            stack /= ratios[:, None, None, None]
+        valid &= np.isfinite(stack).all(axis=-1, keepdims=True)
+        weight = np.where(valid, weight, 0)
         support = valid.sum(axis=0)
         safe_stack = np.where(valid, stack, 0.0)
-        mean_valid = np.divide(safe_stack.sum(axis=0), np.maximum(support, 1), out=stack[0].copy())
+        denominator = weight.sum(0)
+        mean_valid = np.divide((safe_stack*weight).sum(0), denominator, out=stack[0].copy(),
+                               where=denominator > 0)
         fallback = np.where(valid[0], stack[0], np.where(support > 0, mean_valid, stack[0]))
         nan_stack = np.where(valid, stack, np.nan)
         with warnings.catch_warnings():
@@ -125,11 +161,20 @@ def combine(images, masks, mode, exposures=None):
             if mode == 'focus':
                 scored = [np.where(valid[i], stack[i], fallback)
                           for i in range(len(stack))]
-                patch = fuse(scored)
+                patch = fuse(scored, confidence=weight[...,0], smooth_depth=smooth_depth)
                 interior = cv2.erode(valid.all(0).squeeze(-1).astype(np.uint8), np.ones((13,13), np.uint8))
                 patch[interior == 0] = fallback[interior == 0]
             elif mode == 'clean':
-                patch = np.where(support >= 3, np.nanmedian(nan_stack, axis=0), fallback)
+                if confidence is None:
+                    median = np.nanmedian(nan_stack, axis=0)
+                else:
+                    safe = np.where(valid, stack, np.inf)
+                    order = np.argsort(safe, axis=0)
+                    sorted_values = np.take_along_axis(safe, order, axis=0)
+                    ranked_weight = np.take_along_axis(np.broadcast_to(weight, stack.shape), order, axis=0)
+                    midway = (np.cumsum(ranked_weight, axis=0) >= .5*denominator).argmax(0)
+                    median = np.take_along_axis(sorted_values, midway[None], axis=0)[0]
+                patch = np.where(support >= 3, median, fallback)
             elif mode == 'nd':
                 patch = np.where(support > 0, mean_valid, fallback)
             elif mode == 'trails':
@@ -139,20 +184,21 @@ def combine(images, masks, mode, exposures=None):
                 ranked = np.where(valid, stack, fallback)
                 patch = np.take_along_axis(ranked, brightness.argmax(0)[None,...,None], axis=0)[0]
             elif mode == 'hdr':
-                ratios = np.asarray(exposures, np.float32)[:, None, None, None]/exposures[0]
-                linear = nan_stack/ratios
+                radiometric = ratios[:, None, None, None]
+                linear = nan_stack/radiometric
                 usable = valid & (stack.max(-1, keepdims=True)<65000)
                 agreement = (abs(linear-stack[0]) <= 128+.08*stack[0]).all(-1, keepdims=True)
-                weights = np.where(usable & (agreement | ~usable[0]), ratios, 0)
+                weights = np.where(usable & (agreement | ~usable[0]), radiometric, 0)
                 patch = np.divide(np.nansum(linear*weights, axis=0), weights.sum(0),
                                   out=fallback.copy(), where=weights.sum(0)>0)
             else:
                 raise ValueError("Unknown mode")
         out[start:start+128] = patch[start-top:start-top+128]
-    uncovered = ~np.stack(masks).any(axis=0)
-    if uncovered.any():
-        out[uncovered] = ref[uncovered]
-    return out
+        if confidence_out is not None:
+            confidence_out[start:start+128] = (denominator[..., 0]/len(images))[start-top:start-top+128]
+        if not np.isfinite(out[start:start+128]).all():
+            raise ValueError("Stack produced nonfinite output")
+    return (out, confidence_out) if return_confidence else out
 
 
 def diversity(shifts):
@@ -170,13 +216,21 @@ def main():
     parser.add_argument("mode", choices=["overlay","focus","clean","nd","trails","hdr"])
     parser.add_argument("target", type=Path)
     parser.add_argument("files", type=Path, nargs="+")
+    parser.add_argument("--focus-breathing", action="store_true")
+    parser.add_argument("--smooth-depth", action="store_true")
     parser.add_argument("--aligned", action="store_true", help="Inputs already share pixel coordinates")
     parser.add_argument("--exposures", nargs="+", type=float)
+    parser.add_argument("--min-overlap", type=float, default=.05)
+    parser.add_argument("--max-cond", type=float, default=1e4)
+    parser.add_argument("--confidence", type=Path, nargs="+", help="Aligned float maps in [0,1]")
+    parser.add_argument("--defects", type=Path, nargs="+", help="Aligned binary defect maps")
     args = parser.parse_args()
     if len(args.files)<2 or args.target.exists() or args.target.is_symlink():
         parser.error("Use at least two frames and a new output folder")
     if args.mode == "overlay" and len(args.files)!=2:
         parser.error("Overlay compares exactly two frames")
+    if (args.focus_breathing and (args.mode != "focus" or args.aligned)) or (args.smooth_depth and args.mode != "focus"):
+        parser.error("Focus options require a compatible focus stack")
     hashes = [hashlib.sha256(p.read_bytes()).hexdigest() for p in args.files]
     if len(set(hashes)) != len(hashes):
         parser.error("Duplicate input frames")
@@ -189,8 +243,13 @@ def main():
             if image.shape != images[0].shape:
                 parser.error("Aligned inputs require equal shapes")
             valid, info = masks[0], dict(model="user_aligned")
+        elif args.focus_breathing:
+            image, valid, scale = align_breathing(images[0], image)
+            if valid.mean()<args.min_overlap:
+                parser.error("Insufficient focus-stack overlap")
+            info = dict(model="focus_breathing", scale=scale, overlap=float(valid.mean()))
         else:
-            image, valid, info = register(images[0], image)
+            image, valid, info = register(images[0], image, min_overlap=args.min_overlap, max_cond=args.max_cond)
         images.append(image)
         masks.append(valid)
         transforms.append(info)
@@ -204,23 +263,27 @@ def main():
             result = np.where(masks[1][...,None], cv2.addWeighted(images[0], .5, images[1], .5, 0), images[0])
             viewer(images, masks[1], folder)
         else:
-            result = combine(images, masks, args.mode, args.exposures)
-        tifffile.imwrite(folder/"result.tiff", result, photometric="rgb")
+            weight_maps = None if args.confidence is None else list(map(tifffile.imread, args.confidence))
+            defect_maps = None if args.defects is None else [tifffile.imread(p) != 0 for p in args.defects]
+            result, confidence = combine(images, masks, args.mode, args.exposures,
+                                         confidence=weight_maps, defect_masks=defect_maps,
+                                         return_confidence=True, smooth_depth=args.smooth_depth)
+            tifffile.imwrite(folder/"confidence.tiff", confidence)
+        from xml.sax.saxutils import escape
+
+        provenance = escape(json.dumps(dict(mode=args.mode, source_sha256=hashes)))
+        xmp = ('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF '
+               'xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description '
+               'xmlns:omega="urn:project-omega:provenance:1" rdf:about="">'
+               f'<omega:source>{provenance}</omega:source></rdf:Description></rdf:RDF></x:xmpmeta>').encode()
+        tifffile.imwrite(folder/"result.tiff", result, photometric="rgb", software="Project Omega 0.1.0",
+                         extratags=[(700, "B", len(xmp), xmp, False)])
         tifffile.imwrite(folder/"support.tiff", np.sum(masks, axis=0, dtype=np.uint16))
         if hashes != [hashlib.sha256(p.read_bytes()).hexdigest() for p in args.files]:
             raise ValueError("Input changed")
         (folder/"report.json").write_text(json.dumps(dict(mode=args.mode, source_sha256=hashes,
             exposures=args.exposures, transforms=transforms, units="linear RGB codes"), indent=2))
-        try:
-            os.mkdir(args.target)
-        except FileExistsError as exc:
-            raise FileExistsError(f"Target already exists: {args.target}") from exc
-        try:
-            for item in folder.iterdir():
-                os.replace(item, args.target / item.name)
-        except Exception:
-            shutil.rmtree(args.target, ignore_errors=True)
-            raise
+        publish_directory(folder, args.target)
 
 
 def viewer(images, valid, folder):

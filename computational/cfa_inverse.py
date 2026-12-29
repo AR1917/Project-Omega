@@ -1,4 +1,5 @@
 """Small desktop joint inverse experiment on the four reference CFA lattices."""
+import cv2
 import numpy as np
 
 
@@ -16,7 +17,7 @@ def _catmull_rom(t):
 
 def _observation_with_footprint(shape, shift, *, kernel="bicubic"):
     """Build forward/adjoint operators plus sampling footprint metadata."""
-    if kernel not in ("bilinear", "bicubic"):
+    if kernel not in ("bilinear", "bicubic", "area"):
         raise ValueError(f"Unsupported interpolation kernel: {kernel}")
     shift = np.asarray(shift, dtype=float)
     y, x = np.indices(shape, dtype=float)
@@ -24,7 +25,7 @@ def _observation_with_footprint(shape, shift, *, kernel="bicubic"):
     x -= shift[1]
 
     is_integer = np.allclose(shift, np.round(shift), atol=1e-9)
-    if is_integer:
+    if is_integer and kernel != "area":
         iy = np.round(y).astype(int)
         ix = np.round(x).astype(int)
         valid = (iy >= 0) & (ix >= 0) & (iy < shape[0]) & (ix < shape[1])
@@ -40,23 +41,41 @@ def _observation_with_footprint(shape, shift, *, kernel="bicubic"):
                             for a in range(2) for b in range(2)])
     else:
         iy, ix = np.floor(y).astype(int), np.floor(x).astype(int)
-        valid = (iy >= 1) & (ix >= 1) & (iy + 2 < shape[0]) & (ix + 2 < shape[1])
+        # A Bayer phase has spacing two sensor pixels. Its pixel aperture is
+        # half that spacing. Gauss integration evaluates the cubic over it.
+        offsets = np.arange(-2, 4) if kernel == "area" else np.arange(-1, 3)
+        valid = ((iy + offsets[0] >= 0) & (ix + offsets[0] >= 0)
+                 & (iy + offsets[-1] < shape[0]) & (ix + offsets[-1] < shape[1]))
         fy, fx = (y - iy)[valid], (x - ix)[valid]
-        offsets = (-1, 0, 1, 2)
-        wy = [_catmull_rom(fy - o) for o in offsets]
-        wx = [_catmull_rom(fx - o) for o in offsets]
+        if kernel == "area":
+            nodes, coeff = np.polynomial.legendre.leggauss(8)
+            def integrated(fraction):
+                # Split at cubic knots so the quadrature is exact on each piece.
+                center = fraction[None, :] - offsets[:, None]
+                ends = (center-.25, np.clip(np.floor(center+.25), center-.25, center+.25),
+                        center+.25)
+                result = np.zeros_like(center)
+                for lo, hi in zip(ends, ends[1:]):
+                    for node, weight in zip(nodes, coeff):
+                        result += weight*(hi-lo)*_catmull_rom(lo+(hi-lo)*(node+1)/2)
+                return result
+            wy, wx = integrated(fy), integrated(fx)
+        else:
+            wy = _catmull_rom(fy - offsets[:, None])
+            wx = _catmull_rom(fx - offsets[:, None])
+        # Keep the separable footprint in phase-lattice order.
         indices = np.stack([((iy[valid] + oy) * shape[1] + ix[valid] + ox)
                             for oy in offsets for ox in offsets])
-        weights = np.stack([wy_i * wx_j for wy_i in wy for wx_j in wx])
+        weights = (wy[:, None] * wx[None, :]).reshape(len(offsets)**2, len(fy)) if len(fy) else np.empty((len(offsets)**2, 0))
 
     def forward(plane):
-        return (weights * plane.ravel()[indices]).sum(axis=0)
+        return np.einsum("ij,ij->j", weights, plane.ravel()[indices])
 
     def adjoint(samples):
         return np.bincount(indices.ravel(), (weights * samples).ravel(),
                            minlength=np.prod(shape)).reshape(shape)
 
-    return forward, adjoint, valid, indices, is_integer
+    return forward, adjoint, valid, indices, is_integer and kernel != "area"
 
 
 def observation(shape, shift, *, kernel="bicubic"):
@@ -100,16 +119,43 @@ def _psf_blur_2d(plane, sigma):
     offsets = np.arange(-rad, rad + 1, dtype=float)
     kernel = np.exp(-0.5 * (offsets / sigma)**2)
     kernel /= kernel.sum()
-    pad_y = np.pad(plane, ((rad, rad), (0, 0)), mode="edge")
-    out_y = sum(w * pad_y[i:i + plane.shape[0], :] for i, w in enumerate(kernel))
-    pad_x = np.pad(out_y, ((0, 0), (rad, rad)), mode="edge")
-    return sum(w * pad_x[:, i:i + plane.shape[1]] for i, w in enumerate(kernel))
+    return cv2.sepFilter2D(plane, -1, kernel, kernel, borderType=cv2.BORDER_REFLECT)
+
+
+def _phase_levels(value):
+    levels = np.asarray(value, dtype=float)
+    if levels.ndim == 0:
+        return np.repeat(levels, 4)
+    if levels.shape != (4,):
+        raise ValueError("Expected scalar or four phase levels in array order")
+    return levels
+
+
+def _edge_laplacian(plane, movable, delta):
+    vertical = 1 / np.hypot(1, np.diff(plane, axis=0)/delta)
+    horizontal = 1 / np.hypot(1, np.diff(plane, axis=1)/delta)
+    vertical *= movable[:-1] & movable[1:]
+    horizontal *= movable[:, :-1] & movable[:, 1:]
+
+    def apply(correction):
+        result = np.zeros_like(correction)
+        dy = vertical*np.diff(correction, axis=0)
+        dx = horizontal*np.diff(correction, axis=1)
+        result[:-1] -= dy
+        result[1:] += dy
+        result[:, :-1] -= dx
+        result[:, 1:] += dx
+        return result
+
+    return apply
 
 
 def reconstruct(frames, shifts, *, white, noise_dn, iterations=16, kernel="bicubic",
                 robust="hard", noise_model=None, psf_sigma=0.0,
                 cross_channel_weight=0.0, channel_shifts=None,
-                defect_mask=None, black_level=0.0, highlight_knee=False):
+                defect_mask=None, black_level=0.0, highlight_knee=False,
+                optical_psf=None, regularization=0.0, edge_scale_dn=24.0,
+                return_diagnostics=False):
     """Solve reference-anchored weighted least squares using conjugate gradients.
 
     Input mosaics share shape, origin, exposure and calibration. Conflicting
@@ -119,10 +165,12 @@ def reconstruct(frames, shifts, *, white, noise_dn, iterations=16, kernel="bicub
     unless ``highlight_knee=True`` propagates unclipped multi-frame evidence.
     """
     frames, shifts = tuple(frames), tuple(shifts)
+    whites = _phase_levels(white)
     if (len(frames) < 2 or len(frames) != len(shifts) or tuple(shifts[0]) != (0, 0)
             or frames[0].ndim != 2 or min(frames[0].shape) < 4
             or any(a.shape != frames[0].shape or a.dtype != np.uint16 for a in frames)
-            or not np.isfinite(shifts).all() or not 0 < noise_dn < white <= 65535):
+            or not np.isfinite(shifts).all() or not np.isfinite(whites).all() or not 0 < noise_dn < whites.min()
+            or whites.max() > 65535):
         raise ValueError("Invalid matched CFA observations or calibration")
     if not np.isfinite(psf_sigma) or psf_sigma < 0.0 or not (np.isfinite(cross_channel_weight) and 0.0 <= cross_channel_weight <= 1.0):
         raise ValueError("Invalid PSF or cross-channel coupling settings")
@@ -138,14 +186,18 @@ def reconstruct(frames, shifts, *, white, noise_dn, iterations=16, kernel="bicub
             raise ValueError("Per-frame defect_mask must match frames count and shape")
         good_masks = [~m for m in d_list]
 
-    if np.ndim(black_level) == 0:
-        blacks = (float(black_level),) * 4
-    elif len(black_level) == 4:
-        blacks = tuple(float(v) for v in black_level)
-    else:
-        raise ValueError("black_level must be a scalar or 4-element tuple")
-    if not all(np.isfinite(b) and 0.0 <= b < white for b in blacks):
+    blacks = _phase_levels(black_level)
+    if not np.isfinite(blacks).all() or np.any((blacks < 0) | (blacks >= whites)):
         raise ValueError("black_level values must be finite and in [0, white)")
+    if not np.isfinite([regularization, edge_scale_dn]).all() or regularization < 0 or edge_scale_dn <= 0:
+        raise ValueError("Invalid edge regularization")
+    if optical_psf is not None:
+        optical_psf = np.asarray(optical_psf, dtype=float)
+        if (optical_psf.ndim != 2 or any(n % 2 != 1 or n > 31 for n in optical_psf.shape)
+                or not np.isfinite(optical_psf).all() or optical_psf.min() < 0
+                or optical_psf.sum() <= 0 or psf_sigma != 0):
+            raise ValueError("Supply one finite, nonnegative, odd-sized optical PSF")
+        optical_psf = optical_psf / optical_psf.sum()
     if isinstance(iterations, bool) or not isinstance(iterations, (int, np.integer)) or int(iterations) < 1:
         raise ValueError("iterations must be an integer >= 1")
     if channel_shifts is not None:
@@ -162,6 +214,7 @@ def reconstruct(frames, shifts, *, white, noise_dn, iterations=16, kernel="bicub
 
     result = frames[0].astype(float)
     good_ref = good_masks[0]
+    diagnostics = []
 
     # Precompute green-channel curvature proxy when cross-channel coupling is requested (#4)
     green_curv_map = None
@@ -177,7 +230,7 @@ def reconstruct(frames, shifts, *, white, noise_dn, iterations=16, kernel="bicub
         black = blacks[p_idx]
         plane = result[y::2, x::2] - black
         plane_good = good_ref[y::2, x::2]
-        white_adj = white - black
+        white_adj = whites[p_idx] - black
         movable = (plane < white_adj) & plane_good
         terms = []
         rhs = np.zeros_like(plane)
@@ -189,7 +242,14 @@ def reconstruct(frames, shifts, *, white, noise_dn, iterations=16, kernel="bicub
                 plane.shape, eff_shift, kernel=kernel)
             if not np.any(valid):
                 continue
-            if psf_sigma > 0.0:
+            if optical_psf is not None:
+                def forward(p, _f=fwd_raw):
+                    return _f(cv2.filter2D(p, -1, optical_psf, borderType=cv2.BORDER_CONSTANT))
+
+                def adjoint(s, _a=adj_raw):
+                    return cv2.filter2D(_a(s), -1, optical_psf[::-1, ::-1],
+                                        borderType=cv2.BORDER_CONSTANT)
+            elif psf_sigma > 0.0:
                 def forward(p, _f=fwd_raw, _s=psf_sigma):
                     return _f(_psf_blur_2d(p, _s))
                 def adjoint(s, _a=adj_raw, _s=psf_sigma):
@@ -202,7 +262,12 @@ def reconstruct(frames, shifts, *, white, noise_dn, iterations=16, kernel="bicub
             src_good = good_masks[frame_idx][y::2, x::2][valid]
             pred = forward(plane)
             residual = source - pred
-            mov_ok = np.all(movable.ravel()[indices], axis=0)
+            usable = movable
+            if optical_psf is not None:
+                footprint = optical_psf.shape
+                usable = cv2.erode(movable.astype(np.uint8), np.ones(footprint, np.uint8),
+                                   borderType=cv2.BORDER_CONSTANT, borderValue=0).astype(bool)
+            mov_ok = np.all(usable.ravel()[indices], axis=0)
             sigma = _pixel_noise(pred, noise_dn, noise_model)
             if is_integer:
                 var_conf = 1.0
@@ -226,26 +291,35 @@ def reconstruct(frames, shifts, *, white, noise_dn, iterations=16, kernel="bicub
             terms.append((forward, adjoint, weights))
 
         if not terms:
+            diagnostics.append(dict(phase=p_idx, iterations=0, residual_norm=0., converged=False,
+                                    supported=False))
             continue
+        penalty = _edge_laplacian(plane, movable, edge_scale_dn) if regularization else None
         correction = np.zeros_like(plane)
         residual = rhs.copy()
         direction = residual.copy()
         energy = np.sum(residual**2)
+        steps = 0
         for _ in range(iterations):
             if energy < 1e-18:
                 break
             applied = direction.copy()
             for forward, adjoint, weights in terms:
                 applied += adjoint(weights * forward(direction))
+            if penalty is not None:
+                applied += regularization*penalty(direction)
             denom = np.sum(direction * applied)
             if denom <= 1e-18:
                 break
+            steps += 1
             step = energy / denom
             correction += step * direction
             residual -= step * applied
             next_energy = np.sum(residual**2)
             direction = residual + (next_energy / energy) * direction
             energy = next_energy
+        diagnostics.append(dict(phase=p_idx, iterations=steps, residual_norm=float(np.sqrt(energy)),
+                                converged=bool(energy < 1e-18), supported=bool(terms)))
         changed = movable & (correction != 0)
         updated = plane.copy()
         updated[changed] = np.clip(plane[changed] + correction[changed], 0.0, np.ceil(white_adj) - 1.0)
@@ -275,27 +349,50 @@ def reconstruct(frames, shifts, *, white, noise_dn, iterations=16, kernel="bicub
                         updated[has_ok] = np.clip(np.nanmedian(stack_h[:, has_ok], axis=0), 0.0, np.ceil(white_adj) - 1.0)
 
         result[y::2, x::2] = updated + black
-    return result
+    return (result, diagnostics) if return_diagnostics else result
 
 
 def reconstruct_tiled(frames, shifts, *, white, noise_dn, iterations=16,
-                      robust="hard", tile_size=512):
+                      robust="hard", tile_size=512, tile_channel_shifts=None, **options):
     """Solve overlapping even-aligned patches. Independent CG steps can differ slightly."""
     frames, shifts = tuple(frames), tuple(shifts)
     if (not frames or len(frames) != len(shifts) or tile_size < 32 or tile_size % 2
             or any(f.shape != frames[0].shape for f in frames)
             or not np.isfinite(shifts).all() or np.max(np.abs(shifts)) > 64):
         raise ValueError("Invalid tile size, frames or shifts")
+    if tile_channel_shifts is not None and "channel_shifts" in options:
+        raise ValueError("Use a constant shift or a tile calibration callback")
     height, width = frames[0].shape
+    diagnostics = []
     result = np.empty((height, width), dtype=np.float64)
     # Bicubic normal operator spreads by three same-color sites per iteration.
     margin = 2*int(np.ceil(np.max(np.abs(shifts))/2)) + 6*(iterations+1)
+    psf = options.get("optical_psf")
+    psf_radius = max(np.shape(psf))//2 if psf is not None else int(np.ceil(2.5*options.get("psf_sigma", 0)))
+    margin += 8*(iterations+1) if options.get("kernel") == "area" else 0
+    margin += 8*psf_radius*(iterations+1)
     for y in range(0, height, tile_size):
         for x in range(0, width, tile_size):
             top, left = max(0, y-margin), max(0, x-margin)
             bottom, right = min(height, y+tile_size), min(width, x+tile_size)
             patch = np.s_[top:bottom+margin, left:right+margin]
+            local = dict(options)
+            if tile_channel_shifts is not None:
+                local["channel_shifts"] = tile_channel_shifts((y+bottom-1)/2, (x+right-1)/2)
+                if np.max(np.abs(local["channel_shifts"])) > 16:
+                    raise ValueError("Tile CA shifts exceed supported range")
+            if local.get("channel_shifts") is not None and np.max(np.abs(local["channel_shifts"])) > 16:
+                raise ValueError("CA shifts exceed supported range")
+            if local.get("channel_shifts") is not None:
+                patch = np.s_[max(0, top-16):bottom+margin+16, max(0, left-16):right+margin+16]
+                top, left = patch[0].start, patch[1].start
+            if local.get("defect_mask") is not None:
+                mask = local["defect_mask"]
+                local["defect_mask"] = mask[patch] if isinstance(mask, np.ndarray) else [m[patch] for m in mask]
             solved = reconstruct([f[patch] for f in frames], shifts, white=white,
-                                 noise_dn=noise_dn, iterations=iterations, robust=robust)
+                                 noise_dn=noise_dn, iterations=iterations, robust=robust, **local)
+            if local.get("return_diagnostics"):
+                solved, phases = solved
+                diagnostics.append(dict(origin_yx=[y, x], phases=phases))
             result[y:bottom, x:right] = solved[y-top:bottom-top, x-left:right-left]
-    return result
+    return (result, diagnostics) if options.get("return_diagnostics") else result

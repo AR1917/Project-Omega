@@ -8,10 +8,12 @@ def tiled(image, operation, rows=128, halo=0, out=None):
     if a.ndim!=3 or a.shape[-1]!=3 or not isinstance(rows,int) or rows<1 or not isinstance(halo,int) or halo<0: raise ValueError('Invalid tile geometry')
     if out is None: out=np.empty(a.shape,np.float32)
     if out.shape!=a.shape or np.shares_memory(a,out) or not np.issubdtype(out.dtype,np.floating): raise ValueError('Invalid destination')
+    if not np.isfinite(a).all(): raise ValueError("Non-finite source")
     for y in range(0,len(a),rows):
         end=min(y+rows,len(a)); lo=max(0,y-halo); hi=min(len(a),end+halo)
         b=np.asarray(operation(a[lo:hi].copy()))
         if b.shape!=a[lo:hi].shape or not np.isfinite(b).all(): raise ValueError('Invalid tile result')
+        if np.max(np.abs(b),initial=0)>np.finfo(out.dtype).max: raise ValueError("Tile result exceeds destination range")
         out[y:end]=b[y-lo:end-lo]
     return out
 

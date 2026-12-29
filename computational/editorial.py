@@ -6,7 +6,10 @@ import cv2
 import numpy as np
 import tifffile
 from PIL import Image, ImageCms
-from composition import load, export, Crop
+if __package__:
+    from .composition import load, export, Crop
+else:
+    from composition import load, export, Crop
 
 @dataclass(frozen=True)
 class Recipe:

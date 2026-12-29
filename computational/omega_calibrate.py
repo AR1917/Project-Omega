@@ -25,13 +25,43 @@ def profile(darks, flats, *, white=16383):
     return dark, flat
 
 
-if __name__ == "__main__":
+def defect_map(darks, corrected_flat):
+    """Flag repeatable dark outliers or abnormally weak flat-field response."""
+    stack = np.asarray(darks, np.float32)
+    mean = stack.mean(axis=0)
+    center = np.median(mean, axis=(0, 1))
+    spread = 1.4826*np.median(np.abs(mean-center), axis=(0,1))
+    threshold = center+6*np.maximum(spread, 1)
+    hot = (np.sum(stack > threshold, axis=0) > len(stack)/2) & (mean > threshold)
+    dead = corrected_flat < .25*np.median(corrected_flat, axis=(0,1))
+    return np.any(hot | dead, axis=-1)
+
+
+def capture_settings(path):
+    with tifffile.TiffFile(path) as tif:
+        page = tif.pages[0]
+        tag = page.tags.get(34665)
+        exif = tag.value if tag is not None else {}
+        if not isinstance(exif, dict):
+            exif = {}
+        values = []
+        for name, code in (("ISOSpeedRatings", 34855), ("ExposureTime", 33434), ("FNumber", 33437)):
+            top = page.tags.get(code)
+            value = exif.get(name, top.value if top is not None else None)
+            if isinstance(value, (tuple, list)) and len(value) == 2:
+                value = value[0]/value[1] if value[1] else None
+            values.append(None if value is None else float(value))
+    return values
+
+
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--dark", type=Path, nargs="+", required=True)
     parser.add_argument("--flat", type=Path, nargs="+", required=True)
     parser.add_argument("--settings", required=True, help="Lens, focal length, focus, aperture, ISO and shutter")
     parser.add_argument("--white", type=int, default=16383, help="Sensor white saturation code (default 16383 for 14-bit)")
+    parser.add_argument("--require-exif", action="store_true")
     args = parser.parse_args()
     if args.output.exists() or args.output.is_symlink():
         parser.error("Output already exists")
@@ -39,7 +69,16 @@ if __name__ == "__main__":
     hashes = [hashlib.sha256(p.read_bytes()).hexdigest() for p in paths]
     if len(set(hashes)) != len(paths):
         parser.error("Duplicate observations")
-    dark, flat = profile(list(map(tifffile.imread, args.dark)), list(map(tifffile.imread, args.flat)), white=args.white)
+    settings = list(map(capture_settings, paths))
+    for field in zip(*settings):
+        observed = [v for v in field if v is not None]
+        if ((args.require_exif and len(observed) != len(field))
+                or any(not np.isfinite(v) or v <= 0 for v in observed)
+                or (observed and not np.allclose(observed, observed[0], rtol=1e-6, atol=0))):
+            parser.error("Missing or incompatible ISO, shutter or aperture metadata")
+    darks = list(map(tifffile.imread, args.dark))
+    dark, flat = profile(darks, list(map(tifffile.imread, args.flat)), white=args.white)
+    defects = defect_map(darks, flat)
     if hashes != [hashlib.sha256(p.read_bytes()).hexdigest() for p in paths]:
         parser.error("Input changed")
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -53,10 +92,15 @@ if __name__ == "__main__":
         ) as stream:
             tmp_path = Path(stream.name)
             np.savez_compressed(stream, dark=dark, flat=flat, settings=args.settings,
-                                sha256=hashes, dark_count=len(args.dark), white=args.white, schema=1)
+                                sha256=hashes, dark_count=len(args.dark), white=args.white, schema=2,
+                                defect_mask=defects, exif_checked=all(None not in row for row in settings))
             stream.flush()
             os.fsync(stream.fileno())
         os.link(tmp_path, args.output)
     finally:
         if tmp_path is not None and tmp_path.exists():
             tmp_path.unlink()
+
+
+if __name__ == "__main__":
+    main()

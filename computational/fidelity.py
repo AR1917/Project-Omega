@@ -109,3 +109,52 @@ def main():
     print(json.dumps(review(args.source,args.profile,args.reference,args.candidate,args.encoding),allow_nan=False,indent=2))
 
 if __name__=='__main__': main()
+
+
+def linear_color_ratio_error(reference, candidate):
+    """RMS chromaticity error on lit pixels of a matched linear RGB pair."""
+    ref, out = np.asarray(reference, float), np.asarray(candidate, float)
+    if (ref.shape != out.shape or ref.ndim < 1 or ref.shape[-1] != 3
+            or not np.isfinite(ref).all() or not np.isfinite(out).all()
+            or (ref < 0).any() or (out < 0).any()):
+        raise ValueError("Expected matched nonnegative linear RGB")
+    valid = ref.sum(axis=-1) > 1e-8
+    if not valid.any():
+        raise ValueError("No illuminated reference colors")
+    def ratios(image):
+        rgb = image[valid]
+        return rgb/np.maximum(rgb.sum(axis=-1, keepdims=True), 1e-8)
+    error = ratios(ref)-ratios(out)
+    return float(np.sqrt(np.mean(error*error)))
+
+
+def delta_e2000(reference_lab, candidate_lab):
+    """CIEDE2000 at unit parametric factors, with CIE Lab values on the last axis."""
+    a, b = np.asarray(reference_lab, float), np.asarray(candidate_lab, float)
+    if (a.shape != b.shape or a.ndim == 0 or a.shape[-1] != 3
+            or not np.isfinite(a).all() or not np.isfinite(b).all()
+            or np.any(np.abs(a) > 200) or np.any(np.abs(b) > 200)):
+        raise ValueError("Expected finite CIE Lab pairs")
+    l1, a1, b1 = np.moveaxis(a, -1, 0)
+    l2, a2, b2 = np.moveaxis(b, -1, 0)
+    avg_chroma = (np.hypot(a1,b1)+np.hypot(a2,b2))/2
+    adjustment = .5*(1-np.sqrt(avg_chroma**7/(avg_chroma**7+25**7)))
+    a1, a2 = a1*(1+adjustment), a2*(1+adjustment)
+    c1, c2 = np.hypot(a1,b1), np.hypot(a2,b2)
+    h1, h2 = np.mod(np.degrees(np.arctan2(b1,a1)),360), np.mod(np.degrees(np.arctan2(b2,a2)),360)
+    dh = h2-h1
+    zero_chroma = c1*c2 == 0
+    dh = np.where(zero_chroma,0,np.where(dh>180,dh-360,np.where(dh < -180,dh+360,dh)))
+    avg_l, avg_c = (l1+l2)/2, (c1+c2)/2
+    total_h = h1+h2
+    avg_h = np.where(zero_chroma,total_h,np.where(np.abs(h1-h2)<=180,total_h/2,
+                         np.where(total_h<360,(total_h+360)/2,(total_h-360)/2)))
+    def cosine(degrees):
+        return np.cos(np.radians(degrees))
+    t = 1-.17*cosine(avg_h-30)+.24*cosine(2*avg_h)+.32*cosine(3*avg_h+6)-.20*cosine(4*avg_h-63)
+    sl = 1+.015*(avg_l-50)**2/np.sqrt(20+(avg_l-50)**2)
+    sc, sh = 1+.045*avg_c, 1+.015*avg_c*t
+    rt = -2*np.sqrt(avg_c**7/(avg_c**7+25**7))*np.sin(np.radians(60*np.exp(-((avg_h-275)/25)**2)))
+    light, chroma = (l2-l1)/sl, (c2-c1)/sc
+    hue = 2*np.sqrt(c1*c2)*np.sin(np.radians(dh/2))/sh
+    return np.sqrt(np.maximum(0, light**2+chroma**2+hue**2+rt*chroma*hue))

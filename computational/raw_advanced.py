@@ -131,10 +131,14 @@ def merge_hdr_brackets(frames, exposure_ratios, *, white=16383, black_level=0.0)
     return np.rint(np.clip(merged + black_level, 0.0, white - 1.0)).astype(np.uint16)
 
 
-def quality_metrics_summary(estimate, truth, *, white=16383):
+def quality_metrics_summary(estimate, truth, *, white=16383, edges=None):
     """Unified RMS, PSNR, normalized MAE, and per-phase error report (#15)."""
     est = estimate.astype(np.float64)
     ref = truth.astype(np.float64)
+    if (est.shape != ref.shape or est.ndim != 2 or min(est.shape) < 4
+            or not np.isfinite(est).all() or not np.isfinite(ref).all()
+            or not np.isfinite(white) or not 0 < white <= 65535):
+        raise ValueError("Expected matched finite CFA measurements")
     err = est - ref
     mse = float(np.mean(err * err))
     rms = float(np.sqrt(mse))
@@ -150,10 +154,22 @@ def quality_metrics_summary(estimate, truth, *, white=16383):
     cov = float(np.mean((est - mu_x) * (ref - mu_y)))
     c1, c2 = (0.01 * white)**2, (0.03 * white)**2
     ssim = ((2.0 * mu_x * mu_y + c1) * (2.0 * cov + c2)) / ((mu_x**2 + mu_y**2 + c1) * (var_x + var_y + c2))
-    return {
+    metrics = {
         "rms_dn": rms,
         "psnr_db": psnr,
         "mae_dn": mae,
         "ssim_global": float(ssim),
         "phase_rms_dn": phase_rms,
     }
+    if edges is not None:
+        from detail import slanted_edge_mtf
+        # Same linear demosaic for both inputs and both measurements.
+        demosaiced = [cv2.cvtColor(np.rint(np.clip(m,0,65535)).astype(np.uint16),
+                                 cv2.COLOR_BayerRGGB2RGB).astype(np.float32)
+                      for m in (est,ref)]
+        luma = cv2.cvtColor(demosaiced[0],cv2.COLOR_RGB2GRAY)
+        metrics["edges"] = slanted_edge_mtf(luma, edges)
+        rgb_error = demosaiced[0]-demosaiced[1]
+        chroma = rgb_error[..., [0,2]]-rgb_error[...,1,None]
+        metrics["false_chroma_rms_dn"] = float(np.sqrt(np.mean(chroma**2)))
+    return metrics

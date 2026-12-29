@@ -116,8 +116,12 @@ def _spatial_holdout_errors(model_name, src_inliers, ref_inliers, *, reproj_thre
 
 
 def compare_transforms(reference, source, *, reproj_threshold=2.0, min_inliers=12, min_coverage=0.015,
-                       grid=None, cross_check=False, robust_method="ransac"):
+                       grid=None, cross_check=False, robust_method="ransac",
+                       min_overlap=0.0, max_holdout_rms_px=None, max_parallax_px=None):
     """Compare similarity, affine, and homography registration with spatial holdouts."""
+    if (not 0 <= min_overlap <= 1 or any(limit is not None and
+            (not np.isfinite(limit) or limit <= 0) for limit in (max_holdout_rms_px, max_parallax_px))):
+        raise ValueError("Invalid registration quality limits")
     src, ref = _match_features(reference, source, min_matches=min_inliers,
                                grid=grid, cross_check=cross_check)
     size = (reference.shape[1], reference.shape[0])
@@ -172,6 +176,14 @@ def compare_transforms(reference, source, *, reproj_threshold=2.0, min_inliers=1
                 "holdout_median_px": float(np.median(he)),
                 "holdout_p95_px": float(np.percentile(he, 95)),
             })
+        # A large held-out tail is a parallax warning, including possible
+        # mismatch or distortion. It does not identify a physical depth model.
+        if entry["overlap_fraction"] < min_overlap:
+            entry.update(valid=False, reason="insufficient_overlap")
+        elif max_holdout_rms_px is not None and entry.get("holdout_rmse_px", np.inf) > max_holdout_rms_px:
+            entry.update(valid=False, reason="holdout_rms_limit")
+        elif max_parallax_px is not None and entry.get("holdout_p95_px", np.inf) > max_parallax_px:
+            entry.update(valid=False, reason="holdout_tail_limit")
         models[name] = entry
 
     best_model = None

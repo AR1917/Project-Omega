@@ -7,7 +7,8 @@ import numpy as np
 
 def estimate_in_frame_noise(mosaic, *, white=16383, flat_percentile=90.0):
     """Estimate noise std (DN) robustly from flat high-frequency CFA residuals (#4)."""
-    if mosaic.ndim != 2 or min(mosaic.shape) < 8:
+    if (mosaic.ndim != 2 or min(mosaic.shape) < 8 or not np.isfinite(mosaic).all()
+            or not 0 < white <= 65535 or not 0 <= flat_percentile <= 100):
         raise ValueError("Expected 2D mosaic >= 8x8")
     residuals = []
     for ry in range(2):
@@ -43,7 +44,8 @@ def detect_hot_pixels(dark_frames, *, sigma_thresh=6.0):
     if len(frames) < 2:
         raise ValueError("Need >= 2 dark frames")
     shape = frames[0].shape
-    if any(f.shape != shape for f in frames):
+    if not np.isfinite(sigma_thresh) or sigma_thresh <= 0 or any(
+            f.shape != shape or f.ndim != 2 or not np.isfinite(f).all() for f in frames):
         raise ValueError("Dark frames must share shape")
     med_frame = np.median(np.stack(frames, axis=0), axis=0)
     mask = np.zeros(shape, dtype=bool)
@@ -60,7 +62,8 @@ def detect_hot_pixels(dark_frames, *, sigma_thresh=6.0):
 def winsorized_mean_stack(frames, *, trim_ratio=0.15, white=16383):
     """Bayer-safe Winsorized mean stack across N matched uint16 frames (#13)."""
     stack = np.stack([np.asarray(f, dtype=np.float64) for f in frames], axis=0)
-    if stack.shape[0] < 3 or not 0.0 <= trim_ratio < 0.49:
+    if (stack.shape[0] < 3 or not 0.0 <= trim_ratio < 0.49 or not 0 < white <= 65535
+            or stack.ndim != 3 or not np.isfinite(stack).all() or stack.min() < 0 or stack.max() > 65535):
         raise ValueError("Need >= 3 frames and trim_ratio in [0, 0.49)")
     n = stack.shape[0]
     k = int(np.floor(n * trim_ratio))
@@ -82,7 +85,8 @@ def winsorized_mean_stack(frames, *, trim_ratio=0.15, white=16383):
 def estimate_posterior_variance(frames, *, white=16383, noise_dn=6.0):
     """Compute per-pixel uncertainty / posterior variance map from unclipped samples (#14, #15)."""
     stack = np.stack([np.asarray(f, dtype=np.float64) for f in frames], axis=0)
-    if stack.shape[0] < 2:
+    if (stack.shape[0] < 2 or not 0 < noise_dn < white <= 65535
+            or not np.isfinite(stack).all() or stack.ndim != 3):
         raise ValueError("Need >= 2 frames")
     valid = stack < white
     count = np.sum(valid, axis=0)
@@ -96,7 +100,8 @@ def estimate_posterior_variance(frames, *, white=16383, noise_dn=6.0):
 
 def suppress_ca_fringing(rgb, *, strength=0.6, max_val=None):
     """Suppress purple lateral CA fringes on uint8, uint16, or float RGB (#8, #15)."""
-    if rgb.ndim != 3 or rgb.shape[-1] != 3 or not 0.0 <= strength <= 1.0:
+    if (rgb.ndim != 3 or rgb.shape[-1] != 3 or not 0.0 <= strength <= 1.0
+            or not np.isfinite(rgb).all() or (max_val is not None and not 0 < max_val <= 65535)):
         raise ValueError("Expected RGB image and strength in [0, 1]")
     out = rgb.astype(np.float32).copy()
     r, g, b = out[..., 0], out[..., 1], out[..., 2]
@@ -117,5 +122,6 @@ def suppress_ca_fringing(rgb, *, strength=0.6, max_val=None):
         out[..., 0][mask] = np.clip(r[mask] - shift, 0.0, max_val)
         out[..., 2][mask] = np.clip(b[mask] - shift, 0.0, max_val)
     if np.issubdtype(rgb.dtype, np.integer):
-        return np.rint(out).astype(rgb.dtype)
+        bounds = np.iinfo(rgb.dtype)
+        return np.rint(np.clip(out, bounds.min, bounds.max)).astype(rgb.dtype)
     return out.astype(rgb.dtype)

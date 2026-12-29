@@ -11,8 +11,13 @@ import numpy as np
 class Editor:
     def __init__(self,root):
         self.root=root; root.title('Alpha Unlocked • Composition Studio'); self.a=None; self.queue=[]; self.index=0; self.mask=None; self.pref=Path.home()/'.alpha-unlocked/composition.json'
+        self.undo_stack, self.redo_stack = [], []
+        for key, action in (("<Control-o>",self.open), ("<Control-z>",self.undo),
+                            ("<Control-Shift-Z>",self.redo), ("<Command-z>",self.undo),
+                            ("<Command-Shift-Z>",self.redo)):
+            root.bind(key, lambda event, fn=action: self.safe(fn))
         bar=ttk.Frame(root); bar.pack(fill='x'); self.format=tk.StringVar(value='original'); self.aggression=tk.DoubleVar(value=0.); self.minimum=tk.StringVar(value='8'); self.status=tk.StringVar(value='Open photographs to begin')
-        for name,fn in [('Open photos',self.open),('Next / reject',self.next),('Analyze',self.rank),('Straighten',self.rotate),('Perspective',self.perspective),('Reset',self.reset),('Approve & export',self.save),('Editorial profiles',self.editorial)]: ttk.Button(bar,text=name,command=lambda f=fn:self.safe(f)).pack(side='left')
+        for name,fn in [('Open photos',self.open),('Next / reject',self.next),('Analyze',self.rank),('Straighten',self.rotate),('Perspective',self.perspective),('Undo',self.undo),('Redo',self.redo),('Reset',self.reset),('Approve & export',self.save),('Editorial profiles',self.editorial)]: ttk.Button(bar,text=name,command=lambda f=fn:self.safe(f)).pack(side='left')
         opts=ttk.Frame(root); opts.pack(fill='x'); ttk.Combobox(opts,textvariable=self.format,values=list(c.FORMATS),state='readonly',width=12).pack(side='left'); ttk.Label(opts,text='Crop strength').pack(side='left'); ttk.Scale(opts,from_=0,to=1,variable=self.aggression).pack(side='left'); ttk.Label(opts,text='Minimum MP').pack(side='left'); ttk.Entry(opts,textvariable=self.minimum,width=6).pack(side='left')
         self.views=ttk.Frame(root); self.views.pack(); self.left=ttk.Label(self.views); self.left.pack(side='left'); self.right=ttk.Label(self.views); self.right.pack(side='left'); self.list=tk.Listbox(root,height=7); self.list.pack(fill='x'); self.list.bind('<<ListboxSelect>>',lambda e:self.safe(self.select)); self.fields=[tk.StringVar() for _ in range(4)]; row=ttk.Frame(root); row.pack();
         for name,var in zip(('X','Y','Width','Height'),self.fields): ttk.Label(row,text=name).pack(side='left'); ttk.Entry(row,textvariable=var,width=8).pack(side='left')
@@ -27,6 +32,7 @@ class Editor:
         if self.index+1<len(self.queue): self.index+=1; self.reset()
         else: self.status.set('End of selection')
     def reset(self):
+        self.undo_stack.clear(); self.redo_stack.clear()
         self.path=self.queue[self.index]; self.original=c.load(self.path); self.a=self.original; self.mask=None; self.rank()
     def minpx(self): return int(float(self.minimum.get())*1e6)
     def rank(self):
@@ -49,13 +55,31 @@ class Editor:
         for widget,a in ((self.left,self.original),(self.right,self.a[x.y:x.y+x.h,x.x:x.x+x.w])):
             im=Image.fromarray(c.preview(a,520)); im.thumbnail((520,400)); widget.photo=ImageTk.PhotoImage(im); widget.configure(image=widget.photo)
         self.status.set(f'{Path(self.path).name} | {x.pixels/1e6:.2f} MP | {len(self.info["boundary_flags"])} boundary flags | left original, right proposal')
+    def apply_geometry(self, image, mask):
+        self.undo_stack.append((self.a,self.mask))
+        self.redo_stack.clear()
+        self.a,self.mask = image,mask
+        self.rank()
+
+    def undo(self):
+        if self.undo_stack:
+            self.redo_stack.append((self.a,self.mask))
+            self.a,self.mask = self.undo_stack.pop()
+            self.rank()
+
+    def redo(self):
+        if self.redo_stack:
+            self.undo_stack.append((self.a,self.mask))
+            self.a,self.mask = self.redo_stack.pop()
+            self.rank()
+
     def rotate(self):
         if self.mask is not None:raise ValueError('Reset before another rotation')
         angle=self.info['horizon'];
         if angle is None:raise ValueError('No confident horizontal line consensus')
         if self.info['boxes']:raise ValueError('Protected details present; rotation withheld pending geometry review')
         if not messagebox.askyesno('Resampling warning','Straightening resamples pixels and may reduce fine detail. Keep the original for maximum fidelity. Continue?'):return
-        self.a,self.mask=c.straighten(self.a,angle); self.rank()
+        self.apply_geometry(*c.straighten(self.a,angle))
     def perspective(self):
         if self.mask is not None or self.a is not self.original: raise ValueError('Reset before applying geometry')
         if self.info['boxes']: raise ValueError('Protected details present; perspective correction withheld')
@@ -64,7 +88,7 @@ class Editor:
         q=[tuple(map(float,v.split(','))) for v in text.split()]; b=c.perspective(self.a,q)
         if b.shape[0]*b.shape[1]<max(self.minpx(),self.original.shape[0]*self.original.shape[1]*(1-.65*self.aggression.get())):raise ValueError('Geometry would lose too much resolution')
         if not messagebox.askyesno('Resampling warning','Perspective correction resamples pixels and may reduce fine detail. Continue?'):return
-        self.a=b; self.rank()
+        self.apply_geometry(b,None)
     def editorial(self):
         if self.a is None: return
         source=self.path; original=ed.load_srgb(source)

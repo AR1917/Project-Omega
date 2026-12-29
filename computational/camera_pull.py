@@ -7,6 +7,9 @@ Never modifies or deletes any file on the camera.
 import argparse
 import hashlib
 import json
+import socket
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -46,9 +49,39 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
-def download_verified(host, port, remote_path, dest_path, *, verify_hash=True):
-    import urllib.error
+def _camera_hash(host, port, remote_path):
+    encoded = urllib.parse.quote(remote_path, safe="/")
+    with urllib.request.urlopen(f"{_base_url(host, port)}/api/sha256?path={encoded}", timeout=30) as resp:
+        digest = json.loads(resp.read())["sha256"]
+    if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+        raise ValueError("Invalid camera SHA-256")
+    return digest
 
+
+def verify_local(host, port, remote_path, local_path):
+    if sha256_file(local_path) != _retry(lambda: _camera_hash(host, port, remote_path)):
+        raise ValueError(f"SHA-256 mismatch for {remote_path}")
+    return Path(local_path)
+
+
+def _retry(operation):
+    for attempt in range(4):
+        try:
+            return operation()
+        except urllib.error.HTTPError as exc:
+            if exc.code != 503 or attempt == 3:
+                raise
+            wait = exc.headers.get("Retry-After", "")
+            delay = min(30, max(2**attempt, int(wait))) if wait.isdecimal() else 2**attempt
+        except (TimeoutError, urllib.error.URLError) as exc:
+            reason = getattr(exc, "reason", exc)
+            if not isinstance(reason, (TimeoutError, socket.timeout)) or attempt == 3:
+                raise
+            delay = 2**attempt
+        time.sleep(delay)
+
+
+def download_verified(host, port, remote_path, dest_path, *, verify_hash=True):
     dest_path = Path(dest_path)
     dest_path.parent.mkdir(parents=True, exist_ok=True)
     tag = hashlib.sha256(remote_path.encode("utf-8")).hexdigest()[:8]
@@ -131,11 +164,17 @@ def main():
     parser.add_argument("--pull", action="append", default=[],
                         help="Relative DCIM path to download (repeatable)")
     parser.add_argument("--out-dir", type=Path, default=Path("pulled_raws"))
+    parser.add_argument("--verify-only", action="store_true", help="Verify local --pull files without downloading")
     args = parser.parse_args()
+    if args.verify_only and not args.pull:
+        parser.error("--verify-only requires --pull paths")
     if args.pull:
         for rel in args.pull:
             target = _safe_relative_dest(args.out_dir, rel)
-            download_verified(args.host, args.port, rel, target)
+            if args.verify_only:
+                verify_local(args.host, args.port, rel, target)
+            else:
+                _retry(lambda: download_verified(args.host, args.port, rel, target))
             print(f"Verified: {target}")
     else:
         listing = list_media(args.host, args.port, limit=args.limit)

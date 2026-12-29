@@ -39,6 +39,12 @@
       "tiles_script": "computational/benchmark_tiles.py",
       "baseline": "camera_dev/quality_baseline.json",
       "limitations": "Host-only verification (observed_on_physical_camera=false). Synthetic CFA scenes and host contract Java tests only; physical ILCE-7M2 firmware 4.01 runtime and matched bursts remain pending."
+    },
+    {
+      "base": "aadff43",
+      "area": "camera_dev/evidence/noiseless-area-footprint.json",
+      "low_band": "camera_dev/evidence/low-band-qualification.json",
+      "real_pair": "camera_dev/evidence/pair-626-627-radiometry.json"
     }
   ]
 }

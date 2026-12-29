@@ -108,3 +108,17 @@ def main():
         print(json.dumps(validate_fixtures(args.manifest,args.output),indent=2))
 
 if __name__=='__main__':main()
+
+
+def pareto_quality(reference, candidate, *, tolerance=1e-9):
+    """A gain in one image-quality metric cannot compensate for another loss."""
+    keys = {"mtf50": 1, "false_chroma_rms_dn": -1, "shadow_snr": 1, "clipped_samples": -1}
+    if not np.isfinite(tolerance) or tolerance < 0:
+        raise ValueError("Invalid metric tolerance")
+    failures = []
+    for key, direction in keys.items():
+        a, b = reference.get(key), candidate.get(key)
+        if (a is None or b is None or not np.isfinite([a, b]).all()
+                or direction*(b-a) < -tolerance):
+            failures.append(key)
+    return dict(passed=not failures, failed_metrics=failures)

@@ -4,7 +4,10 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from cfa_translation import fuse
+if __package__:
+    from .cfa_translation import fuse
+else:
+    from cfa_translation import fuse
 
 
 @dataclass(frozen=True)
@@ -176,3 +179,34 @@ def estimate_similarity_cfa(reference, source, *, white, reference_origin=(0, 0)
     mat = mat.astype(np.float64).copy()
     mat[:, 2] *= 2.0
     return mat
+
+
+def local_shift_field(reference, source, *, white, noise_dn=6, tile_size=384, max_shift=16):
+    """Measure reference-to-source translations and independent LK agreement by tile."""
+    if (reference.shape != source.shape or reference.ndim != 2
+            or not isinstance(tile_size, int) or tile_size < 128 or tile_size % 2):
+        raise ValueError("Expected matching mosaics and an even tile size of at least 128")
+    h, w = reference.shape
+    tiles = []
+    for y in range(0, h, tile_size):
+        for x in range(0, w, tile_size):
+            a, b = reference[y:y+tile_size, x:x+tile_size], source[y:y+tile_size, x:x+tile_size]
+            entry = dict(origin_yx=[y, x], shape=list(a.shape), shift_yx=None, lk_deviation_px=None)
+            reg = estimate_translation(a, b, white=white, noise_dn=noise_dn, max_shift=max_shift)
+            if reg is not None:
+                pa, pb = [_full_green_bandpass(i, (0, 0), white) for i in (a, b)]
+                scale = max(np.max(np.abs(pa)), np.max(np.abs(pb)), 1)
+                a8, b8 = [np.clip(128+v*127/scale, 0, 255).astype(np.uint8) for v in (pa, pb)]
+                points = cv2.goodFeaturesToTrack(a8, 80, .03, 6)
+                if points is not None and len(points) >= 6:
+                    initial = points + np.array(reg.shift[::-1], np.float32)/2
+                    found, ok, _ = cv2.calcOpticalFlowPyrLK(a8, b8, points, initial, flags=cv2.OPTFLOW_USE_INITIAL_FLOW)
+                    if found is not None:
+                        good = ok.ravel() != 0
+                        if good.sum() >= 6:
+                            shift = 2*np.median((found-points)[good,0], axis=0)[::-1]
+                            entry["lk_deviation_px"] = float(np.linalg.norm(shift-reg.shift))
+                entry.update(shift_yx=list(reg.shift), score=reg.confidence,
+                             uncertainty_px=reg.uncertainty_px)
+            tiles.append(entry)
+    return tiles

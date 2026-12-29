@@ -4,7 +4,10 @@ import cv2
 from optics import hdr, noise_variance, lateral_ca, white_balance
 
 def rgb(a):
-    a=np.asarray(a,np.float32)
+    a=np.asarray(a)
+    if a.dtype.kind not in "uif" or (a.size and np.max(a)>np.finfo(np.float32).max):
+        raise ValueError("Expected real samples representable as float32")
+    a=a.astype(np.float32,copy=False)
     if a.ndim!=3 or a.shape[-1]!=3 or min(a.shape[:2])<3 or not np.isfinite(a).all() or (a<0).any():
         raise ValueError('Expected finite nonnegative linear RGB')
     return a

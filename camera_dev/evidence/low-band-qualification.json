@@ -1,0 +1,728 @@
+[
+  {
+    "scene": "ramp",
+    "seed": 241,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.9890670067307745,
+    "fused_rms_dn": 5.900726767855709,
+    "support": 1.0
+  },
+  {
+    "scene": "ramp",
+    "seed": 241,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.068224674024886,
+    "fused_rms_dn": 5.976334985684045,
+    "support": 1.0
+  },
+  {
+    "scene": "ramp",
+    "seed": 811,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.983991955394177,
+    "fused_rms_dn": 5.898188575505383,
+    "support": 1.0
+  },
+  {
+    "scene": "ramp",
+    "seed": 811,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.00783150161952,
+    "fused_rms_dn": 5.916874507304104,
+    "support": 1.0
+  },
+  {
+    "scene": "ramp",
+    "seed": 1093,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 6.084022982217288,
+    "fused_rms_dn": 6.007771298262129,
+    "support": 1.0
+  },
+  {
+    "scene": "ramp",
+    "seed": 1093,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 5.942529546195576,
+    "fused_rms_dn": 5.855550449344179,
+    "support": 1.0
+  },
+  {
+    "scene": "gradient",
+    "seed": 241,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.9815215552349805,
+    "fused_rms_dn": 5.894754072792491,
+    "support": 1.0
+  },
+  {
+    "scene": "gradient",
+    "seed": 241,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.068978068148433,
+    "fused_rms_dn": 5.976772701157064,
+    "support": 1.0
+  },
+  {
+    "scene": "gradient",
+    "seed": 811,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.976450505789215,
+    "fused_rms_dn": 5.888800330177931,
+    "support": 1.0
+  },
+  {
+    "scene": "gradient",
+    "seed": 811,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.0053297123225216,
+    "fused_rms_dn": 5.919039821407472,
+    "support": 1.0
+  },
+  {
+    "scene": "gradient",
+    "seed": 1093,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 6.083412099946687,
+    "fused_rms_dn": 6.002759589154405,
+    "support": 1.0
+  },
+  {
+    "scene": "gradient",
+    "seed": 1093,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 5.9400397102426234,
+    "fused_rms_dn": 5.855073624881055,
+    "support": 1.0
+  },
+  {
+    "scene": "diagonal",
+    "seed": 241,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.988084664593009,
+    "fused_rms_dn": 5.936493933807148,
+    "support": 1.0
+  },
+  {
+    "scene": "diagonal",
+    "seed": 241,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.069471446577235,
+    "fused_rms_dn": 6.000101489466191,
+    "support": 1.0
+  },
+  {
+    "scene": "diagonal",
+    "seed": 811,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.98602503383008,
+    "fused_rms_dn": 5.9329206017959475,
+    "support": 1.0
+  },
+  {
+    "scene": "diagonal",
+    "seed": 811,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.004537500152939,
+    "fused_rms_dn": 5.935572393028007,
+    "support": 1.0
+  },
+  {
+    "scene": "diagonal",
+    "seed": 1093,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 6.083192661171441,
+    "fused_rms_dn": 6.042913509854893,
+    "support": 1.0
+  },
+  {
+    "scene": "diagonal",
+    "seed": 1093,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 5.94262687826979,
+    "fused_rms_dn": 5.882554237476855,
+    "support": 1.0
+  },
+  {
+    "scene": "vertical",
+    "seed": 241,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.985823620790675,
+    "fused_rms_dn": 5.9253327946243015,
+    "support": 1.0
+  },
+  {
+    "scene": "vertical",
+    "seed": 241,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.071246869625789,
+    "fused_rms_dn": 5.999301777604374,
+    "support": 1.0
+  },
+  {
+    "scene": "vertical",
+    "seed": 811,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.9825464936521815,
+    "fused_rms_dn": 5.925147370260683,
+    "support": 1.0
+  },
+  {
+    "scene": "vertical",
+    "seed": 811,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.009516844055637,
+    "fused_rms_dn": 5.944578930043889,
+    "support": 1.0
+  },
+  {
+    "scene": "vertical",
+    "seed": 1093,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 6.084300671351585,
+    "fused_rms_dn": 6.031446685941364,
+    "support": 1.0
+  },
+  {
+    "scene": "vertical",
+    "seed": 1093,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 5.940713375392577,
+    "fused_rms_dn": 5.8827113649718425,
+    "support": 1.0
+  },
+  {
+    "scene": "horizontal",
+    "seed": 241,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.991603342373498,
+    "fused_rms_dn": 5.939602884153467,
+    "support": 1.0
+  },
+  {
+    "scene": "horizontal",
+    "seed": 241,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.067270562908125,
+    "fused_rms_dn": 6.006337092532045,
+    "support": 1.0
+  },
+  {
+    "scene": "horizontal",
+    "seed": 811,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.984531240976083,
+    "fused_rms_dn": 5.927751523899471,
+    "support": 1.0
+  },
+  {
+    "scene": "horizontal",
+    "seed": 811,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.011241470450537,
+    "fused_rms_dn": 5.954273443022568,
+    "support": 1.0
+  },
+  {
+    "scene": "horizontal",
+    "seed": 1093,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 6.082003211723955,
+    "fused_rms_dn": 6.027964543875517,
+    "support": 1.0
+  },
+  {
+    "scene": "horizontal",
+    "seed": 1093,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 5.946484102143346,
+    "fused_rms_dn": 5.8787192185958475,
+    "support": 1.0
+  },
+  {
+    "scene": "sinusoid",
+    "seed": 241,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.9857753552975295,
+    "fused_rms_dn": 5.96412759912496,
+    "support": 1.0
+  },
+  {
+    "scene": "sinusoid",
+    "seed": 241,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.067282736138154,
+    "fused_rms_dn": 6.0224497263993015,
+    "support": 1.0
+  },
+  {
+    "scene": "sinusoid",
+    "seed": 811,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.988332816575125,
+    "fused_rms_dn": 5.962095653634309,
+    "support": 1.0
+  },
+  {
+    "scene": "sinusoid",
+    "seed": 811,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.007636152023232,
+    "fused_rms_dn": 5.990401861064514,
+    "support": 1.0
+  },
+  {
+    "scene": "sinusoid",
+    "seed": 1093,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 6.085765007459639,
+    "fused_rms_dn": 6.068947893370336,
+    "support": 1.0
+  },
+  {
+    "scene": "sinusoid",
+    "seed": 1093,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 5.951884849527112,
+    "fused_rms_dn": 5.911787914424815,
+    "support": 1.0
+  },
+  {
+    "scene": "mesh",
+    "seed": 241,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.986811616767556,
+    "fused_rms_dn": 5.975152970083334,
+    "support": 1.0
+  },
+  {
+    "scene": "mesh",
+    "seed": 241,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.0753622071222635,
+    "fused_rms_dn": 6.029872525961251,
+    "support": 1.0
+  },
+  {
+    "scene": "mesh",
+    "seed": 811,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.981013786085289,
+    "fused_rms_dn": 5.959318575407673,
+    "support": 1.0
+  },
+  {
+    "scene": "mesh",
+    "seed": 811,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.01059520160434,
+    "fused_rms_dn": 5.975928144581473,
+    "support": 1.0
+  },
+  {
+    "scene": "mesh",
+    "seed": 1093,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 6.083980889108839,
+    "fused_rms_dn": 6.06054275974558,
+    "support": 1.0
+  },
+  {
+    "scene": "mesh",
+    "seed": 1093,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 5.941172525215247,
+    "fused_rms_dn": 5.903610647690209,
+    "support": 1.0
+  },
+  {
+    "scene": "moire",
+    "seed": 241,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.986104965104969,
+    "fused_rms_dn": 5.897396308088999,
+    "support": 1.0
+  },
+  {
+    "scene": "moire",
+    "seed": 241,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.064027961908576,
+    "fused_rms_dn": 5.969225570332942,
+    "support": 1.0
+  },
+  {
+    "scene": "moire",
+    "seed": 811,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.980041375789804,
+    "fused_rms_dn": 5.896798282180552,
+    "support": 1.0
+  },
+  {
+    "scene": "moire",
+    "seed": 811,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.009132106281927,
+    "fused_rms_dn": 5.9222234186415506,
+    "support": 1.0
+  },
+  {
+    "scene": "moire",
+    "seed": 1093,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 6.08534360096655,
+    "fused_rms_dn": 6.0079373578971484,
+    "support": 1.0
+  },
+  {
+    "scene": "moire",
+    "seed": 1093,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 5.94668898130862,
+    "fused_rms_dn": 5.863527820880143,
+    "support": 1.0
+  },
+  {
+    "scene": "color",
+    "seed": 241,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.986053170305908,
+    "fused_rms_dn": 5.930529143194002,
+    "support": 1.0
+  },
+  {
+    "scene": "color",
+    "seed": 241,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.068513079026107,
+    "fused_rms_dn": 6.023579716150569,
+    "support": 1.0
+  },
+  {
+    "scene": "color",
+    "seed": 811,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.988915483017026,
+    "fused_rms_dn": 5.922791906864864,
+    "support": 1.0
+  },
+  {
+    "scene": "color",
+    "seed": 811,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.014598909245209,
+    "fused_rms_dn": 5.965165567278111,
+    "support": 1.0
+  },
+  {
+    "scene": "color",
+    "seed": 1093,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 6.087106198658961,
+    "fused_rms_dn": 6.029472804644141,
+    "support": 1.0
+  },
+  {
+    "scene": "color",
+    "seed": 1093,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 5.9487485655725925,
+    "fused_rms_dn": 5.883672808528173,
+    "support": 1.0
+  },
+  {
+    "scene": "shadow",
+    "seed": 241,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.980925420938263,
+    "fused_rms_dn": 5.889978211488337,
+    "support": 1.0
+  },
+  {
+    "scene": "shadow",
+    "seed": 241,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.064472671995467,
+    "fused_rms_dn": 5.965988603310112,
+    "support": 1.0
+  },
+  {
+    "scene": "shadow",
+    "seed": 811,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.985032039754695,
+    "fused_rms_dn": 5.901139773920346,
+    "support": 1.0
+  },
+  {
+    "scene": "shadow",
+    "seed": 811,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 6.009285844040122,
+    "fused_rms_dn": 5.925398562917671,
+    "support": 1.0
+  },
+  {
+    "scene": "shadow",
+    "seed": 1093,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 6.08442970215128,
+    "fused_rms_dn": 6.005226077310847,
+    "support": 1.0
+  },
+  {
+    "scene": "shadow",
+    "seed": 1093,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 5.946310398344938,
+    "fused_rms_dn": 5.862484097126285,
+    "support": 1.0
+  },
+  {
+    "scene": "highlight",
+    "seed": 241,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 4.946830758414314,
+    "fused_rms_dn": 4.967624954970955,
+    "support": 0.15639467592592593
+  },
+  {
+    "scene": "highlight",
+    "seed": 241,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 5.05554472833645,
+    "fused_rms_dn": 5.065450902179408,
+    "support": 0.15639467592592593
+  },
+  {
+    "scene": "highlight",
+    "seed": 811,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.044439946724942,
+    "fused_rms_dn": 5.063290678342952,
+    "support": 0.15639467592592593
+  },
+  {
+    "scene": "highlight",
+    "seed": 811,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 4.9963546648278925,
+    "fused_rms_dn": 5.0159774623270925,
+    "support": 0.15639467592592593
+  },
+  {
+    "scene": "highlight",
+    "seed": 1093,
+    "shift_yx": [
+      1,
+      -1
+    ],
+    "reference_rms_dn": 5.009860820013234,
+    "fused_rms_dn": 5.0239336155667695,
+    "support": 0.15639467592592593
+  },
+  {
+    "scene": "highlight",
+    "seed": 1093,
+    "shift_yx": [
+      -0.625,
+      1.25
+    ],
+    "reference_rms_dn": 4.977055831147826,
+    "fused_rms_dn": 4.9905399357053035,
+    "support": 0.15639467592592593
+  }
+]

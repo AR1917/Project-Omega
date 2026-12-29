@@ -10,7 +10,7 @@
     "DSC00627.ARW",
     "DSC00626.ARW"
   ],
-  "next_task": "Validate local motion and depth boundaries on controlled image sets before handheld stacking. Compare actual shifted RGB sampling with interpolation.",
+  "next_task": "Validate the area and PSF model using integrated reference samples and measured calibration. Profile a full-resolution tiled burst and collect matched Sony captures.",
   "requirements_trace": "REQUIREMENT_TRACEABILITY.csv",
   "requirements_count": 1547,
   "sprint24_status": "Four verified RAW imports, staged mosaic exports, synthetic detail audit and real pair diagnostics. Matched burst and optical calibration pending.",
@@ -22,5 +22,6 @@
   },
   "branch": "main",
   "host_verified_python_tests": 259,
-  "host_verified_java_test_files": 59
+  "host_verified_java_test_files": 59,
+  "offline_upgrade_checklist": "docs/SPRINT30_OFFLINE_UPGRADES.md"
 }

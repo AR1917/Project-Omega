@@ -10,6 +10,12 @@ import rawpy
 import tifffile
 
 
+if __package__:
+    from .atomic_output import publish_directory
+else:
+    from atomic_output import publish_directory
+
+
 def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -37,6 +43,8 @@ def extract(path, output):
         origin = [top_m, left_m]
         vis_origin = [top_m % 2, left_m % 2]
         mosaic = raw.raw_image_visible.copy()
+        wb = np.asarray(raw.camera_whitebalance, float)
+        wb = wb[vis_pattern].tolist() if wb.shape == (4,) and np.isfinite(wb).all() and min(wb)>0 else None
     limit = min(w-b for w, b in zip(whites, blacks))
     if limit <= 0:
         raise ValueError("Invalid sensor calibration")
@@ -63,6 +71,7 @@ def extract(path, output):
                 original_sha256=original, decoder=rawpy.__version__, libraw=rawpy.libraw_version,
                 model=model, orientation=orientation, sensor_origin_yx=origin,
                 cfa_pattern=cfa_desc, origin_yx=vis_origin, black_levels=[0]*4,
+                white_balance_multipliers=wb,
                 original_black=blacks, original_white=whites, white_level=limit,
                 exposure_s=ratio("ExposureTime"), aperture=ratio("FNumber"),
                 iso=exif.get("ISOSpeedRatings"), focal_mm=ratio("FocalLength"),
@@ -83,7 +92,7 @@ def import_raw(paths, target):
         if len({r["original_sha256"] for r in records}) != len(records):
             raise ValueError("Duplicate RAW observation")
         (folder/"input.json").write_text(json.dumps(dict(schema=1, frames=records), indent=2)+"\n")
-        folder.rename(target)
+        publish_directory(folder, target)
 
 
 if __name__ == "__main__":

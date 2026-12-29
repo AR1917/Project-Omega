@@ -26,6 +26,12 @@ PIPELINE_PRESETS = {
 }
 
 
+if __package__:
+    from .atomic_output import publish_directory
+else:
+    from atomic_output import publish_directory
+
+
 def _array_sha256(arr):
     return hashlib.sha256(np.ascontiguousarray(arr).tobytes()).hexdigest()
 
@@ -76,8 +82,11 @@ def load_verified_mosaics(paths, manifest_path):
             calibration = current
         elif current != calibration:
             raise ValueError("Frames have incompatible CFA, crop, or capture settings")
-        if record["cfa_pattern"] != "RGGB" or record["origin_yx"] != [0, 0]:
-            raise ValueError("Current pipeline requires RGGB and origin [0, 0]")
+        if record["cfa_pattern"] not in ("RGGB", "BGGR", "GRBG", "GBRG"):
+            raise ValueError("Unsupported Bayer pattern")
+        origin = record["origin_yx"]
+        if not isinstance(origin, list) or len(origin) != 2 or any(type(x) is not int for x in origin):
+            raise ValueError("Expected two integer crop coordinates")
         if record["black_levels"] != [0, 0, 0, 0]:
             raise ValueError("Current pipeline requires black-corrected sensor codes")
         if any(not np.isfinite(float(record[key])) or float(record[key]) <= 0
@@ -112,6 +121,8 @@ def run_mosaic_pipeline(frames, output_dir, *, source_records=None, manifest_has
         raise OSError("Insufficient free space for mosaic and diagnostics")
     with tempfile.TemporaryDirectory(dir=target.parent, prefix=".omega-") as stage:
         folder = Path(stage) / "products"
+        if source_records:
+            options.setdefault("cfa_pattern", source_records[0]["cfa_pattern"])
         report = _process(frames, folder, **options)
         if source_records:
             report["input_manifest_sha256"] = manifest_hash
@@ -122,13 +133,14 @@ def run_mosaic_pipeline(frames, output_dir, *, source_records=None, manifest_has
         (folder / "provenance.json").write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
         if target.exists() or target.is_symlink():
             raise FileExistsError(target)
-        folder.rename(target)
+        publish_directory(folder, target)
         return report
 
 
 def _process(frames, output_dir, *, white=16383, noise_dn=6.0,
                         robust=None, preset="balanced", write_report=True,
-                        export_variance=True, auto_noise=False, tile_size=None):
+                        export_variance=True, auto_noise=False, tile_size=None,
+                        memory_budget_mib=None, cfa_pattern="RGGB", solver_diagnostics=False):
     """Register, reconstruct, and export a 16-bit lossless TIFF + provenance JSON (#64, #66, #70, #15).
 
     Preserves input arrays untouched and writes outputs to a new directory.
@@ -141,7 +153,10 @@ def _process(frames, output_dir, *, white=16383, noise_dn=6.0,
     eff_robust = cfg["robust"] if robust is None else robust
     eff_iters = cfg["iterations"]
     if auto_noise:
-        from raw_wave2 import estimate_in_frame_noise
+        if __package__:
+            from .raw_wave2 import estimate_in_frame_noise
+        else:
+            from raw_wave2 import estimate_in_frame_noise
         eff_noise = float(np.clip(estimate_in_frame_noise(frames[0], white=white), 0.5, white * 0.25))
     else:
         eff_noise = float(noise_dn)
@@ -149,27 +164,53 @@ def _process(frames, output_dir, *, white=16383, noise_dn=6.0,
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=False)
 
-    from cfa_inverse import _observation_with_footprint
-    from cfa_registration import estimate_translation
+    if __package__:
+        from .cfa_inverse import _observation_with_footprint
+    else:
+        from cfa_inverse import _observation_with_footprint
+
+    if cfa_pattern not in ("RGGB", "BGGR", "GRBG", "GBRG"):
+        raise ValueError("Unsupported Bayer pattern")
+    green_origin = (0, int(cfa_pattern[0] == "G"))
 
     ref = frames[0]
     shifts = [(0.0, 0.0)]
     accepted_frames = [ref]
     rejected = []
     for idx, src in enumerate(frames[1:], start=1):
-        reg = estimate_translation(ref, src, white=white, noise_dn=eff_noise)
-        est = reg.shift if reg is not None else estimate_translation_pyramid(ref, src, white=white, noise_dn=eff_noise)
+        # Equal Bayer phases may have a different green parity from RGGB.
+        if green_origin == (0, 0):
+            reg = estimate_translation(ref, src, white=white, noise_dn=eff_noise)
+        else:
+            reg = None
+        est = reg.shift if reg is not None else estimate_translation_pyramid(
+            ref, src, white=white, noise_dn=eff_noise,
+            reference_origin=green_origin, source_origin=green_origin)
         if est is None:
             rejected.append({"index": idx, "reason": "registration_failed"})
             continue
         shifts.append(est)
         accepted_frames.append(src)
 
+    convergence = None
+    if memory_budget_mib is not None:
+        if tile_size is not None or not np.isfinite(memory_budget_mib) or memory_budget_mib <= 0:
+            raise ValueError("Provide a positive solver memory budget or an explicit tile size")
+        # Budget only the inverse workspace, independently of retained inputs and variance.
+        halo = 2*int(np.ceil(np.max(np.abs(shifts))/2)) + 6*(eff_iters+1)
+        bytes_per_pixel = 160*max(1, len(accepted_frames)-1)+192
+        working_width = int(np.sqrt(memory_budget_mib*2**20/bytes_per_pixel))
+        tile_size = min(1024, (working_width-2*halo)//2*2)
+        if tile_size < 32:
+            raise ValueError("Solver memory budget cannot accommodate the required halo")
     if len(accepted_frames) >= 2:
         solver = reconstruct if tile_size is None else reconstruct_tiled
         extra = {} if tile_size is None else {"tile_size": tile_size}
         fused = solver(accepted_frames, shifts, white=white, noise_dn=eff_noise,
-                       robust=eff_robust, iterations=eff_iters, **extra)
+                       robust=eff_robust, iterations=eff_iters,
+                       return_diagnostics=solver_diagnostics, **extra)
+        if solver_diagnostics:
+            fused, convergence = fused
         result_u16 = np.rint(fused).astype(np.uint16)
         result_u16[ref >= white] = ref[ref >= white]
         method = f"cfa_inverse_{eff_robust}"
@@ -179,6 +220,11 @@ def _process(frames, output_dir, *, white=16383, noise_dn=6.0,
 
     tiff_path = output_dir / "fused_linear.tiff"
     tifffile.imwrite(tiff_path, result_u16, compression="zlib")
+    if __package__:
+        from .detail_review import write_cfa_crop_grid
+    else:
+        from detail_review import write_cfa_crop_grid
+    write_cfa_crop_grid(output_dir/"crop-review.html", ref, result_u16, white=white, pattern=cfa_pattern)
 
     variance_name = None
     snr_name = None
@@ -215,6 +261,8 @@ def _process(frames, output_dir, *, white=16383, noise_dn=6.0,
         "schema": 1,
         "preset": preset,
         "tile_size": tile_size,
+        "cfa_pattern": cfa_pattern,
+        "solver_convergence": convergence,
         "auto_noise": bool(auto_noise),
         "method": method,
         "input_frame_count": len(frames),
@@ -225,6 +273,7 @@ def _process(frames, output_dir, *, white=16383, noise_dn=6.0,
         "noise_dn": eff_noise,
         "input_sha256": [_array_sha256(f) for f in frames],
         "output_tiff": tiff_path.name,
+        "crop_review": "crop-review.html",
         "variance_tiff": variance_name,
         "snr_tiff": snr_name,
         "output_sha256": _array_sha256(result_u16),
@@ -255,6 +304,8 @@ def main():
     parser.add_argument("--white", type=int, default=16383)
     parser.add_argument("--noise-dn", type=float, default=6.0)
     parser.add_argument("--tile-size", type=int, help="Experimental even tile width in sensor pixels")
+    parser.add_argument("--memory-budget-mib", type=float, help="Estimated inverse workspace budget")
+    parser.add_argument("--solver-diagnostics", action="store_true")
     parser.add_argument("--auto-noise", action="store_true")
     parser.add_argument("--preset", choices=tuple(PIPELINE_PRESETS.keys()), default="balanced")
     parser.add_argument("--no-variance", action="store_true")
@@ -272,6 +323,7 @@ def main():
         white=args.white, noise_dn=args.noise_dn,
         preset=args.preset, export_variance=not args.no_variance,
         auto_noise=args.auto_noise, tile_size=args.tile_size,
+        memory_budget_mib=args.memory_budget_mib, solver_diagnostics=args.solver_diagnostics,
     )
     print(json.dumps(prov, indent=2))
 

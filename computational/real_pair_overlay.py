@@ -8,7 +8,10 @@ import numpy as np
 import rawpy
 import tifffile
 
-from handheld_overlay import compare_transforms
+if __package__:
+    from .handheld_overlay import compare_transforms
+else:
+    from handheld_overlay import compare_transforms
 
 
 def decode(path):
@@ -43,9 +46,31 @@ def _scale_matrix_to_full(matrix, scale):
     raise ValueError(f"Unsupported transform shape: {m.shape}")
 
 
+def fit_radiometry(reference, aligned, overlap):
+    """Fit reference = gain * source + offset on unsaturated overlap samples."""
+    ref = cv2.cvtColor(reference, cv2.COLOR_RGB2GRAY)[::4, ::4].astype(float)
+    src = cv2.cvtColor(aligned, cv2.COLOR_RGB2GRAY)[::4, ::4].astype(float)
+    white = 65535. if reference.dtype == np.uint16 else 255.
+    valid = overlap[::4, ::4] & (ref > .01*white) & (src > .01*white) & (ref < .95*white) & (src < .95*white)
+    x, y = src[valid], ref[valid]
+    if len(x) < 128 or np.ptp(x) < .03*white:
+        return None
+    for _ in range(3):
+        slope, offset = np.linalg.lstsq(np.column_stack((x, np.ones(len(x)))), y, rcond=None)[0]
+        residual = y-slope*x-offset
+        scale = max(.002*white, 1.4826*np.median(abs(residual-np.median(residual))))
+        keep = abs(residual-np.median(residual)) <= 2.5*scale
+        if keep.sum() < 128 or np.ptp(x[keep]) < .03*white:
+            return None
+        x, y = x[keep], y[keep]
+    if not .4 <= slope <= 2.5 or abs(offset) > .1*white:
+        return None
+    return dict(gain=float(slope), offset_dn=float(offset), fit_samples=int(len(x)))
+
+
 def compute_pair_confidence(reference, aligned, overlap, *, sigma=16.0,
                             max_gain_deviation=0.25, min_sharpness_ratio=0.5,
-                            max_normalized_residual=0.20):
+                            max_normalized_residual=0.20, radiometry=None, return_sharpness=False):
     """Compute local radiometric and sharpness confidence on an aligned image pair.
 
     Returns (confidence_float32, reliable_mask_bool, summary_dict).
@@ -57,6 +82,8 @@ def compute_pair_confidence(reference, aligned, overlap, *, sigma=16.0,
     ref_gray = cv2.cvtColor(reference, cv2.COLOR_RGB2GRAY).astype(np.float32)
     src_gray = cv2.cvtColor(aligned, cv2.COLOR_RGB2GRAY).astype(np.float32)
 
+    if radiometry is not None:
+        src_gray = src_gray * radiometry["gain"] + radiometry["offset_dn"]
     ref_mean = cv2.GaussianBlur(ref_gray, (0, 0), sigma)
     src_mean = cv2.GaussianBlur(src_gray, (0, 0), sigma)
     gain_ratio = (src_mean + eps) / (ref_mean + eps)
@@ -101,6 +128,8 @@ def compute_pair_confidence(reference, aligned, overlap, *, sigma=16.0,
             "median_sharpness_ratio": 1.0,
             "p95_normalized_residual": 0.0,
         }
+    if return_sharpness:
+        return confidence, reliable_mask, summary, np.where(overlap_bool, sharp_conf, 0)
     return confidence, reliable_mask, summary
 
 
@@ -178,7 +207,7 @@ def check_exposure_metadata(ref_meta, src_meta):
 
 
 def analyze_arrays(reference, source, output_dir=None, *, max_dim=1200, refine_dim=0,
-                   min_confidence=0.5, ref_meta=None, src_meta=None, robust_method="ransac"):
+                   min_confidence=0.5, ref_meta=None, src_meta=None, robust_method="ransac", normalize=False):
     """Align two decoded RGB arrays, compare models with spatial holdouts, and score confidence."""
     scale = min(1.0, max_dim / max(*reference.shape[:2], *source.shape[:2]))
     if scale < 1.0:
@@ -215,7 +244,9 @@ def analyze_arrays(reference, source, output_dir=None, *, max_dim=1200, refine_d
         overlap = cv2.warpPerspective(np.ones(source.shape[:2], np.uint8), matrix,
                                       size, flags=cv2.INTER_NEAREST).astype(bool)
 
-    confidence, reliable_mask, conf_summary = compute_pair_confidence(reference, aligned, overlap)
+    radiometry = fit_radiometry(reference, aligned, overlap) if normalize else None
+    confidence, reliable_mask, conf_summary, sharpness_confidence = compute_pair_confidence(
+        reference, aligned, overlap, radiometry=radiometry, return_sharpness=True)
     if min_confidence != 0.5:
         reliable_mask = overlap & (confidence >= float(min_confidence))
     tile_report = compute_tile_residuals(reference, aligned, overlap)
@@ -231,6 +262,7 @@ def analyze_arrays(reference, source, output_dir=None, *, max_dim=1200, refine_d
         "reference_shape": list(reference.shape),
         "source_shape": list(source.shape),
         "confidence_summary": conf_summary,
+        "radiometry": radiometry,
         "tile_residuals": tile_report,
         "mesh_warp_evaluation": mesh_eval,
         "exposure_check": exposure_check,
@@ -258,6 +290,7 @@ def analyze_arrays(reference, source, output_dir=None, *, max_dim=1200, refine_d
             difference=difference,
             edges=edges,
             overlap=overlap.astype(np.uint8) * 255,
+            sharpness_confidence=(sharpness_confidence * 65535.0).astype(np.uint16),
             confidence=(confidence * 65535.0).astype(np.uint16),
             reliable_mask=reliable_mask.astype(np.uint8) * 255,
             sharpness_difference=sharpness,
@@ -271,11 +304,11 @@ def analyze_arrays(reference, source, output_dir=None, *, max_dim=1200, refine_d
 
 
 def analyze(reference_path, source_path, output_dir, *, max_dim=1200, min_confidence=0.5,
-            robust_method="ransac"):
+            robust_method="ransac", normalize=False):
     reference, source = decode(reference_path), decode(source_path)
     return analyze_arrays(reference, source, output_dir,
                           max_dim=max_dim, min_confidence=min_confidence,
-                          robust_method=robust_method)
+                          robust_method=robust_method, normalize=normalize)
 
 
 if __name__ == "__main__":
@@ -285,7 +318,8 @@ if __name__ == "__main__":
     parser.add_argument("--max-dim", type=int, default=1200)
     parser.add_argument("--min-confidence", type=float, default=0.5)
     parser.add_argument("--robust", choices=("ransac", "magsac"), default="ransac")
+    parser.add_argument("--normalize", action="store_true", help="Fit gain and offset for confidence diagnostics")
     args = parser.parse_args()
     print(json.dumps(analyze(args.reference, args.source, args.output_dir,
                              max_dim=args.max_dim, min_confidence=args.min_confidence,
-                             robust_method=args.robust), indent=2))
+                             robust_method=args.robust, normalize=args.normalize), indent=2))

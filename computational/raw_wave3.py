@@ -20,17 +20,18 @@ def reconstruct_auto_noise(frames, shifts, *, white=16383, robust="huber", itera
 
 def suppress_green_fringing(rgb, *, strength=0.6):
     """Suppress bright green lateral-CA fringes on high-contrast edges (#8)."""
-    if rgb.ndim != 3 or rgb.shape[-1] != 3 or not 0.0 <= strength <= 1.0:
+    if (rgb.ndim != 3 or rgb.shape[-1] != 3 or not 0.0 <= strength <= 1.0
+            or not np.isfinite(rgb).all() or rgb.min() < 0):
         raise ValueError("Expected RGB image and strength in [0, 1]")
     out = rgb.astype(np.float32).copy()
     r, g, b = out[..., 0], out[..., 1], out[..., 2]
-    max_val = 65535.0 if rgb.dtype == np.uint16 else 255.0
+    max_val = float(np.iinfo(rgb.dtype).max) if rgb.dtype.kind in "ui" else (1. if rgb.max() <= 1. else float(rgb.max()))
     excess = np.maximum(g - np.maximum(r, b), 0.0)
     thresh = 0.08 * max_val
     mask = excess > thresh
     if np.any(mask):
         out[..., 1][mask] = np.clip(g[mask] - strength * (excess[mask] - thresh), 0.0, max_val)
-    return np.rint(out).astype(rgb.dtype)
+    return (np.rint(np.clip(out,0,max_val)) if rgb.dtype.kind in "ui" else out).astype(rgb.dtype)
 
 
 def merge_hdr_deghosted(frames, exposure_ratios, *, white=16383, black_level=0.0, noise_dn=6.0):
@@ -57,7 +58,8 @@ def merge_hdr_deghosted(frames, exposure_ratios, *, white=16383, black_level=0.0
 
 def reconstruct_clipped_highlights(mosaic, *, white=16383):
     """Propagate local unclipped green-to-R/B ratios at isolated clipped R/B sites (#12)."""
-    if mosaic.ndim != 2 or mosaic.dtype != np.uint16:
+    if (mosaic.ndim != 2 or mosaic.dtype != np.uint16 or not 0 < white <= 65535
+            or min(mosaic.shape) < 2 or any(n%2 for n in mosaic.shape)):
         raise ValueError("Expected uint16 2D RGGB mosaic")
     out = mosaic.astype(np.float64).copy()
     g1 = out[0::2, 1::2]
@@ -80,7 +82,8 @@ def reconstruct_clipped_highlights(mosaic, *, white=16383):
 
 def suppress_moire_cfa(mosaic, *, strength=0.35, white=16383):
     """Gentle high-frequency color-difference damping on unclipped CFA sites (#14)."""
-    if mosaic.ndim != 2 or not 0.0 <= strength <= 1.0:
+    if (mosaic.ndim != 2 or mosaic.dtype != np.uint16 or not 0 < white <= 65535
+            or not 0.0 <= strength <= 1.0):
         raise ValueError("Invalid moire suppression inputs")
     out = mosaic.astype(np.float32).copy()
     for ry, rx in ((0, 0), (1, 1)):

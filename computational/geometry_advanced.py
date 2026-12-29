@@ -176,3 +176,27 @@ def estimate_edge_angle_deg(patch):
     theta_grad = 0.5 * np.arctan2(2.0 * jxy, jxx - jyy)
     # Edge tangent is perpendicular to gradient
     return float(np.degrees(theta_grad + np.pi * 0.5))
+
+
+def multiband_blend(first, second, alpha, levels=4):
+    """Blend Laplacian image bands with a Gaussian seam mask."""
+    a, b, mask = np.asarray(first, np.float32), np.asarray(second, np.float32), np.asarray(alpha, np.float32)
+    if (a.shape != b.shape or a.shape[:2] != mask.shape or not 1 <= levels <= 8
+            or not np.isfinite(a).all() or not np.isfinite(b).all()
+            or not np.isfinite(mask).all() or mask.min() < 0 or mask.max() > 1):
+        raise ValueError("Invalid multiband inputs")
+    bands = []
+    for _ in range(levels):
+        if min(a.shape[:2]) <= 4:
+            break
+        small_a, small_b = cv2.pyrDown(a), cv2.pyrDown(b)
+        size = a.shape[1], a.shape[0]
+        weight = mask[..., None] if a.ndim == 3 else mask
+        bands.append(weight*(a-cv2.pyrUp(small_a, dstsize=size))
+                     +(1-weight)*(b-cv2.pyrUp(small_b, dstsize=size)))
+        a, b, mask = small_a, small_b, cv2.pyrDown(mask)
+    weight = mask[..., None] if a.ndim == 3 else mask
+    out = weight*a+(1-weight)*b
+    for band in reversed(bands):
+        out = cv2.pyrUp(out, dstsize=(band.shape[1], band.shape[0]))+band
+    return out

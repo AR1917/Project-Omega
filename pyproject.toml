@@ -1,11 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "project-omega"
 version = "0.1.0"
 description = "Computational RAW reconstruction and conservative companion software for Sony ILCE-7M2 (firmware 4.01)"
 requires-python = ">=3.11"
 readme = "README.md"
+dependencies = [
+  "numpy>=1.26.4,<3",
+  "tifffile>=2024.8.30",
+  "opencv-python-headless>=4.10.0.84,<5",
+  "rawpy>=0.21.0",
+  "Pillow>=10.4"
+]
+
+[tool.setuptools.packages.find]
+include = ["computational", "camera_dev"]
 
 [project.scripts]
+omega-studio = "computational.omega_studio:main"
+omega-calibrate = "computational.omega_calibrate:main"
 omega-pull = "computational.camera_pull:main"
 omega-pipe = "computational.omega_pipeline:main"
 omega-pano = "computational.omega_pano:main"

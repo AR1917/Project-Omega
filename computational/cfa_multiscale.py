@@ -13,7 +13,7 @@ def adaptive_sigma_for_registration(base_sigma, *, noise_dn, uncertainty_px=0.0)
 
 def fuse_low_band(reference, source, shift, *, noise_dn, white,
                   reference_origin=(0, 0), source_origin=(0, 0), sigma=2.0,
-                  feather_sigma=0.0, defect_mask=None):
+                  feather_sigma=0.0, defect_mask=None, directional_detail=0.0):
     """Average reliable low-frequency signal while retaining reference detail.
 
     Coordinates and CFA origin follow cfa_translation.fuse. The confidence map
@@ -30,6 +30,8 @@ def fuse_low_band(reference, source, shift, *, noise_dn, white,
         raise ValueError("Origins must be integer sensor coordinates")
     if defect_mask is not None and (defect_mask.shape != reference.shape or defect_mask.dtype != bool):
         raise ValueError("defect_mask must be boolean and match reference shape")
+    if not np.isfinite(directional_detail) or not 0 <= directional_detail <= .5:
+        raise ValueError("Directional detail must be between 0 and 0.5")
     output = reference.copy()
     confidence = np.zeros(reference.shape, np.float32)
     for ry in range(2):
@@ -65,6 +67,17 @@ def fuse_low_band(reference, source, shift, *, noise_dn, white,
                 agreement = cv2.GaussianBlur(agreement.astype(np.float32), (0, 0), feather_sigma)
             weight = .5*agreement*safe
             fused = ref + weight*delta
+            if directional_detail:
+                gradients = [tuple(cv2.Sobel(image, cv2.CV_32F, dx, dy, ksize=3, scale=.125)
+                                   for dx, dy in ((1,0),(0,1))) for image in (ref_low, src_low)]
+                (gx, gy), (hx, hy) = gradients
+                strength = np.hypot(gx, gy)
+                consistency = (gx*hx+gy*hy)/np.maximum(strength*np.hypot(hx, hy), 1e-6)
+                # Preserve the reference on weak, misoriented or aliased edges.
+                detail_error = sampled-ref-delta
+                direction = np.clip((consistency-.9)*10, 0, 1)*(strength>2*noise_dn)
+                agreement_high = np.clip(1-np.abs(detail_error)/(2*noise_dn),0,1)
+                fused += directional_detail*weight*direction*agreement_high*detail_error
             output[ry::2, rx::2] = np.rint(np.clip(fused, 0, white-1)).astype(np.uint16)
             confidence[ry::2, rx::2] = weight
     return output, confidence
