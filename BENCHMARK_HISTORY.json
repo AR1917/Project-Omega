@@ -26,6 +26,12 @@
       "source": "camera_dev/evidence/aligned-scaling.json",
       "script": "computational/benchmark_aligned_scaling.py",
       "conditions": "Synthetic aligned fine texture, seeds 7100-7131. Full patch inverse."
+    },
+    {
+      "base": "ec7f337",
+      "tiles": "camera_dev/evidence/tiles-motion.json",
+      "overlay": "camera_dev/evidence/studio-overlay.json",
+      "notes": "Cumulative RSS on a 512x768 synthetic burst. Real pair overlap measures geometric support only."
     }
   ]
 }

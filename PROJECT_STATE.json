@@ -10,9 +10,14 @@
     "DSC00627.ARW",
     "DSC00626.ARW"
   ],
-  "next_task": "Measure tiled memory and seam error on larger shifted bursts with scene edges and motion. Profile the variance export independently.",
+  "next_task": "Validate local motion and depth boundaries on controlled image sets before handheld stacking. Compare actual shifted RGB sampling with interpolation.",
   "requirements_trace": "REQUIREMENT_TRACEABILITY.csv",
   "requirements_count": 1547,
   "sprint24_status": "Four verified RAW imports, staged mosaic exports, synthetic detail audit and real pair diagnostics. Matched burst and optical calibration pending.",
-  "backlog": "docs/OMEGA_100.md"
+  "backlog": "docs/OMEGA_100.md",
+  "desktop_experiments": {
+    "through_sprint": 30,
+    "guide": "docs/STUDIO.md",
+    "status": "Partial, host only"
+  }
 }

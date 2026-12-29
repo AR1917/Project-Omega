@@ -1,0 +1,17 @@
+{
+  "variance": {
+    "seconds": 0.050417696999829786,
+    "cumulative_peak_mib": 75.3671875
+  },
+  "tiles": {
+    "seconds": 2.42549021800005,
+    "cumulative_peak_mib": 88.46484375
+  },
+  "full": {
+    "seconds": 1.1996478900000511,
+    "cumulative_peak_mib": 140.09375
+  },
+  "max_dn": 3.0234559744712897e-08,
+  "seam_max_dn": 1.8874516172218136e-08,
+  "rounded_differences": 0
+}

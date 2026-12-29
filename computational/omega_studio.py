@@ -1,0 +1,176 @@
+"""Offline experimental stacking of scene-linear RGB data on the reference canvas."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+
+import cv2
+import numpy as np
+import tifffile
+
+from focus_stack import fuse
+from handheld_overlay import compare_transforms
+from real_pair_overlay import decode
+
+
+def read(path):
+    a = decode(path) if path.suffix.lower() == ".arw" else tifffile.imread(path)
+    if a.ndim != 3 or a.shape[2] != 3 or a.dtype != np.uint16:
+        raise ValueError("Supply linear RGB uint16 TIFFs or ARWs")
+    return a
+
+
+def register(ref, src):
+    def preview(a):
+        h, w = a.shape[:2]
+        s = min(1, 1500/max(w, h))
+        small = cv2.resize(a, (round(w*s), round(h*s)), interpolation=cv2.INTER_AREA)
+        sy, sx = small.shape[0]/h, small.shape[1]/w
+        matrix = np.array([[sx, 0, (sx-1)/2], [0, sy, (sy-1)/2], [0, 0, 1]])
+        gray = cv2.cvtColor(small, cv2.COLOR_RGB2GRAY)
+        return np.sqrt(gray.astype(float)).clip(0, 255).astype(np.uint8), matrix
+    a, ra = preview(ref)
+    b, sb = preview(src)
+    stats = compare_transforms(a, b, grid=(4, 4, 80), cross_check=True)
+    model = stats["best_model"]
+    if model is None:
+        raise ValueError("No reliable global transform")
+    m = np.array(stats["models"][model]["matrix"])
+    if len(m) == 2:
+        m = np.vstack((m, [0, 0, 1]))
+    transform = np.linalg.solve(ra, m @ sb)
+    size = ref.shape[1], ref.shape[0]
+    valid = cv2.warpPerspective(np.ones(src.shape[:2], np.float32), transform, size) >= 1
+    if not valid.any():
+        raise ValueError("Empty overlap")
+    return cv2.warpPerspective(src, transform, size), valid, dict(
+        model=model, transform=transform.tolist(), overlap=float(valid.mean()))
+
+
+def combine(images, masks, mode, exposures=None):
+    """Process aligned strips including a halo for focus scoring."""
+    if mode == 'hdr' and (exposures is None or len(exposures) != len(images)
+                          or not np.isfinite(exposures).all() or min(exposures) <= 0):
+        raise ValueError("HDR needs one positive relative exposure per frame")
+    ref = images[0]
+    if mode == 'clean' and len(images) < 3:
+        raise ValueError("Clean plate needs three or more frames")
+    out = np.empty_like(ref, dtype=np.float32)
+    for start in range(0, len(ref), 128):
+        top = max(0, start-16)
+        roi = slice(top, start+144)
+        stack = np.stack([a[roi] for a in images]).astype(np.float32)
+        valid = np.stack([m[roi] for m in masks])[..., None]
+        stack = np.where(valid, stack, np.nan)
+        if mode == 'focus':
+            patch = fuse(list(stack))
+            interior = cv2.erode(valid.all(0).squeeze(-1).astype(np.uint8), np.ones((13,13), np.uint8))
+            patch[interior == 0] = stack[0][interior == 0]
+        elif mode == 'clean':
+            patch = np.where(valid.sum(0)>=3, np.nanmedian(stack, axis=0), stack[0])
+        elif mode == 'nd':
+            patch = np.nanmean(stack, axis=0)
+        elif mode == 'trails':
+            brightness = np.nan_to_num(stack.mean(-1), nan=-1)
+            patch = np.take_along_axis(stack, brightness.argmax(0)[None,...,None], axis=0)[0]
+        elif mode == 'hdr':
+            ratios = np.asarray(exposures, np.float32)[:, None, None, None]/exposures[0]
+            linear = stack/ratios
+            usable = valid & (stack.max(-1, keepdims=True)<65000)
+            agreement = (abs(linear-stack[0]) <= 128+.08*stack[0]).all(-1, keepdims=True)
+            weights = np.where(usable & (agreement | ~usable[0]), ratios, 0)
+            patch = np.divide(np.nansum(linear*weights, axis=0), weights.sum(0),
+                              out=stack[0].copy(), where=weights.sum(0)>0)
+        else:
+            raise ValueError("Unknown mode")
+        out[start:start+128] = patch[start-top:start-top+128]
+    return out
+
+
+def diversity(shifts):
+    """Fractional x/y offset diversity, an upper bound on sampling opportunities."""
+    phases = np.mod(np.asarray(shifts, float), 1)
+    if phases.ndim != 2 or phases.shape[1] != 2 or not np.isfinite(phases).all():
+        raise ValueError("Expected finite xy offsets")
+    basis = np.exp(2j*np.pi*phases @ np.array([[0,1,0,1],[0,0,1,1]]))
+    rank = int(np.linalg.matrix_rank(basis))
+    return dict(rank=rank, condition=float(np.linalg.cond(basis)) if rank == 4 else None)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=["overlay","focus","clean","nd","trails","hdr"])
+    parser.add_argument("target", type=Path)
+    parser.add_argument("files", type=Path, nargs="+")
+    parser.add_argument("--aligned", action="store_true", help="Inputs already share pixel coordinates")
+    parser.add_argument("--exposures", nargs="+", type=float)
+    args = parser.parse_args()
+    if len(args.files)<2 or args.target.exists() or args.target.is_symlink():
+        parser.error("Use at least two frames and a new output folder")
+    if args.mode == "overlay" and len(args.files)!=2:
+        parser.error("Overlay compares exactly two frames")
+    hashes = [hashlib.sha256(p.read_bytes()).hexdigest() for p in args.files]
+    images = [read(args.files[0])]
+    masks = [np.ones(images[0].shape[:2], bool)]
+    transforms = []
+    for path in args.files[1:]:
+        image = read(path)
+        if args.aligned:
+            if image.shape != images[0].shape:
+                parser.error("Aligned inputs require equal shapes")
+            valid, info = masks[0], dict(model="user_aligned")
+        else:
+            image, valid, info = register(images[0], image)
+        images.append(image)
+        masks.append(valid)
+        transforms.append(info)
+    args.target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=args.target.parent) as stage:
+        folder = Path(stage)/"result"
+        folder.mkdir()
+        if args.mode == "overlay":
+            for name, a in zip(("reference", "aligned"), images):
+                tifffile.imwrite(folder/(name+".tiff"), a)
+            result = np.where(masks[1][...,None], cv2.addWeighted(images[0], .5, images[1], .5, 0), images[0])
+            viewer(images, masks[1], folder)
+        else:
+            result = combine(images, masks, args.mode, args.exposures)
+        tifffile.imwrite(folder/"result.tiff", result, photometric="rgb")
+        tifffile.imwrite(folder/"support.tiff", np.sum(masks, axis=0, dtype=np.uint16))
+        if hashes != [hashlib.sha256(p.read_bytes()).hexdigest() for p in args.files]:
+            raise ValueError("Input changed")
+        (folder/"report.json").write_text(json.dumps(dict(mode=args.mode, source_sha256=hashes,
+            exposures=args.exposures, transforms=transforms, units="linear RGB codes"), indent=2))
+        folder.rename(args.target)
+
+
+def viewer(images, valid, folder):
+    for name, image in zip(("a","b"), (images[0], np.where(valid[...,None], images[1], images[0]))):
+        scale = min(1, 1600/max(image.shape))
+        preview = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+        (folder/(name+".png")).write_bytes(cv2.imencode(".png", np.sqrt(preview[...,::-1]).clip(0,255).astype(np.uint8))[1].tobytes())
+    (folder/"index.html").write_text("""<!doctype html><meta charset=utf-8><title>Omega overlay</title>
+<style>body{background:#16181a;color:white;font:16px system-ui}div{position:relative;width:fit-content}
+img{display:block;max-height:85vh;max-width:95vw}#second{position:absolute;inset:0;opacity:.5}</style>
+<label>Aligned frame opacity <input type=range value=50 oninput="second.style.opacity=value/100"></label>
+<label><input type=checkbox onchange="second.style.mixBlendMode=checked?'difference':'normal'"> Difference</label>
+<div><img src=a.png alt=Reference><img id=second src=b.png alt=Aligned></div>""")
+
+
+if __name__ == "__main__":
+    main()
+
+
+def interleave_rgb(images, offsets):
+    """Experimental 2x sampling for exact xy pixel-center offsets on a static scene."""
+    if len(images) != 4 or len(offsets) != 4 or diversity(offsets)["rank"] != 4:
+        raise ValueError("Four distinct half-pixel phases required")
+    h, w, channels = images[0].shape
+    out = np.empty((2*h, 2*w, channels), images[0].dtype)
+    for image, (x, y) in zip(images, offsets):
+        if (x not in (0, .5) or y not in (0, .5) or image.shape != images[0].shape
+                or image.dtype != out.dtype or channels != 3):
+            raise ValueError("Expected matched RGB observations at exact half-pixel offsets")
+        out[int(2*y)::2, int(2*x)::2] = image
+    return out

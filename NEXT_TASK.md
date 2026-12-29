@@ -1,3 +1,3 @@
 # Next task
 
-Measure tiled memory and seam error on larger shifted bursts with scene edges and motion. Profile the variance export independently. See docs/OMEGA_100.md.
+Validate local motion and depth boundaries on controlled image sets before handheld stacking. Compare actual shifted RGB sampling with interpolation. Sprint 24 physical gates remain open.
