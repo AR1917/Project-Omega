@@ -1,0 +1,96 @@
+"""Strict monotonic non-regression gate for Project Omega.
+
+Fails with exit code 1 if ANY tracked benchmark metric or test count regresses
+compared to camera_dev/quality_baseline.json. Only equal-or-better results pass.
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BASELINE_PATH = ROOT / "camera_dev" / "quality_baseline.json"
+# Numerical tolerance for cross-platform IEEE-754 floating-point reproducibility only.
+FLOAT_EPS = 1e-9
+
+
+def count_collected_tests():
+    proc = subprocess.run(
+        [sys.executable, "-m", "pytest", "--collect-only", "-q"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    lines = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+    for line in reversed(lines):
+        if "test" in line and "collected" in line:
+            token = line.split()[0]
+            if token.isdigit():
+                return int(token)
+        if "::" in line:
+            return sum(1 for item in lines if "::" in item)
+    raise RuntimeError(f"Could not parse pytest collection count from:\n{proc.stdout}")
+
+
+def evaluate(baseline, current_bench, test_count):
+    failures = []
+    min_tests = baseline["min_python_tests"]
+    if test_count < min_tests:
+        failures.append(f"Python test count regressed: {test_count} < {min_tests}")
+
+    actual = {}
+    for c in current_bench["cases"]:
+        key = f"{c['scene']}|shift={c['shift_yx'][0]},{c['shift_yx'][1]}|seed={c['seed']}"
+        actual[key] = c["results"]["inverse"]
+
+    for key, limits in baseline["cfa_inverse_cases"].items():
+        if key not in actual:
+            failures.append(f"Missing benchmark case: {key}")
+            continue
+        inv = actual[key]
+        if inv["rms_dn"] > limits["max_rms_dn"] + FLOAT_EPS:
+            failures.append(
+                f"{key} rms_dn regressed: {inv['rms_dn']:.9f} > {limits['max_rms_dn']:.9f}"
+            )
+        for idx, (val, limit) in enumerate(zip(inv["phase_rms_dn"], limits["max_phase_rms_dn"])):
+            if val > limit + FLOAT_EPS:
+                failures.append(
+                    f"{key} phase_rms_dn[{idx}] regressed: {val:.9f} > {limit:.9f}"
+                )
+        if "min_mtf50" in limits:
+            if inv.get("mtf50") is None or inv["mtf50"] < limits["min_mtf50"] - FLOAT_EPS:
+                failures.append(
+                    f"{key} mtf50 regressed: {inv.get('mtf50')} < {limits['min_mtf50']:.9f}"
+                )
+        if "max_false_chroma_rms_dn" in limits:
+            fc = inv["false_chroma_rms_dn_rounded"]
+            if fc > limits["max_false_chroma_rms_dn"] + FLOAT_EPS:
+                failures.append(
+                    f"{key} false_chroma_rms_dn regressed: {fc:.9f} > {limits['max_false_chroma_rms_dn']:.9f}"
+                )
+    return failures
+
+
+def main():
+    baseline = json.loads(BASELINE_PATH.read_text())
+    sys.path.insert(0, str(ROOT / "computational"))
+    import benchmark_cfa_inverse
+
+    current_bench = benchmark_cfa_inverse.run()
+    test_count = count_collected_tests()
+    failures = evaluate(baseline, current_bench, test_count)
+    if failures:
+        print("NON-REGRESSION GATE FAILED:", file=sys.stderr)
+        for msg in failures:
+            print(f"  - {msg}", file=sys.stderr)
+        return 1
+    print(
+        f"NON-REGRESSION GATE PASSED: {len(baseline['cfa_inverse_cases'])} benchmark cases "
+        f"and {test_count} Python tests meet or exceed baseline."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
