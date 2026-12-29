@@ -69,6 +69,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
 
     private String lastBatteryRaw;
     private long lastActivity;
+    private final AlphaWheelGuard wheelGuard = new AlphaWheelGuard();
     /** Last auto power off state sent to the camera, null = not sent yet */
     private Boolean apoState;
 
@@ -537,6 +538,15 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
         }
         if (key == Keys.Key.OTHER) {
             return super.onKeyDown(keyCode, event);
+        }
+        int wheelDir = Keys.direction(key);
+        if (wheelDir != 0) {
+            int channel = (key == Keys.Key.DIAL1_CW || key == Keys.Key.DIAL1_CCW) ? 1
+                    : (key == Keys.Key.DIAL2_CW || key == Keys.Key.DIAL2_CCW) ? 2
+                    : (key == Keys.Key.DIAL3_CW || key == Keys.Key.DIAL3_CCW) ? 3 : 0;
+            if (!wheelGuard.shouldDispatch(channel, wheelDir, event.getEventTime(), SystemClock.uptimeMillis())) {
+                return true;
+            }
         }
         try {
             if (ui.onKey(key)) {
@@ -1162,11 +1172,29 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
             }
             return DebugServer.Response.text(200, "text/plain; charset=utf-8", sb.length() > 0 ? sb.toString() : "leer oder nicht lesbar\n");
         }
+        if (path.equals("/api/media")) {
+            int limit = AlphaMediaIndex.DEFAULT_LIMIT;
+            String limitParam = r.param("limit");
+            if (limitParam != null) {
+                try {
+                    limit = Integer.parseInt(limitParam);
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            java.io.File root = android.os.Environment.getExternalStorageDirectory();
+            return DebugServer.Response.text(
+                    200,
+                    "application/json",
+                    AlphaMediaIndex.toJson(AlphaMediaIndex.listPairs(root, limit)));
+        }
         if (path.equals("/api/file")) {
             // A file from the card (film, DNG ...), streamed for checking it on the PC
             java.io.File root = android.os.Environment.getExternalStorageDirectory();
-            String rel = String.valueOf(r.param("path")).replace("..", "");
-            java.io.File f = new java.io.File(root, rel);
+            String rel = r.param("path");
+            java.io.File f = AlphaMediaIndex.resolveWithinRoot(root, rel);
+            if (f == null) {
+                return DebugServer.Response.text(400, "text/plain", "ungueltiger Pfad");
+            }
             if (!f.isFile()) {
                 return DebugServer.Response.text(404, "text/plain", "keine Datei " + rel);
             }

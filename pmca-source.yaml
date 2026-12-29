@@ -1,0 +1,20 @@
+# PMCA-RE RELOADED app source manifest for Project Omega / OM-Kamera-A7II
+# NOTE: No APK release is claimed as physically verified on ILCE-7M2 firmware 4.01 yet.
+schema_version: 1
+name: Project Omega (OM-Kamera-A7II)
+id: com.github.ronyx2.omkamera
+repository: https://github.com/AR1917/Project-Omega
+license: MIT
+description: >-
+  Conservative still-photography camera app and computational RAW research
+  repository targeting Sony ILCE-7M2 (firmware 4.01). Built on OpenMemories.
+  Experimental features are gated behind host-verified tests before camera use.
+target_models:
+  - ILCE-7M2
+firmware_target: "4.01"
+validation_status: host-tested-pending-hardware
+apk_asset_pattern: "OM-Kamera-A7II-*.apk"
+notes:
+  - Preserves original ARW files byte for byte.
+  - Does not modify camera firmware, bootloaders, or factory protections.
+  - Hardware validation on ILCE-7M2 firmware 4.01 remains pending.
