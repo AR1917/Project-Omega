@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import tempfile
+import warnings
 
 import cv2
 import numpy as np
@@ -37,9 +38,17 @@ def register(ref, src):
     if model is None:
         raise ValueError("No reliable global transform")
     m = np.array(stats["models"][model]["matrix"])
-    if len(m) == 2:
+    if m.shape not in ((2, 3), (3, 3)) or not np.isfinite(m).all():
+        raise ValueError("Degenerate global transform")
+    if m.shape == (2, 3):
         m = np.vstack((m, [0, 0, 1]))
+    elif abs(m[2, 2]) > 1e-12:
+        m = m / m[2, 2]
+    else:
+        raise ValueError("Degenerate homography")
     transform = np.linalg.solve(ra, m @ sb)
+    if not np.isfinite(transform).all() or abs(np.linalg.det(transform[:2, :2])) < 1e-8:
+        raise ValueError("Degenerate full-resolution transform")
     size = ref.shape[1], ref.shape[0]
     valid = cv2.warpPerspective(np.ones(src.shape[:2], np.float32), transform, size) >= 1
     if not valid.any():
@@ -49,11 +58,21 @@ def register(ref, src):
 
 
 def combine(images, masks, mode, exposures=None):
-    """Process aligned strips including a halo for focus scoring."""
+    """Process aligned strips including a halo for focus scoring.
+
+    Unsupported samples are excluded from scoring and fusion. Regions with no
+    valid observation in any frame retain the reference frame instead of NaN.
+    """
+    if not images or len(images) != len(masks):
+        raise ValueError("Provide at least one image and one mask per image")
+    ref = images[0]
+    if (ref.ndim != 3 or ref.shape[2] != 3 or not np.issubdtype(ref.dtype, np.number)
+            or any(a.shape != ref.shape or a.dtype != ref.dtype for a in images)
+            or any(m.shape != ref.shape[:2] or m.dtype != bool for m in masks)):
+        raise ValueError("Expected matched RGB images and boolean support masks")
     if mode == 'hdr' and (exposures is None or len(exposures) != len(images)
                           or not np.isfinite(exposures).all() or min(exposures) <= 0):
         raise ValueError("HDR needs one positive relative exposure per frame")
-    ref = images[0]
     if mode == 'clean' and len(images) < 3:
         raise ValueError("Clean plate needs three or more frames")
     out = np.empty_like(ref, dtype=np.float32)
@@ -62,29 +81,42 @@ def combine(images, masks, mode, exposures=None):
         roi = slice(top, start+144)
         stack = np.stack([a[roi] for a in images]).astype(np.float32)
         valid = np.stack([m[roi] for m in masks])[..., None]
-        stack = np.where(valid, stack, np.nan)
-        if mode == 'focus':
-            patch = fuse(list(stack))
-            interior = cv2.erode(valid.all(0).squeeze(-1).astype(np.uint8), np.ones((13,13), np.uint8))
-            patch[interior == 0] = stack[0][interior == 0]
-        elif mode == 'clean':
-            patch = np.where(valid.sum(0)>=3, np.nanmedian(stack, axis=0), stack[0])
-        elif mode == 'nd':
-            patch = np.nanmean(stack, axis=0)
-        elif mode == 'trails':
-            brightness = np.nan_to_num(stack.mean(-1), nan=-1)
-            patch = np.take_along_axis(stack, brightness.argmax(0)[None,...,None], axis=0)[0]
-        elif mode == 'hdr':
-            ratios = np.asarray(exposures, np.float32)[:, None, None, None]/exposures[0]
-            linear = stack/ratios
-            usable = valid & (stack.max(-1, keepdims=True)<65000)
-            agreement = (abs(linear-stack[0]) <= 128+.08*stack[0]).all(-1, keepdims=True)
-            weights = np.where(usable & (agreement | ~usable[0]), ratios, 0)
-            patch = np.divide(np.nansum(linear*weights, axis=0), weights.sum(0),
-                              out=stack[0].copy(), where=weights.sum(0)>0)
-        else:
-            raise ValueError("Unknown mode")
+        support = valid.sum(axis=0)
+        safe_ref = np.where(valid[0], stack[0], 0.0)
+        safe_stack = np.where(valid, stack, 0.0)
+        nan_stack = np.where(valid, stack, np.nan)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            if mode == 'focus':
+                scored = [safe_ref] + [np.where(valid[i], stack[i], safe_ref)
+                                       for i in range(1, len(stack))]
+                patch = fuse(scored)
+                interior = cv2.erode(valid.all(0).squeeze(-1).astype(np.uint8), np.ones((13,13), np.uint8))
+                patch[interior == 0] = safe_ref[interior == 0]
+            elif mode == 'clean':
+                patch = np.where(support >= 3, np.nanmedian(nan_stack, axis=0), safe_ref)
+            elif mode == 'nd':
+                patch = np.divide(safe_stack.sum(axis=0), np.maximum(support, 1), out=safe_ref.copy())
+            elif mode == 'trails':
+                channel_support = valid.sum(axis=-1)
+                brightness = np.divide(safe_stack.sum(-1), np.maximum(channel_support, 1))
+                brightness[channel_support == 0] = -1
+                ranked = np.where(valid, stack, safe_ref)
+                patch = np.take_along_axis(ranked, brightness.argmax(0)[None,...,None], axis=0)[0]
+            elif mode == 'hdr':
+                ratios = np.asarray(exposures, np.float32)[:, None, None, None]/exposures[0]
+                linear = nan_stack/ratios
+                usable = valid & (stack.max(-1, keepdims=True)<65000)
+                agreement = (abs(linear-stack[0]) <= 128+.08*stack[0]).all(-1, keepdims=True)
+                weights = np.where(usable & (agreement | ~usable[0]), ratios, 0)
+                patch = np.divide(np.nansum(linear*weights, axis=0), weights.sum(0),
+                                  out=safe_ref.copy(), where=weights.sum(0)>0)
+            else:
+                raise ValueError("Unknown mode")
         out[start:start+128] = patch[start-top:start-top+128]
+    uncovered = ~np.stack(masks).any(axis=0)
+    if uncovered.any():
+        out[uncovered] = ref[uncovered]
     return out
 
 

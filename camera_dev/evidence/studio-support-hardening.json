@@ -1,0 +1,20 @@
+{
+  "checkpoint": "studio-support-hardening",
+  "target": "Sony ILCE-7M2 firmware 4.01",
+  "validation_scope": "host-only, deterministic",
+  "defect": "omega_studio.combine raised ValueError in focus mode and emitted NaN pixels plus RuntimeWarnings in clean/nd/trails/hdr modes when a frame had unsupported samples or a region had zero support; omega_studio.register did not reject degenerate transforms; omega_calibrate.profile did not reject clipped darks.",
+  "changes": [
+    "computational/omega_studio.py: mask-aware strip fusion with finite fallback to the reference frame for uncovered pixels, input/shape validation, degenerate transform guards, and no NaN or RuntimeWarning propagation.",
+    "computational/omega_calibrate.py: reject clipped dark frames as well as clipped flats.",
+    "computational/test_omega_studio.py: three new regression tests for partial/empty support, input validation, and clipped dark rejection."
+  ],
+  "equivalence": "Exact bitwise match with previous combine() output on normal valid-input usage across 4 deterministic trials x 5 modes.",
+  "verification": {
+    "python_pytest": "253 passed (baseline minimum 238)",
+    "java_host_contract_tests": "58 test files, zero failures",
+    "regression_gate": "PASSED (1.42s <= 120.0s, 128.3 MB <= 1024.0 MB RSS; 12 inverse cases, 5 suite scenes unchanged)",
+    "requirements_trace_check": "PASSED",
+    "manifest_schema_check": "PASSED"
+  },
+  "limitations": "Software-tested host improvements only. No APK installation, firmware change, or physical ILCE-7M2 capture validation. Original ARWs unchanged."
+}

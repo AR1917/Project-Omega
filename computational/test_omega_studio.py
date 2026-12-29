@@ -1,3 +1,5 @@
+import warnings
+
 import numpy as np
 import pytest
 
@@ -52,3 +54,42 @@ def test_flat_calibration():
     field = bias + np.arange(100,120,dtype=np.uint16)[None,:,None]
     dark, flat = profile([bias]*3, [field]*3)
     np.testing.assert_allclose(calibrate(field, dark, flat), 109.5, atol=.001)
+
+
+def test_partial_and_empty_support_never_produce_nan():
+    images = [np.full((290, 40, 3), v, np.uint16) for v in (100, 200, 300)]
+    masks = [np.ones((290, 40), bool) for _ in images]
+    for m in masks[1:]:
+        m[:, :10] = False
+    # Reference has its own excluded columns, and 0:5 has no support at all.
+    masks[0][:, :5] = False
+    for mode in ('focus', 'clean', 'nd', 'trails', 'hdr'):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", RuntimeWarning)
+            result = combine(images, masks, mode, [1, .5, 2] if mode == 'hdr' else None)
+        assert np.isfinite(result).all()
+        np.testing.assert_array_equal(result[:, :5], 100)
+        assert (result[:, 10:] >= 0).all()
+
+
+def test_combine_input_validation():
+    images = [np.full((40, 40, 3), v, np.uint16) for v in (100, 200)]
+    masks = [np.ones((40, 40), bool)] * 2
+    with pytest.raises(ValueError):
+        combine(images, [masks[0]], 'nd')
+    with pytest.raises(ValueError):
+        combine(images, [np.zeros((40, 40), np.uint8), masks[1]], 'nd')
+    with pytest.raises(ValueError):
+        combine([images[0], images[1][:, :20]], masks, 'nd')
+    with pytest.raises(ValueError):
+        combine(images, masks, 'unknown')
+
+
+def test_profile_rejects_clipped_dark():
+    from omega_calibrate import profile
+    bias = np.full((20, 20, 3), 10, np.uint16)
+    field = bias + np.arange(100, 120, dtype=np.uint16)[None, :, None]
+    clipped = bias.copy()
+    clipped[0, 0, 0] = 65535
+    with pytest.raises(ValueError):
+        profile([bias, bias, clipped], [field] * 3)

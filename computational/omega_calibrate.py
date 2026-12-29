@@ -16,7 +16,7 @@ def profile(darks, flats):
         raise ValueError("Expected matched linear RGB uint16 frames")
     dark = np.median(darks, axis=0).astype(np.float32)
     flat = np.median(flats, axis=0).astype(np.float32)-dark
-    if flat.min() <= 0 or any(a.max() == 65535 for a in flats):
+    if flat.min() <= 0 or any(a.max() == 65535 for a in [*darks, *flats]):
         raise ValueError("Check flat illumination and clipping")
     return dark, flat
 
