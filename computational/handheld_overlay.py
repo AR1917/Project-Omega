@@ -6,25 +6,177 @@ import cv2
 import numpy as np
 
 
-def estimate_similarity(reference, source):
-    """Estimate a source-to-reference similarity matrix from BGR images."""
-    detector = cv2.SIFT_create(nfeatures=4000)
+def _match_features(reference, source, *, nfeatures=4000, ratio=0.75, min_matches=12):
+    """Detect SIFT keypoints and return matched (src_pts, ref_pts) float32 arrays."""
+    detector = cv2.SIFT_create(nfeatures=nfeatures)
     ref_points, ref_desc = detector.detectAndCompute(reference, None)
     src_points, src_desc = detector.detectAndCompute(source, None)
     if ref_desc is None or src_desc is None or len(ref_desc) < 2:
         raise ValueError("Insufficient image features")
     pairs = cv2.BFMatcher().knnMatch(src_desc, ref_desc, k=2)
     matches = [pair[0] for pair in pairs
-               if len(pair) == 2 and pair[0].distance < .75*pair[1].distance]
-    if len(matches) < 12:
+               if len(pair) == 2 and pair[0].distance < ratio * pair[1].distance]
+    if len(matches) < min_matches:
         raise ValueError("Insufficient matching features")
     src = np.float32([src_points[m.queryIdx].pt for m in matches])
     ref = np.float32([ref_points[m.trainIdx].pt for m in matches])
+    return src, ref
+
+
+def _reprojection_errors(matrix, src, ref):
+    """Compute Euclidean reprojection error in pixels for 2x3 affine or 3x3 homography."""
+    matrix = np.asarray(matrix, dtype=np.float64)
+    ones = np.ones((len(src), 1), dtype=np.float64)
+    hom = np.hstack([src.astype(np.float64), ones])
+    if matrix.shape == (2, 3):
+        projected = hom @ matrix.T
+    elif matrix.shape == (3, 3):
+        warped = hom @ matrix.T
+        denom = np.where(np.abs(warped[:, 2:3]) > 1e-12, warped[:, 2:3], 1e-12)
+        projected = warped[:, :2] / denom
+    else:
+        raise ValueError(f"Unsupported transform shape: {matrix.shape}")
+    return np.linalg.norm(projected - ref.astype(np.float64), axis=1)
+
+
+def _fit_model(model_name, src, ref, *, ransac=True, reproj_threshold=2.0):
+    """Fit similarity, affine, or homography transform and return (matrix, inlier_mask)."""
+    if model_name == "similarity":
+        if ransac:
+            return cv2.estimateAffinePartial2D(src, ref, ransacReprojThreshold=reproj_threshold)
+        matrix, mask = cv2.estimateAffinePartial2D(
+            src, ref, method=cv2.LMEDS)
+        return matrix, mask
+    if model_name == "affine":
+        if ransac:
+            return cv2.estimateAffine2D(src, ref, ransacReprojThreshold=reproj_threshold)
+        matrix, mask = cv2.estimateAffine2D(src, ref, method=cv2.LMEDS)
+        return matrix, mask
+    if model_name == "homography":
+        method = cv2.RANSAC if ransac else 0
+        return cv2.findHomography(src, ref, method=method, ransacReprojThreshold=reproj_threshold)
+    raise ValueError(f"Unsupported transform model: {model_name}")
+
+
+def _coverage_fraction(points, image_shape):
+    if len(points) < 3:
+        return 0.0
+    return float(cv2.contourArea(cv2.convexHull(points.astype(np.float32))) / np.prod(image_shape[:2]))
+
+
+def _spatial_holdout_errors(model_name, src_inliers, ref_inliers, *, reproj_threshold=2.0):
+    """Evaluate 4-quadrant spatial holdout reprojection errors on inlier correspondences."""
+    if len(ref_inliers) < 12:
+        return [], 0
+    mid_x = float(np.median(ref_inliers[:, 0]))
+    mid_y = float(np.median(ref_inliers[:, 1]))
+    quadrants = (
+        (ref_inliers[:, 0] <= mid_x) & (ref_inliers[:, 1] <= mid_y),
+        (ref_inliers[:, 0] > mid_x) & (ref_inliers[:, 1] <= mid_y),
+        (ref_inliers[:, 0] <= mid_x) & (ref_inliers[:, 1] > mid_y),
+        (ref_inliers[:, 0] > mid_x) & (ref_inliers[:, 1] > mid_y),
+    )
+    min_train = 4 if model_name == "homography" else 3
+    holdout_errors = []
+    folds = 0
+    for hold_mask in quadrants:
+        train_mask = ~hold_mask
+        if hold_mask.sum() < 2 or train_mask.sum() < min_train:
+            continue
+        matrix, _ = _fit_model(
+            model_name, src_inliers[train_mask], ref_inliers[train_mask],
+            ransac=False, reproj_threshold=reproj_threshold)
+        if matrix is None or not np.isfinite(matrix).all():
+            continue
+        errs = _reprojection_errors(matrix, src_inliers[hold_mask], ref_inliers[hold_mask])
+        if np.isfinite(errs).all():
+            holdout_errors.extend(errs.tolist())
+            folds += 1
+    return holdout_errors, folds
+
+
+def compare_transforms(reference, source, *, reproj_threshold=2.0, min_inliers=12, min_coverage=0.015):
+    """Compare similarity, affine, and homography registration with spatial holdouts."""
+    src, ref = _match_features(reference, source, min_matches=min_inliers)
+    size = (reference.shape[1], reference.shape[0])
+    ones = np.ones(source.shape[:2], np.uint8)
+    models = {}
+    for name in ("similarity", "affine", "homography"):
+        matrix, mask = _fit_model(name, src, ref, ransac=True, reproj_threshold=reproj_threshold)
+        if matrix is None or mask is None or not np.isfinite(matrix).all():
+            models[name] = {"valid": False, "reason": "fit_failed"}
+            continue
+        keep = mask.ravel().astype(bool)
+        inlier_count = int(keep.sum())
+        inlier_fraction = float(keep.mean())
+        src_cov = _coverage_fraction(src[keep], source.shape)
+        ref_cov = _coverage_fraction(ref[keep], reference.shape)
+        if inlier_count < min_inliers or inlier_fraction < 0.35 or min(src_cov, ref_cov) < min_coverage:
+            models[name] = {
+                "valid": False,
+                "reason": "insufficient_inliers_or_coverage",
+                "inlier_count": inlier_count,
+                "inlier_fraction": inlier_fraction,
+                "source_coverage": src_cov,
+                "reference_coverage": ref_cov,
+            }
+            continue
+        errs = _reprojection_errors(matrix, src[keep], ref[keep])
+        hold_errs, folds = _spatial_holdout_errors(
+            name, src[keep], ref[keep], reproj_threshold=reproj_threshold)
+        if matrix.shape == (2, 3):
+            warped_mask = cv2.warpAffine(ones, matrix, size, flags=cv2.INTER_NEAREST)
+        else:
+            warped_mask = cv2.warpPerspective(ones, matrix, size, flags=cv2.INTER_NEAREST)
+        entry = {
+            "valid": True,
+            "matrix": matrix.tolist(),
+            "inlier_count": inlier_count,
+            "inlier_fraction": inlier_fraction,
+            "source_coverage": src_cov,
+            "reference_coverage": ref_cov,
+            "overlap_fraction": float(warped_mask.astype(bool).mean()),
+            "inlier_rmse_px": float(np.sqrt(np.mean(errs**2))),
+            "inlier_median_px": float(np.median(errs)),
+            "inlier_p95_px": float(np.percentile(errs, 95)),
+            "inlier_max_px": float(np.max(errs)),
+            "holdout_folds": folds,
+        }
+        if hold_errs:
+            he = np.asarray(hold_errs, dtype=np.float64)
+            entry.update({
+                "holdout_rmse_px": float(np.sqrt(np.mean(he**2))),
+                "holdout_median_px": float(np.median(he)),
+                "holdout_p95_px": float(np.percentile(he, 95)),
+            })
+        models[name] = entry
+
+    best_model = None
+    best_score = float("inf")
+    for name in ("similarity", "affine", "homography"):
+        entry = models[name]
+        if not entry.get("valid"):
+            continue
+        score = entry.get("holdout_rmse_px", entry["inlier_rmse_px"])
+        if best_model is None or (score < best_score * 0.90 and (best_score - score) > 0.15):
+            best_model = name
+            best_score = score
+
+    return {
+        "matched_feature_count": int(len(src)),
+        "best_model": best_model,
+        "models": models,
+    }
+
+
+def estimate_similarity(reference, source):
+    """Estimate a source-to-reference similarity matrix from BGR images."""
+    src, ref = _match_features(reference, source, min_matches=12)
     matrix, mask = cv2.estimateAffinePartial2D(src, ref, ransacReprojThreshold=2)
     if matrix is None or mask.sum() < 12 or mask.mean() < .5:
         raise ValueError("Matching features do not support a global similarity")
     keep = mask.ravel().astype(bool)
-    if any(cv2.contourArea(cv2.convexHull(points[keep])) < .015*np.prod(image.shape[:2])
+    if any(_coverage_fraction(points[keep], image.shape) < .015
            for points, image in ((src, source), (ref, reference))):
         raise ValueError("Matching features cover too little of the image")
     return matrix
@@ -34,9 +186,16 @@ def overlay(reference, source, matrix, *, opacity=.5, mode="blend"):
     """Return comparison and valid overlap on the reference canvas."""
     if not 0 <= opacity <= 1 or mode not in ("blend", "difference", "checker"):
         raise ValueError("Invalid overlay settings")
+    matrix = np.asarray(matrix, dtype=np.float64)
     size = reference.shape[1], reference.shape[0]
-    aligned = cv2.warpAffine(source, matrix, size)
-    valid = cv2.warpAffine(np.ones(source.shape[:2], np.float32), matrix, size) >= 1
+    if matrix.shape == (2, 3):
+        aligned = cv2.warpAffine(source, matrix, size)
+        valid = cv2.warpAffine(np.ones(source.shape[:2], np.float32), matrix, size) >= 1
+    elif matrix.shape == (3, 3):
+        aligned = cv2.warpPerspective(source, matrix, size)
+        valid = cv2.warpPerspective(np.ones(source.shape[:2], np.float32), matrix, size) >= 1
+    else:
+        raise ValueError(f"Unsupported transform matrix shape: {matrix.shape}")
     if mode == "difference":
         comparison = cv2.absdiff(reference, aligned)
     elif mode == "checker":

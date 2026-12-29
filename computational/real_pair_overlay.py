@@ -8,7 +8,7 @@ import numpy as np
 import rawpy
 import tifffile
 
-from handheld_overlay import estimate_similarity
+from handheld_overlay import compare_transforms
 
 
 def decode(path):
@@ -27,44 +27,168 @@ def decode(path):
     return image
 
 
+def _scale_matrix_to_full(matrix, scale):
+    """Rescale a downsampled source->reference matrix back to full-resolution coordinates."""
+    m = np.asarray(matrix, dtype=np.float64).copy()
+    if m.shape == (2, 3):
+        m[:, 2] /= scale
+        return m
+    if m.shape == (3, 3):
+        s_full = np.diag([scale, scale, 1.0])
+        s_inv = np.diag([1.0 / scale, 1.0 / scale, 1.0])
+        m = s_inv @ m @ s_full
+        if abs(m[2, 2]) > 1e-12:
+            m /= m[2, 2]
+        return m
+    raise ValueError(f"Unsupported transform shape: {m.shape}")
+
+
+def compute_pair_confidence(reference, aligned, overlap, *, sigma=16.0,
+                            max_gain_deviation=0.25, min_sharpness_ratio=0.5,
+                            max_normalized_residual=0.20):
+    """Compute local radiometric and sharpness confidence on an aligned image pair.
+
+    Returns (confidence_float32, reliable_mask_bool, summary_dict).
+    """
+    if reference.shape != aligned.shape or overlap.shape != reference.shape[:2]:
+        raise ValueError("Reference, aligned, and overlap shapes must match")
+    max_dn = 65535.0 if reference.dtype == np.uint16 else 255.0
+    eps = 0.005 * max_dn
+    ref_gray = cv2.cvtColor(reference, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    src_gray = cv2.cvtColor(aligned, cv2.COLOR_RGB2GRAY).astype(np.float32)
+
+    ref_mean = cv2.GaussianBlur(ref_gray, (0, 0), sigma)
+    src_mean = cv2.GaussianBlur(src_gray, (0, 0), sigma)
+    gain_ratio = (src_mean + eps) / (ref_mean + eps)
+    rad_conf = np.clip(1.0 - np.abs(gain_ratio - 1.0) / max_gain_deviation, 0.0, 1.0)
+
+    local_diff = cv2.GaussianBlur(np.abs(src_gray - ref_gray), (0, 0), sigma)
+    norm_res = local_diff / np.maximum(ref_mean, eps)
+    res_conf = np.clip(1.0 - norm_res / max_normalized_residual, 0.0, 1.0)
+
+    ref_lap = np.abs(cv2.Laplacian(ref_gray, cv2.CV_32F))
+    src_lap = np.abs(cv2.Laplacian(src_gray, cv2.CV_32F))
+    ref_energy = cv2.GaussianBlur(ref_lap, (0, 0), sigma)
+    src_energy = cv2.GaussianBlur(src_lap, (0, 0), sigma)
+    texture_floor = 0.002 * max_dn
+    sharpness_ratio = src_energy / np.maximum(ref_energy, 1e-6)
+    sharp_conf = np.where(
+        ref_energy <= texture_floor,
+        1.0,
+        np.clip((sharpness_ratio - min_sharpness_ratio) / max(1.0 - min_sharpness_ratio, 1e-6), 0.0, 1.0),
+    )
+
+    overlap_bool = overlap.astype(bool)
+    confidence = (overlap_bool.astype(np.float32) * rad_conf * res_conf * sharp_conf).astype(np.float32)
+    reliable_mask = overlap_bool & (confidence >= 0.5)
+
+    if np.any(overlap_bool):
+        textured = overlap_bool & (ref_energy > texture_floor)
+        summary = {
+            "overlap_fraction": float(overlap_bool.mean()),
+            "reliable_fraction_of_canvas": float(reliable_mask.mean()),
+            "reliable_fraction_of_overlap": float(reliable_mask[overlap_bool].mean()),
+            "median_gain_ratio": float(np.median(gain_ratio[overlap_bool])),
+            "median_sharpness_ratio": float(np.median(sharpness_ratio[textured])) if np.any(textured) else 1.0,
+            "p95_normalized_residual": float(np.percentile(norm_res[overlap_bool], 95)),
+        }
+    else:
+        summary = {
+            "overlap_fraction": 0.0,
+            "reliable_fraction_of_canvas": 0.0,
+            "reliable_fraction_of_overlap": 0.0,
+            "median_gain_ratio": 1.0,
+            "median_sharpness_ratio": 1.0,
+            "p95_normalized_residual": 0.0,
+        }
+    return confidence, reliable_mask, summary
+
+
+def analyze_arrays(reference, source, output_dir=None, *, max_dim=1200):
+    """Align two decoded RGB arrays, compare models with spatial holdouts, and score confidence."""
+    scale = min(1.0, max_dim / max(*reference.shape[:2], *source.shape[:2]))
+    if scale < 1.0:
+        small = [cv2.resize(image, None, fx=scale, fy=scale,
+                            interpolation=cv2.INTER_AREA) for image in (reference, source)]
+    else:
+        small = [reference, source]
+    norm_scale = 256.0 if reference.dtype == np.uint16 else 1.0
+    gray_small = [(cv2.cvtColor(image, cv2.COLOR_RGB2GRAY) / norm_scale).astype(np.uint8)
+                  for image in small]
+    comparison = compare_transforms(gray_small[0], gray_small[1])
+    best_name = comparison["best_model"]
+    if best_name is None:
+        raise ValueError("No registration model passed geometric validation")
+
+    for entry in comparison["models"].values():
+        if entry.get("valid") and "matrix" in entry:
+            entry["full_res_matrix"] = _scale_matrix_to_full(entry["matrix"], scale).tolist()
+            for key in ("inlier_rmse_px", "inlier_median_px", "inlier_p95_px", "inlier_max_px",
+                        "holdout_rmse_px", "holdout_median_px", "holdout_p95_px"):
+                if key in entry:
+                    entry[f"full_res_{key}"] = float(entry[key] / scale)
+
+    matrix = np.asarray(comparison["models"][best_name]["full_res_matrix"], dtype=np.float64)
+    size = (reference.shape[1], reference.shape[0])
+    if matrix.shape == (2, 3):
+        aligned = cv2.warpAffine(source, matrix, size)
+        overlap = cv2.warpAffine(np.ones(source.shape[:2], np.uint8), matrix,
+                                 size, flags=cv2.INTER_NEAREST).astype(bool)
+    else:
+        aligned = cv2.warpPerspective(source, matrix, size)
+        overlap = cv2.warpPerspective(np.ones(source.shape[:2], np.uint8), matrix,
+                                      size, flags=cv2.INTER_NEAREST).astype(bool)
+
+    confidence, reliable_mask, conf_summary = compute_pair_confidence(reference, aligned, overlap)
+    difference = cv2.absdiff(reference, aligned)
+    report = {
+        "selected_model": best_name,
+        "source_to_reference_transform": matrix.tolist(),
+        "source_to_reference_affine": matrix.tolist() if matrix.shape == (2, 3) else None,
+        "overlap_fraction": float(overlap.mean()),
+        "median_rgb_difference_dn": float(np.median(difference[overlap])) if np.any(overlap) else 0.0,
+        "reference_shape": list(reference.shape),
+        "source_shape": list(source.shape),
+        "confidence_summary": conf_summary,
+        "transform_comparison": comparison,
+    }
+
+    if output_dir is not None:
+        overlay_img = cv2.addWeighted(reference, .5, aligned, .5, 0)
+        checker_y, checker_x = np.indices(reference.shape[:2])
+        checker = np.where(((checker_x // 128 + checker_y // 128) % 2)[..., None], aligned, reference)
+        ref_gray = cv2.cvtColor(reference, cv2.COLOR_RGB2GRAY)
+        src_gray = cv2.cvtColor(aligned, cv2.COLOR_RGB2GRAY)
+        u8_div = 256.0 if reference.dtype == np.uint16 else 1.0
+        edges = np.stack((cv2.Canny((ref_gray / u8_div).astype(np.uint8), 40, 120),
+                          cv2.Canny((src_gray / u8_div).astype(np.uint8), 40, 120),
+                          np.zeros(reference.shape[:2], np.uint8)), axis=-1)
+        sharpness = np.clip(32768 + np.abs(cv2.Laplacian(ref_gray.astype(np.float32), cv2.CV_32F))
+                            - np.abs(cv2.Laplacian(src_gray.astype(np.float32), cv2.CV_32F)),
+                            0, 65535).astype(np.uint16)
+        products = dict(
+            reference=reference,
+            aligned=aligned,
+            overlay=overlay_img,
+            checker=checker,
+            difference=difference,
+            edges=edges,
+            overlap=overlap.astype(np.uint8) * 255,
+            confidence=(confidence * 65535.0).astype(np.uint16),
+            reliable_mask=reliable_mask.astype(np.uint8) * 255,
+            sharpness_difference=sharpness,
+            disagreement=np.mean(difference, axis=2).astype(reference.dtype),
+        )
+        output_dir.mkdir(parents=True, exist_ok=False)
+        for name, image in products.items():
+            tifffile.imwrite(output_dir / f"{name}.tiff", image, compression="zlib")
+        (output_dir / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+    return report
+
+
 def analyze(reference_path, source_path, output_dir):
     reference, source = decode(reference_path), decode(source_path)
-    scale = 1200 / max(*reference.shape[:2], *source.shape[:2])
-    small = [cv2.resize(image, None, fx=scale, fy=scale,
-                        interpolation=cv2.INTER_AREA) for image in (reference, source)]
-    matrix = estimate_similarity(*[(cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)/256).astype(np.uint8)
-                                   for image in small])
-    matrix[:, 2] /= scale
-    size = reference.shape[1], reference.shape[0]
-    aligned = cv2.warpAffine(source, matrix, size)
-    overlap = cv2.warpAffine(np.ones(source.shape[:2], np.uint8), matrix,
-                             size, flags=cv2.INTER_NEAREST).astype(bool)
-    overlay = cv2.addWeighted(reference, .5, aligned, .5, 0)
-    checker_y, checker_x = np.indices(reference.shape[:2])
-    checker = np.where(((checker_x//128+checker_y//128) % 2)[..., None], aligned, reference)
-    difference = cv2.absdiff(reference, aligned)
-    ref_gray = cv2.cvtColor(reference, cv2.COLOR_RGB2GRAY)
-    src_gray = cv2.cvtColor(aligned, cv2.COLOR_RGB2GRAY)
-    edges = np.stack((cv2.Canny((ref_gray/256).astype(np.uint8), 40, 120),
-                      cv2.Canny((src_gray/256).astype(np.uint8), 40, 120),
-                      np.zeros(reference.shape[:2], np.uint8)), axis=-1)
-    sharpness = np.clip(32768 + np.abs(cv2.Laplacian(ref_gray.astype(np.float32), cv2.CV_32F))
-                        - np.abs(cv2.Laplacian(src_gray.astype(np.float32), cv2.CV_32F)),
-                        0, 65535).astype(np.uint16)
-    products = dict(reference=reference, aligned=aligned, overlay=overlay,
-                    checker=checker, difference=difference, edges=edges,
-                    overlap=overlap.astype(np.uint8)*255,
-                    sharpness_difference=sharpness,
-                    disagreement=np.mean(difference, axis=2).astype(np.uint16))
-    output_dir.mkdir(parents=True, exist_ok=False)
-    for name, image in products.items():
-        tifffile.imwrite(output_dir / f"{name}.tiff", image, compression="zlib")
-    report = dict(source_to_reference_affine=matrix.tolist(),
-                  overlap_fraction=float(overlap.mean()),
-                  median_rgb_difference_dn=float(np.median(difference[overlap])),
-                  reference_shape=list(reference.shape), source_shape=list(source.shape))
-    (output_dir / "report.json").write_text(json.dumps(report, indent=2)+"\n")
-    return report
+    return analyze_arrays(reference, source, output_dir)
 
 
 if __name__ == "__main__":
