@@ -548,8 +548,12 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
                 return true;
             }
         }
+        Ui.State beforeState = ui.state();
         try {
             if (ui.onKey(key)) {
+                if (ui.state() != beforeState) {
+                    wheelGuard.reset();
+                }
                 return true;
             }
         } catch (Throwable t) {
@@ -1162,15 +1166,23 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
             }
         }
         if (path.equals("/api/ls")) {
+            java.io.File root = android.os.Environment.getExternalStorageDirectory();
+            String rel = r.param("dir");
+            java.io.File dir = (rel == null || rel.length() == 0 || rel.equals("."))
+                    ? root
+                    : AlphaMediaIndex.resolveWithinRoot(root, rel);
+            if (dir == null) {
+                return DebugServer.Response.text(400, "application/json", "{\"error\":\"invalid_path\"}");
+            }
             StringBuilder sb = new StringBuilder();
-            java.io.File[] fs = new java.io.File(String.valueOf(r.param("dir"))).listFiles();
+            java.io.File[] fs = dir.listFiles();
             if (fs != null) {
                 java.util.Arrays.sort(fs);
                 for (java.io.File f : fs) {
                     sb.append(f.isDirectory() ? "d " : "- ").append(f.length()).append(' ').append(f.getName()).append('\n');
                 }
             }
-            return DebugServer.Response.text(200, "text/plain; charset=utf-8", sb.length() > 0 ? sb.toString() : "leer oder nicht lesbar\n");
+            return DebugServer.Response.text(200, "text/plain", sb.length() > 0 ? sb.toString() : "empty or unreadable\n");
         }
         if (path.equals("/api/media")) {
             int limit = AlphaMediaIndex.DEFAULT_LIMIT;
@@ -1187,16 +1199,55 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
                     "application/json",
                     AlphaMediaIndex.toJson(AlphaMediaIndex.listPairs(root, limit)));
         }
+        if (path.equals("/api/sha256")) {
+            java.io.File root = android.os.Environment.getExternalStorageDirectory();
+            String rel = r.param("path");
+            java.io.File f = AlphaMediaIndex.resolveWithinRoot(root, rel);
+            if (f == null) {
+                return DebugServer.Response.text(400, "application/json", "{\"error\":\"invalid_path\"}");
+            }
+            if (!f.isFile()) {
+                return DebugServer.Response.text(404, "application/json", "{\"error\":\"not_found\"}");
+            }
+            try {
+                String hash = AlphaMediaIndex.sha256Hex(f);
+                return DebugServer.Response.text(
+                        200, "application/json",
+                        "{\"sha256\":\"" + hash + "\",\"bytes\":" + f.length() + "}");
+            } catch (java.io.IOException e) {
+                return DebugServer.Response.text(500, "application/json", "{\"error\":\"hash_failed\"}");
+            }
+        }
+        if (path.equals("/api/thumb")) {
+            java.io.File root = android.os.Environment.getExternalStorageDirectory();
+            String rel = r.param("path");
+            java.io.File f = AlphaMediaIndex.resolveWithinRoot(root, rel);
+            if (f == null) {
+                return DebugServer.Response.text(400, "application/json", "{\"error\":\"invalid_path\"}");
+            }
+            if (!f.isFile()) {
+                return DebugServer.Response.text(404, "application/json", "{\"error\":\"not_found\"}");
+            }
+            try {
+                byte[] jpeg = AlphaMediaIndex.extractEmbeddedJpeg(f, 1024 * 1024);
+                if (jpeg == null) {
+                    return DebugServer.Response.text(404, "application/json", "{\"error\":\"no_embedded_preview\"}");
+                }
+                return new DebugServer.Response(200, "image/jpeg", jpeg);
+            } catch (java.io.IOException e) {
+                return DebugServer.Response.text(500, "application/json", "{\"error\":\"read_failed\"}");
+            }
+        }
         if (path.equals("/api/file")) {
             // A file from the card (film, DNG ...), streamed for checking it on the PC
             java.io.File root = android.os.Environment.getExternalStorageDirectory();
             String rel = r.param("path");
             java.io.File f = AlphaMediaIndex.resolveWithinRoot(root, rel);
             if (f == null) {
-                return DebugServer.Response.text(400, "text/plain", "ungueltiger Pfad");
+                return DebugServer.Response.text(400, "application/json", "{\"error\":\"invalid_path\"}");
             }
             if (!f.isFile()) {
-                return DebugServer.Response.text(404, "text/plain", "keine Datei " + rel);
+                return DebugServer.Response.text(404, "application/json", "{\"error\":\"not_found\"}");
             }
             return new DebugServer.Response(f);
         }

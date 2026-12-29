@@ -8,7 +8,7 @@ on:
 
 jobs:
   python-tests:
-    name: Python computational & tooling tests
+    name: Python computational, lint & non-regression gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,8 +17,12 @@ jobs:
           python-version: "3.12"
       - name: Install Python dependencies
         run: python -m pip install -r computational/requirements.txt pytest
+      - name: Byte-compile syntax check
+        run: python -m compileall -q computational camera_dev
       - name: Run pytest
         run: python -m pytest -q
+      - name: Validate requirements traceability CSV
+        run: python camera_dev/check_requirements_trace.py
       - name: Enforce strict non-regression gate
         run: python camera_dev/regression_gate.py
 
@@ -33,3 +37,18 @@ jobs:
           java-version: "17"
       - name: Run test.sh
         run: sh test.sh
+
+  android-build-check:
+    name: Android debug APK build check
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Assemble debug APK
+        working-directory: OM-Kamera-A7II
+        run: ./gradlew --no-daemon assembleDebug

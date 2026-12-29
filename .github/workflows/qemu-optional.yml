@@ -1,0 +1,16 @@
+name: QEMU Smoke Test (Optional)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  qemu-note:
+    name: OpenMemories-CI QEMU integration placeholder
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Document QEMU firmware smoke-test prerequisite
+        run: |
+          echo "Manual workflow for OpenMemories-CI QEMU smoke testing."
+          echo "Requires user-supplied compatible firmware artifacts; never shipped in this repo."
+          echo "Run host contract tests instead in .github/workflows/ci.yml."

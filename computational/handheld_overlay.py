@@ -6,16 +6,35 @@ import cv2
 import numpy as np
 
 
-def _match_features(reference, source, *, nfeatures=4000, ratio=0.75, min_matches=12):
+def _match_features(reference, source, *, nfeatures=4000, ratio=0.75, min_matches=12,
+                    grid=None, cross_check=False):
     """Detect SIFT keypoints and return matched (src_pts, ref_pts) float32 arrays."""
     detector = cv2.SIFT_create(nfeatures=nfeatures)
     ref_points, ref_desc = detector.detectAndCompute(reference, None)
     src_points, src_desc = detector.detectAndCompute(source, None)
-    if ref_desc is None or src_desc is None or len(ref_desc) < 2:
+    if ref_desc is None or src_desc is None or len(ref_desc) < 2 or len(src_desc) < 2:
         raise ValueError("Insufficient image features")
-    pairs = cv2.BFMatcher().knnMatch(src_desc, ref_desc, k=2)
+    matcher = cv2.BFMatcher()
+    pairs = matcher.knnMatch(src_desc, ref_desc, k=2)
     matches = [pair[0] for pair in pairs
                if len(pair) == 2 and pair[0].distance < ratio * pair[1].distance]
+    if cross_check:
+        rev_pairs = matcher.knnMatch(ref_desc, src_desc, k=2)
+        rev_best = {p[0].queryIdx: p[0].trainIdx for p in rev_pairs
+                    if len(p) == 2 and p[0].distance < ratio * p[1].distance}
+        matches = [m for m in matches if rev_best.get(m.trainIdx) == m.queryIdx]
+    if grid is not None:
+        rows, cols, per_cell = grid
+        h, w = reference.shape[:2]
+        buckets = {}
+        for m in sorted(matches, key=lambda item: item.distance):
+            rx, ry = ref_points[m.trainIdx].pt
+            cell = (min(rows - 1, int(ry * rows / max(h, 1))),
+                    min(cols - 1, int(rx * cols / max(w, 1))))
+            bucket = buckets.setdefault(cell, [])
+            if len(bucket) < per_cell:
+                bucket.append(m)
+        matches = [m for bucket in buckets.values() for m in bucket]
     if len(matches) < min_matches:
         raise ValueError("Insufficient matching features")
     src = np.float32([src_points[m.queryIdx].pt for m in matches])
@@ -39,21 +58,22 @@ def _reprojection_errors(matrix, src, ref):
     return np.linalg.norm(projected - ref.astype(np.float64), axis=1)
 
 
-def _fit_model(model_name, src, ref, *, ransac=True, reproj_threshold=2.0):
+def _fit_model(model_name, src, ref, *, ransac=True, reproj_threshold=2.0, robust_method="ransac"):
     """Fit similarity, affine, or homography transform and return (matrix, inlier_mask)."""
+    magsac = getattr(cv2, "USAC_MAGSAC", cv2.RANSAC)
     if model_name == "similarity":
         if ransac:
-            return cv2.estimateAffinePartial2D(src, ref, ransacReprojThreshold=reproj_threshold)
-        matrix, mask = cv2.estimateAffinePartial2D(
-            src, ref, method=cv2.LMEDS)
+            return cv2.estimateAffinePartial2D(src, ref, method=cv2.RANSAC, ransacReprojThreshold=reproj_threshold)
+        matrix, mask = cv2.estimateAffinePartial2D(src, ref, method=cv2.LMEDS)
         return matrix, mask
     if model_name == "affine":
         if ransac:
-            return cv2.estimateAffine2D(src, ref, ransacReprojThreshold=reproj_threshold)
+            return cv2.estimateAffine2D(src, ref, method=cv2.RANSAC, ransacReprojThreshold=reproj_threshold)
         matrix, mask = cv2.estimateAffine2D(src, ref, method=cv2.LMEDS)
         return matrix, mask
     if model_name == "homography":
-        method = cv2.RANSAC if ransac else 0
+        ransac_flag = magsac if robust_method == "magsac" else cv2.RANSAC
+        method = ransac_flag if ransac else 0
         return cv2.findHomography(src, ref, method=method, ransacReprojThreshold=reproj_threshold)
     raise ValueError(f"Unsupported transform model: {model_name}")
 
@@ -95,14 +115,17 @@ def _spatial_holdout_errors(model_name, src_inliers, ref_inliers, *, reproj_thre
     return holdout_errors, folds
 
 
-def compare_transforms(reference, source, *, reproj_threshold=2.0, min_inliers=12, min_coverage=0.015):
+def compare_transforms(reference, source, *, reproj_threshold=2.0, min_inliers=12, min_coverage=0.015,
+                       grid=None, cross_check=False, robust_method="ransac"):
     """Compare similarity, affine, and homography registration with spatial holdouts."""
-    src, ref = _match_features(reference, source, min_matches=min_inliers)
+    src, ref = _match_features(reference, source, min_matches=min_inliers,
+                               grid=grid, cross_check=cross_check)
     size = (reference.shape[1], reference.shape[0])
     ones = np.ones(source.shape[:2], np.uint8)
     models = {}
     for name in ("similarity", "affine", "homography"):
-        matrix, mask = _fit_model(name, src, ref, ransac=True, reproj_threshold=reproj_threshold)
+        matrix, mask = _fit_model(name, src, ref, ransac=True, reproj_threshold=reproj_threshold,
+                                  robust_method=robust_method)
         if matrix is None or mask is None or not np.isfinite(matrix).all():
             models[name] = {"valid": False, "reason": "fit_failed"}
             continue
@@ -214,6 +237,9 @@ def main():
     parser.add_argument("--mode", choices=("blend", "difference", "checker"), default="blend")
     parser.add_argument("--opacity", type=float, default=.5)
     parser.add_argument("--overlap", type=Path)
+    parser.add_argument("--compare-models", action="store_true",
+                        help="Compare similarity, affine, and homography with spatial holdouts")
+    parser.add_argument("--robust", choices=("ransac", "magsac"), default="ransac")
     parser.add_argument("--manual", type=float, nargs=4, metavar=("DX", "DY", "DEGREES", "SCALE"),
                         help="Map source to reference by rotating/scaling around the source center, then translating")
     args = parser.parse_args()
@@ -227,6 +253,11 @@ def main():
                 raise ValueError("Invalid manual transform")
             matrix = cv2.getRotationMatrix2D((source.shape[1]/2, source.shape[0]/2), angle, scale)
             matrix[:, 2] += (dx, dy)
+        elif args.compare_models:
+            report = compare_transforms(reference, source, robust_method=args.robust)
+            if report["best_model"] is None:
+                raise ValueError("No transform model passed validation")
+            matrix = np.asarray(report["models"][report["best_model"]]["matrix"], dtype=np.float64)
         else:
             matrix = estimate_similarity(reference, source)
         result, valid = overlay(reference, source, matrix,

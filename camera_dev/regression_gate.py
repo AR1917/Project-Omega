@@ -38,6 +38,12 @@ def evaluate(baseline, current_bench, test_count):
     min_tests = baseline["min_python_tests"]
     if test_count < min_tests:
         failures.append(f"Python test count regressed: {test_count} < {min_tests}")
+    if "min_java_test_files" in baseline:
+        java_count = len(list((ROOT / "tests").glob("*Test.java")))
+        if java_count < baseline["min_java_test_files"]:
+            failures.append(
+                f"Java test file count regressed: {java_count} < {baseline['min_java_test_files']}"
+            )
 
     actual = {}
     for c in current_bench["cases"]:

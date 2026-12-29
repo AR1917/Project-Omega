@@ -108,3 +108,68 @@ def fuse_automatic(reference, source, *, noise_dn, white, reference_origin=(0, 0
         return reference.copy(), np.zeros(reference.shape, bool), None
     output, mask = fuse(reference, source, registration.shift, **options)
     return output, mask, registration
+
+
+def _full_green_bandpass(raw, origin, white):
+    """Build a full-resolution green-proxy bandpass image preserving sensor parity (#13/#14/#15)."""
+    h, w = (raw.shape[0] & ~1), (raw.shape[1] & ~1)
+    patch = raw[:h, :w]
+    parity = sum(origin) % 2
+    a = patch[::2, 1 - parity::2].astype(np.float32)
+    b = patch[1::2, parity::2].astype(np.float32)
+    valid = (a < white) & (b < white)
+    proxy = 0.5 * (a + b)
+    if np.any(valid) and not np.all(valid):
+        proxy[~valid] = float(np.median(proxy[valid]))
+    return cv2.GaussianBlur(proxy, (0, 0), 0.8) - cv2.GaussianBlur(proxy, (0, 0), 4.0)
+
+
+def estimate_translation_pyramid(reference, source, *, white, reference_origin=(0, 0),
+                                 source_origin=(0, 0), max_shift=64, levels=3, noise_dn=4):
+    """Coarse-to-fine pyramid translation estimator on green proxy planes (#13/#14).
+
+    Supports large shifts (including odd-pixel and subpixel offsets) via phase
+    correlation on progressively refined levels. Returns (dy, dx) in sensor pixels.
+    """
+    if any(a.dtype != np.uint16 or a.ndim != 2 for a in (reference, source)):
+        raise ValueError("Expected uint16 Bayer mosaics")
+    ref_g = _full_green_bandpass(reference, reference_origin, white)
+    src_g = _full_green_bandpass(source, source_origin, white)
+    if min(*ref_g.shape, *src_g.shape) < 32:
+        return None
+    shift_half = np.array([0.0, 0.0], dtype=np.float64)
+    for lvl in range(levels - 1, -1, -1):
+        scale = 1.0 / (2 ** lvl)
+        r_lvl = cv2.resize(ref_g, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if lvl else ref_g
+        s_lvl = cv2.resize(src_g, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if lvl else src_g
+        if min(*r_lvl.shape, *s_lvl.shape) < 16:
+            continue
+        m = np.float32([[1.0, 0.0, -shift_half[1] * scale], [0.0, 1.0, -shift_half[0] * scale]])
+        s_warped = cv2.warpAffine(s_lvl, m, (r_lvl.shape[1], r_lvl.shape[0]), flags=cv2.INTER_LINEAR)
+        win = cv2.createHanningWindow((r_lvl.shape[1], r_lvl.shape[0]), cv2.CV_32F)
+        (dx_p, dy_p), response = cv2.phaseCorrelate(r_lvl * win, s_warped * win)
+        if response < 0.05 or not np.isfinite([dx_p, dy_p]).all():
+            return None
+        shift_half += np.array([dy_p, dx_p], dtype=np.float64) / scale
+    dy, dx = float(shift_half[0] * 2.0), float(shift_half[1] * 2.0)
+    if max(abs(dy), abs(dx)) > max_shift:
+        return None
+    return (dy, dx)
+
+
+def estimate_similarity_cfa(reference, source, *, white, reference_origin=(0, 0), source_origin=(0, 0)):
+    """Estimate rotation, scale, and translation directly on CFA green proxies (#15)."""
+    from handheld_overlay import estimate_similarity
+
+    ref_g = _full_green_bandpass(reference, reference_origin, white)
+    src_g = _full_green_bandpass(source, source_origin, white)
+    def _to_u8(arr):
+        lo, hi = np.percentile(arr, [2, 98])
+        if hi <= lo:
+            return np.zeros(arr.shape, dtype=np.uint8)
+        return np.clip((arr - lo) * (255.0 / (hi - lo)), 0, 255).astype(np.uint8)
+    mat = estimate_similarity(_to_u8(ref_g), _to_u8(src_g))
+    # Map green-proxy (half-res) translation back to full sensor coordinates
+    mat = mat.astype(np.float64).copy()
+    mat[:, 2] *= 2.0
+    return mat

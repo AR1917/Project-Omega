@@ -104,7 +104,81 @@ def compute_pair_confidence(reference, aligned, overlap, *, sigma=16.0,
     return confidence, reliable_mask, summary
 
 
-def analyze_arrays(reference, source, output_dir=None, *, max_dim=1200):
+def compute_tile_residuals(reference, aligned, overlap, *, rows=6, cols=8):
+    """Measure per-tile local shift residuals (ECC/phaseCorrelate) and sharpness/gain grid (#18/#23)."""
+    max_dn = 65535.0 if reference.dtype == np.uint16 else 255.0
+    eps = 0.005 * max_dn
+    ref_g = cv2.cvtColor(reference, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    src_g = cv2.cvtColor(aligned, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    h, w = ref_g.shape
+    tiles = []
+    for r in range(rows):
+        y0, y1 = int(r * h / rows), int((r + 1) * h / rows)
+        for c in range(cols):
+            x0, x1 = int(c * w / cols), int((c + 1) * w / cols)
+            ov = overlap[y0:y1, x0:x1].astype(bool)
+            ov_frac = float(ov.mean()) if ov.size else 0.0
+            if ov_frac < 0.8 or min(y1 - y0, x1 - x0) < 16:
+                tiles.append({"row": r, "col": c, "valid": False, "overlap": ov_frac})
+                continue
+            rg = ref_g[y0:y1, x0:x1]
+            sg = src_g[y0:y1, x0:x1]
+            win = cv2.createHanningWindow((rg.shape[1], rg.shape[0]), cv2.CV_32F)
+            (dx, dy), resp = cv2.phaseCorrelate(rg * win, sg * win)
+            r_lap = float(np.mean(np.abs(cv2.Laplacian(rg, cv2.CV_32F))))
+            s_lap = float(np.mean(np.abs(cv2.Laplacian(sg, cv2.CV_32F))))
+            gain = float((sg.mean() + eps) / (rg.mean() + eps))
+            tiles.append({
+                "row": r, "col": c, "valid": True, "overlap": ov_frac,
+                "dx_px": float(dx), "dy_px": float(dy),
+                "residual_px": float(np.hypot(dx, dy)),
+                "response": float(resp),
+                "gain_ratio": gain,
+                "sharpness_ratio": float(s_lap / max(r_lap, 1e-6)),
+            })
+    valid_res = [t["residual_px"] for t in tiles if t.get("valid")]
+    return {
+        "grid": [rows, cols],
+        "valid_tiles": len(valid_res),
+        "median_residual_px": float(np.median(valid_res)) if valid_res else None,
+        "p95_residual_px": float(np.percentile(valid_res, 95)) if valid_res else None,
+        "tiles": tiles,
+    }
+
+
+def evaluate_mesh_warp(tile_report, *, parallax_threshold_px=1.0):
+    """Recommend whether piecewise-affine mesh warp fallback is warranted (#19)."""
+    p95 = tile_report.get("p95_residual_px")
+    needed = p95 is not None and p95 > parallax_threshold_px
+    return {
+        "recommended": bool(needed),
+        "p95_residual_px": p95,
+        "threshold_px": float(parallax_threshold_px),
+        "mode": "piecewise_affine_mesh" if needed else "global_transform_sufficient",
+    }
+
+
+def check_exposure_metadata(ref_meta, src_meta):
+    """Tag pairs with differing aperture/shutter/ISO as alignment-only (#24)."""
+    if not ref_meta or not src_meta:
+        return {"matched": False, "classification": "unknown_metadata", "mismatches": []}
+    mismatches = []
+    for key in ("aperture", "shutter_s", "iso"):
+        rv, sv = ref_meta.get(key), src_meta.get(key)
+        if rv is None or sv is None:
+            continue
+        if abs(float(rv) - float(sv)) > 1e-3 * max(1.0, abs(float(rv))):
+            mismatches.append(key)
+    matched = len(mismatches) == 0
+    return {
+        "matched": matched,
+        "classification": "matched_burst_candidate" if matched else "alignment_only_not_for_fusion",
+        "mismatches": mismatches,
+    }
+
+
+def analyze_arrays(reference, source, output_dir=None, *, max_dim=1200, refine_dim=0,
+                   min_confidence=0.5, ref_meta=None, src_meta=None, robust_method="ransac"):
     """Align two decoded RGB arrays, compare models with spatial holdouts, and score confidence."""
     scale = min(1.0, max_dim / max(*reference.shape[:2], *source.shape[:2]))
     if scale < 1.0:
@@ -115,7 +189,9 @@ def analyze_arrays(reference, source, output_dir=None, *, max_dim=1200):
     norm_scale = 256.0 if reference.dtype == np.uint16 else 1.0
     gray_small = [(cv2.cvtColor(image, cv2.COLOR_RGB2GRAY) / norm_scale).astype(np.uint8)
                   for image in small]
-    comparison = compare_transforms(gray_small[0], gray_small[1])
+    comparison = compare_transforms(gray_small[0], gray_small[1],
+                                    grid=(4, 4, 80), cross_check=True,
+                                    robust_method=robust_method)
     best_name = comparison["best_model"]
     if best_name is None:
         raise ValueError("No registration model passed geometric validation")
@@ -140,6 +216,11 @@ def analyze_arrays(reference, source, output_dir=None, *, max_dim=1200):
                                       size, flags=cv2.INTER_NEAREST).astype(bool)
 
     confidence, reliable_mask, conf_summary = compute_pair_confidence(reference, aligned, overlap)
+    if min_confidence != 0.5:
+        reliable_mask = overlap & (confidence >= float(min_confidence))
+    tile_report = compute_tile_residuals(reference, aligned, overlap)
+    mesh_eval = evaluate_mesh_warp(tile_report)
+    exposure_check = check_exposure_metadata(ref_meta, src_meta)
     difference = cv2.absdiff(reference, aligned)
     report = {
         "selected_model": best_name,
@@ -150,6 +231,9 @@ def analyze_arrays(reference, source, output_dir=None, *, max_dim=1200):
         "reference_shape": list(reference.shape),
         "source_shape": list(source.shape),
         "confidence_summary": conf_summary,
+        "tile_residuals": tile_report,
+        "mesh_warp_evaluation": mesh_eval,
+        "exposure_check": exposure_check,
         "transform_comparison": comparison,
     }
 
@@ -186,14 +270,22 @@ def analyze_arrays(reference, source, output_dir=None, *, max_dim=1200):
     return report
 
 
-def analyze(reference_path, source_path, output_dir):
+def analyze(reference_path, source_path, output_dir, *, max_dim=1200, min_confidence=0.5,
+            robust_method="ransac"):
     reference, source = decode(reference_path), decode(source_path)
-    return analyze_arrays(reference, source, output_dir)
+    return analyze_arrays(reference, source, output_dir,
+                          max_dim=max_dim, min_confidence=min_confidence,
+                          robust_method=robust_method)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("reference", "source", "output_dir"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--max-dim", type=int, default=1200)
+    parser.add_argument("--min-confidence", type=float, default=0.5)
+    parser.add_argument("--robust", choices=("ransac", "magsac"), default="ransac")
     args = parser.parse_args()
-    print(json.dumps(analyze(args.reference, args.source, args.output_dir), indent=2))
+    print(json.dumps(analyze(args.reference, args.source, args.output_dir,
+                             max_dim=args.max_dim, min_confidence=args.min_confidence,
+                             robust_method=args.robust), indent=2))

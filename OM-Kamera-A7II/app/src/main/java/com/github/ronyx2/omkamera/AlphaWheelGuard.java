@@ -14,6 +14,8 @@ public final class AlphaWheelGuard {
     private final long minIntervalMs;
     private final long reversalGuardMs;
     private final long maxEventAgeMs;
+    private final long[] channelMinIntervalMs = new long[4];
+    private final long[] channelReversalGuardMs = new long[4];
 
     private int lastChannel = -1;
     private int lastDirection = 0;
@@ -31,6 +33,19 @@ public final class AlphaWheelGuard {
         this.minIntervalMs = minIntervalMs;
         this.reversalGuardMs = reversalGuardMs;
         this.maxEventAgeMs = maxEventAgeMs;
+        for (int i = 0; i < 4; i++) {
+            this.channelMinIntervalMs[i] = minIntervalMs;
+            this.channelReversalGuardMs[i] = reversalGuardMs;
+        }
+    }
+
+    /** Override debounce/reversal intervals for a specific dial channel (0..3) (#30). */
+    public synchronized void setChannelIntervals(int channel, long minMs, long reversalMs) {
+        if (channel < 0 || channel >= 4 || minMs < 0L || reversalMs < 0L) {
+            throw new IllegalArgumentException("Invalid channel or negative interval");
+        }
+        channelMinIntervalMs[channel] = minMs;
+        channelReversalGuardMs[channel] = reversalMs;
     }
 
     /**
@@ -50,13 +65,15 @@ public final class AlphaWheelGuard {
             droppedCount++;
             return false;
         }
+        long minMs = (channel >= 0 && channel < 4) ? channelMinIntervalMs[channel] : minIntervalMs;
+        long revMs = (channel >= 0 && channel < 4) ? channelReversalGuardMs[channel] : reversalGuardMs;
         if (lastAcceptedMs != Long.MIN_VALUE && channel == lastChannel && nowMs >= lastAcceptedMs) {
             long dt = nowMs - lastAcceptedMs;
-            if (direction == lastDirection && dt < minIntervalMs) {
+            if (direction == lastDirection && dt < minMs) {
                 droppedCount++;
                 return false;
             }
-            if (direction != lastDirection && dt < reversalGuardMs) {
+            if (direction != lastDirection && dt < revMs) {
                 droppedCount++;
                 return false;
             }

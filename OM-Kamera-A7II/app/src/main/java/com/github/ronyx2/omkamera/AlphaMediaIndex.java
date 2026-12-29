@@ -191,6 +191,80 @@ public final class AlphaMediaIndex {
         return sb.toString();
     }
 
+    /** Compute lowercase hex SHA-256 of a file without modifying it (#27). */
+    public static String sha256Hex(File file) throws IOException {
+        try {
+            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+            java.io.FileInputStream in = new java.io.FileInputStream(file);
+            try {
+                byte[] buf = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    digest.update(buf, 0, n);
+                }
+            } finally {
+                in.close();
+            }
+            byte[] hash = digest.digest();
+            StringBuilder sb = new StringBuilder(hash.length * 2);
+            for (int i = 0; i < hash.length; i++) {
+                sb.append(String.format(Locale.US, "%02x", hash[i] & 0xff));
+            }
+            return sb.toString();
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IOException("SHA-256 unavailable", e);
+        }
+    }
+
+    /**
+     * Extract the first embedded JPEG stream (SOI FF D8 .. EOI FF D9) within the
+     * first {@code maxScanBytes} of an ARW/RAW file for fast preview-first transfer (#28).
+     * Returns null if no embedded JPEG preview is found.
+     */
+    public static byte[] extractEmbeddedJpeg(File file, int maxScanBytes) throws IOException {
+        int cap = Math.min(Math.max(maxScanBytes, 1024), 4 * 1024 * 1024);
+        java.io.FileInputStream in = new java.io.FileInputStream(file);
+        byte[] data;
+        try {
+            int len = (int) Math.min(file.length(), cap);
+            data = new byte[len];
+            int off = 0;
+            while (off < len) {
+                int n = in.read(data, off, len - off);
+                if (n <= 0) {
+                    break;
+                }
+                off += n;
+            }
+            if (off < len) {
+                byte[] trimmed = new byte[off];
+                System.arraycopy(data, 0, trimmed, 0, off);
+                data = trimmed;
+            }
+        } finally {
+            in.close();
+        }
+        int start = -1;
+        for (int i = 0; i + 2 < data.length; i++) {
+            if ((data[i] & 0xff) == 0xff && (data[i + 1] & 0xff) == 0xd8 && (data[i + 2] & 0xff) == 0xff) {
+                start = i;
+                break;
+            }
+        }
+        if (start < 0) {
+            return null;
+        }
+        for (int i = start + 3; i + 1 < data.length; i++) {
+            if ((data[i] & 0xff) == 0xff && (data[i + 1] & 0xff) == 0xd9) {
+                int outLen = (i + 2) - start;
+                byte[] out = new byte[outLen];
+                System.arraycopy(data, start, out, 0, outLen);
+                return out;
+            }
+        }
+        return null;
+    }
+
     private static String quote(String s) {
         StringBuilder out = new StringBuilder(s.length() + 2);
         out.append('"');

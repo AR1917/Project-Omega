@@ -100,8 +100,11 @@ public class DebugServer {
         Response handle(Request request);
     }
 
+    public static final int MAX_CONCURRENT_REQUESTS = 8;
+
     private final Provider provider;
     private ServerSocket server;
+    private java.util.concurrent.ExecutorService workers;
 
     public DebugServer(Provider provider) {
         this.provider = provider;
@@ -122,21 +125,29 @@ public class DebugServer {
             server = null;
             return;
         }
+        workers = java.util.concurrent.Executors.newFixedThreadPool(MAX_CONCURRENT_REQUESTS,
+                new java.util.concurrent.ThreadFactory() {
+                    @Override
+                    public Thread newThread(Runnable r) {
+                        Thread t = new Thread(r, "debug-request");
+                        t.setDaemon(true);
+                        return t;
+                    }
+                });
         final ServerSocket s = server;
+        final java.util.concurrent.ExecutorService pool = workers;
         Thread accept = new Thread(new Runnable() {
             @Override
             public void run() {
                 while (!s.isClosed()) {
                     try {
                         final Socket socket = s.accept();
-                        Thread worker = new Thread(new Runnable() {
+                        pool.execute(new Runnable() {
                             @Override
                             public void run() {
                                 handle(socket);
                             }
-                        }, "debug-request");
-                        worker.setDaemon(true);
-                        worker.start();
+                        });
                     } catch (Throwable t) {
                         if (!s.isClosed()) {
                             Log.error("debug server", t);
@@ -157,6 +168,10 @@ public class DebugServer {
         try {
             server.close();
         } catch (Throwable ignored) {
+        }
+        if (workers != null) {
+            workers.shutdownNow();
+            workers = null;
         }
         server = null;
         Log.info("debug server stopped");
@@ -250,26 +265,82 @@ public class DebugServer {
             // Open the file before the header goes out: a file still open for writing
             // (e.g. a running time-lapse log) is refused by the card ("resource busy")
             java.io.FileInputStream fin = null;
+            long rangeStart = 0L;
+            long rangeLength = -1L;
+            long totalFileLen = 0L;
+            int statusCode = r.code;
+            String extraHeaders = "";
             if (r.file != null) {
+                totalFileLen = r.file.length();
+                rangeLength = totalFileLen;
+                String rangeHeader = headers.get("range");
+                if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
+                    String spec = rangeHeader.substring(6).trim();
+                    int dash = spec.indexOf('-');
+                    if (dash >= 0) {
+                        try {
+                            long sPos = dash > 0 ? Long.parseLong(spec.substring(0, dash)) : 0L;
+                            long ePos = (dash + 1 < spec.length())
+                                    ? Long.parseLong(spec.substring(dash + 1))
+                                    : totalFileLen - 1L;
+                            if (sPos >= 0L && ePos >= sPos && ePos < totalFileLen) {
+                                rangeStart = sPos;
+                                rangeLength = ePos - sPos + 1L;
+                                statusCode = 206;
+                                extraHeaders = "Content-Range: bytes " + sPos + "-" + ePos + "/" + totalFileLen + "\r\n";
+                            }
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                }
                 try {
                     fin = new java.io.FileInputStream(r.file);
+                    if (rangeStart > 0L) {
+                        long skipped = 0L;
+                        while (skipped < rangeStart) {
+                            long s = fin.skip(rangeStart - skipped);
+                            if (s <= 0L) {
+                                break;
+                            }
+                            skipped += s;
+                        }
+                    }
                 } catch (java.io.IOException e) {
-                    r = Response.text(503, "text/plain", "Datei gerade in Benutzung, bitte gleich noch einmal\n");
+                    if (fin != null) {
+                        try { fin.close(); } catch (Throwable ignored) {}
+                        fin = null;
+                    }
+                    r = Response.text(503, "text/plain", "file currently busy, retry shortly\n");
+                    statusCode = r.code;
+                    extraHeaders = "";
                 }
             }
             OutputStream out = socket.getOutputStream();
-            String head = "HTTP/1.0 " + r.code + " " + (r.code == 200 ? "OK" : r.code == 202 ? "Accepted" : r.code == 400 ? "Bad Request" : r.code == 401 ? "Unauthorized" : r.code == 404 ? "Not Found" : r.code == 403 ? "Forbidden" : r.code == 503 ? "Service Unavailable" : "Error") + "\r\n"
+            String reason = statusCode == 200 ? "OK" : statusCode == 206 ? "Partial Content"
+                    : statusCode == 202 ? "Accepted" : statusCode == 400 ? "Bad Request"
+                    : statusCode == 401 ? "Unauthorized" : statusCode == 404 ? "Not Found"
+                    : statusCode == 403 ? "Forbidden" : statusCode == 503 ? "Service Unavailable" : "Error";
+            long contentLength = fin != null ? rangeLength : r.body.length;
+            String head = "HTTP/1.0 " + statusCode + " " + reason + "\r\n"
                     + "Content-Type: " + r.type + "\r\n"
-                    + "Content-Length: " + (r.file != null ? r.file.length() : r.body.length) + "\r\n"
+                    + "Content-Length: " + contentLength + "\r\n"
+                    + (r.file != null ? "Accept-Ranges: bytes\r\n" : "")
+                    + extraHeaders
                     + "Cache-Control: no-store\r\n"
                     + "Connection: close\r\n\r\n";
             out.write(head.getBytes("UTF-8"));
             if (fin != null) {
                 try {
                     byte[] buf = new byte[64 * 1024];
-                    int n;
-                    while ((n = fin.read(buf)) > 0) {
+                    long remaining = rangeLength;
+                    while (remaining > 0L) {
+                        int toRead = (int) Math.min(buf.length, remaining);
+                        int n = fin.read(buf, 0, toRead);
+                        if (n <= 0) {
+                            break;
+                        }
                         out.write(buf, 0, n);
+                        remaining -= n;
                     }
                 } finally {
                     fin.close();
