@@ -1189,7 +1189,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
                     ? root
                     : AlphaMediaIndex.resolveWithinRoot(root, rel);
             if (dir == null) {
-                return DebugServer.Response.text(400, "application/json", "{\"error\":\"invalid_path\"}");
+                ringLog.record(SystemClock.uptimeMillis(), "api", "invalid_path /api/ls");
+                return DebugServer.Response.text(400, "application/json", AlphaErrorCatalog.json(AlphaErrorCatalog.INVALID_PATH));
             }
             StringBuilder sb = new StringBuilder();
             java.io.File[] fs = dir.listFiles();
@@ -1211,28 +1212,35 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
                 }
             }
             java.io.File root = android.os.Environment.getExternalStorageDirectory();
+            java.util.List<AlphaMediaIndex.MediaPair> pairs = AlphaMediaIndex.listPairs(root, limit);
+            String etag = AlphaMediaIndex.etagFor(pairs);
+            String ifNoneMatch = r.header("if-none-match");
+            if (etag.equals(ifNoneMatch)) {
+                return DebugServer.Response.text(304, "text/plain", "");
+            }
             return DebugServer.Response.text(
                     200,
                     "application/json",
-                    AlphaMediaIndex.toJson(AlphaMediaIndex.listPairs(root, limit)));
+                    AlphaMediaIndex.toJson(pairs));
         }
         if (path.equals("/api/sha256")) {
             java.io.File root = android.os.Environment.getExternalStorageDirectory();
             String rel = r.param("path");
             java.io.File f = AlphaMediaIndex.resolveWithinRoot(root, rel);
             if (f == null) {
-                return DebugServer.Response.text(400, "application/json", "{\"error\":\"invalid_path\"}");
+                return DebugServer.Response.text(400, "application/json", AlphaErrorCatalog.json(AlphaErrorCatalog.INVALID_PATH));
             }
             if (!f.isFile()) {
-                return DebugServer.Response.text(404, "application/json", "{\"error\":\"not_found\"}");
+                return DebugServer.Response.text(404, "application/json", AlphaErrorCatalog.json(AlphaErrorCatalog.NOT_FOUND));
             }
             try {
                 String hash = AlphaMediaIndex.sha256Hex(f);
                 return DebugServer.Response.text(
                         200, "application/json",
-                        "{\"sha256\":\"" + hash + "\",\"bytes\":" + f.length() + "}");
+                        "{\"schema\":" + AlphaApiGuard.SCHEMA_VERSION + ",\"sha256\":\"" + hash + "\",\"bytes\":" + f.length() + "}");
             } catch (java.io.IOException e) {
-                return DebugServer.Response.text(500, "application/json", "{\"error\":\"hash_failed\"}");
+                ringLog.record(SystemClock.uptimeMillis(), "api", "hash_failed");
+                return DebugServer.Response.text(500, "application/json", AlphaErrorCatalog.json(AlphaErrorCatalog.HASH_FAILED));
             }
         }
         if (path.equals("/api/thumb")) {
@@ -1240,19 +1248,20 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
             String rel = r.param("path");
             java.io.File f = AlphaMediaIndex.resolveWithinRoot(root, rel);
             if (f == null) {
-                return DebugServer.Response.text(400, "application/json", "{\"error\":\"invalid_path\"}");
+                return DebugServer.Response.text(400, "application/json", AlphaErrorCatalog.json(AlphaErrorCatalog.INVALID_PATH));
             }
             if (!f.isFile()) {
-                return DebugServer.Response.text(404, "application/json", "{\"error\":\"not_found\"}");
+                return DebugServer.Response.text(404, "application/json", AlphaErrorCatalog.json(AlphaErrorCatalog.NOT_FOUND));
             }
             try {
                 byte[] jpeg = AlphaMediaIndex.extractEmbeddedJpeg(f, 1024 * 1024);
                 if (jpeg == null) {
-                    return DebugServer.Response.text(404, "application/json", "{\"error\":\"no_embedded_preview\"}");
+                    return DebugServer.Response.text(404, "application/json", AlphaErrorCatalog.json(AlphaErrorCatalog.NO_EMBEDDED_PREVIEW));
                 }
                 return new DebugServer.Response(200, "image/jpeg", jpeg);
             } catch (java.io.IOException e) {
-                return DebugServer.Response.text(500, "application/json", "{\"error\":\"read_failed\"}");
+                ringLog.record(SystemClock.uptimeMillis(), "api", "thumb_read_failed");
+                return DebugServer.Response.text(500, "application/json", AlphaErrorCatalog.json(AlphaErrorCatalog.READ_FAILED));
             }
         }
         if (path.equals("/api/file")) {
@@ -1261,10 +1270,10 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
             String rel = r.param("path");
             java.io.File f = AlphaMediaIndex.resolveWithinRoot(root, rel);
             if (f == null) {
-                return DebugServer.Response.text(400, "application/json", "{\"error\":\"invalid_path\"}");
+                return DebugServer.Response.text(400, "application/json", AlphaErrorCatalog.json(AlphaErrorCatalog.INVALID_PATH));
             }
             if (!f.isFile()) {
-                return DebugServer.Response.text(404, "application/json", "{\"error\":\"not_found\"}");
+                return DebugServer.Response.text(404, "application/json", AlphaErrorCatalog.json(AlphaErrorCatalog.NOT_FOUND));
             }
             return new DebugServer.Response(f);
         }

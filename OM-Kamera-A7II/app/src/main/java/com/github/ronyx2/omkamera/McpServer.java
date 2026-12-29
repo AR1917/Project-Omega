@@ -67,7 +67,7 @@ public class McpServer {
             token = r.param("k");
         }
         if (!AlphaApiGuard.constantTimeEquals(ui.mcpToken(), token)) {
-            return DebugServer.Response.text(401, "text/plain", "Token fehlt oder falsch");
+            return DebugServer.Response.text(401, "application/json", AlphaErrorCatalog.json(AlphaErrorCatalog.INVALID_CODE));
         }
         if (!"POST".equals(r.method)) {
             // No server-sent event stream; clients then use plain request/response

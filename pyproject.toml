@@ -7,8 +7,10 @@ readme = "README.md"
 
 [project.scripts]
 omega-pull = "computational.camera_pull:main"
+omega-pipe = "computational.omega_pipeline:main"
 omega-compare = "computational.compare_reports:main"
 omega-gate = "camera_dev.regression_gate:main"
+omega-health = "camera_dev.repo_health:main"
 
 [tool.pytest.ini_options]
 testpaths = ["computational", "camera_dev"]

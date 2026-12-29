@@ -50,6 +50,10 @@ def piecewise_affine_mesh_warp(source, src_pts, dst_pts, output_shape):
         idxs = [pt_to_idx[c] for c in coords]
         t_src = src_pts[idxs]
         t_dst = dst_pts[idxs]
+        area_src = triangle_signed_area(t_src)
+        area_dst = triangle_signed_area(t_dst)
+        if abs(area_src) < 1.0 or abs(area_dst) < 1.0 or (area_src * area_dst <= 0.0):
+            continue
         r_dst = cv2.boundingRect(t_dst)
         x0, y0, rw, rh = r_dst
         if rw <= 0 or rh <= 0 or x0 < 0 or y0 < 0 or x0 + rw > w or y0 + rh > h:

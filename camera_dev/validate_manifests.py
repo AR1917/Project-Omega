@@ -37,6 +37,14 @@ def validate_all(root=ROOT):
             if req not in c:
                 errors.append(f"CAPABILITY_REGISTRY.json missing required key: {req}")
 
+    bench_base = root / "BENCHMARK_BASELINE.json"
+    if bench_base.exists():
+        json.loads(bench_base.read_text())
+
+    pmca_path = root / "pmca-source.yaml"
+    if not pmca_path.exists():
+        errors.append("Missing pmca-source.yaml")
+
     return errors
 
 

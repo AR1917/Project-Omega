@@ -101,3 +101,28 @@ def run_mosaic_pipeline(frames, output_dir, *, white=16383, noise_dn=6.0,
         )
         (output_dir / "REPORT.md").write_text(md)
     return provenance
+
+
+def main():
+    import argparse
+    import tifffile as _tif
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output_dir", type=Path)
+    parser.add_argument("frames", nargs="+", type=Path)
+    parser.add_argument("--white", type=int, default=16383)
+    parser.add_argument("--noise-dn", type=float, default=6.0)
+    parser.add_argument("--preset", choices=tuple(PIPELINE_PRESETS.keys()), default="balanced")
+    parser.add_argument("--no-variance", action="store_true")
+    args = parser.parse_args()
+    loaded = [_tif.imread(str(p)).astype(np.uint16) for p in args.frames]
+    prov = run_mosaic_pipeline(
+        loaded, args.output_dir,
+        white=args.white, noise_dn=args.noise_dn,
+        preset=args.preset, export_variance=not args.no_variance,
+    )
+    print(json.dumps(prov, indent=2))
+
+
+if __name__ == "__main__":
+    main()
