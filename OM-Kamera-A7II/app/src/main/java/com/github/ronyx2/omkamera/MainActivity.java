@@ -70,6 +70,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
     private String lastBatteryRaw;
     private long lastActivity;
     private final AlphaWheelGuard wheelGuard = new AlphaWheelGuard();
+    private final AlphaApiGuard apiGuard = new AlphaApiGuard(false, 60, 1000L);
+    private final AlphaRingLog ringLog = new AlphaRingLog(128);
     /** Last auto power off state sent to the camera, null = not sent yet */
     private Boolean apoState;
 
@@ -1107,10 +1109,25 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
         }
         // Everything below controls the camera or shows its picture
         if (!ui.remoteEnabled()) {
-            return DebugServer.Response.text(403, "text/plain", "Fernsteuerung ist an der Kamera ausgeschaltet");
+            return DebugServer.Response.text(403, "application/json", AlphaApiGuard.errorJson("remote_disabled"));
         }
-        if (ui.remoteCode() == null || !ui.remoteCode().equals(r.param("k"))) {
-            return DebugServer.Response.text(403, "text/plain", "Code fehlt oder falsch");
+        if (!AlphaApiGuard.constantTimeEquals(ui.remoteCode(), r.param("k"))) {
+            return DebugServer.Response.text(403, "application/json", AlphaApiGuard.errorJson("invalid_code"));
+        }
+        if (!apiGuard.allowRequest(SystemClock.uptimeMillis(), AlphaApiGuard.isMutatingPath(path))) {
+            return DebugServer.Response.text(429, "application/json", AlphaApiGuard.errorJson("rate_limited_or_readonly"));
+        }
+        if (path.equals("/api/telemetry")) {
+            return DebugServer.Response.text(200, "application/json",
+                    AlphaTelemetry.snapshotJson(wheelGuard, apiGuard, ringLog));
+        }
+        if (path.equals("/api/logs")) {
+            java.util.List<String> lines = ringLog.snapshot();
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < lines.size(); i++) {
+                sb.append(lines.get(i)).append('\n');
+            }
+            return DebugServer.Response.text(200, "text/plain", sb.length() > 0 ? sb.toString() : "empty\n");
         }
         if (path.equals("/api/update")) {
             // The remote page found a release on GitHub (the camera itself cannot speak modern TLS)

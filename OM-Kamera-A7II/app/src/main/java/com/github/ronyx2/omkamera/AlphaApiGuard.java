@@ -12,6 +12,7 @@ public final class AlphaApiGuard {
     private final long windowMs;
     private long windowStartMs = 0L;
     private int windowCount = 0;
+    private long rejectedCount = 0L;
 
     public AlphaApiGuard(boolean readOnlyMode, int maxRequestsPerWindow, long windowMs) {
         if (maxRequestsPerWindow <= 0 || windowMs <= 0L) {
@@ -24,6 +25,7 @@ public final class AlphaApiGuard {
 
     public synchronized boolean allowRequest(long nowMs, boolean mutating) {
         if (readOnlyMode && mutating) {
+            rejectedCount++;
             return false;
         }
         if (nowMs < windowStartMs || (nowMs - windowStartMs) >= windowMs) {
@@ -31,14 +33,32 @@ public final class AlphaApiGuard {
             windowCount = 0;
         }
         if (windowCount >= maxRequestsPerWindow) {
+            rejectedCount++;
             return false;
         }
         windowCount++;
         return true;
     }
 
+    public synchronized long rejectedCount() {
+        return rejectedCount;
+    }
+
     public boolean isReadOnlyMode() {
         return readOnlyMode;
+    }
+
+    /** Constant-time string comparison to avoid timing leaks on access codes/tokens (#55). */
+    public static boolean constantTimeEquals(String expected, String provided) {
+        if (expected == null || provided == null) {
+            return false;
+        }
+        int diff = expected.length() ^ provided.length();
+        int len = Math.min(expected.length(), provided.length());
+        for (int i = 0; i < len; i++) {
+            diff |= expected.charAt(i) ^ provided.charAt(i);
+        }
+        return diff == 0;
     }
 
     public static boolean isMutatingPath(String path) {

@@ -1,0 +1,48 @@
+"""Validate key JSON manifests and baselines against required schema fields (#87)."""
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def validate_all(root=ROOT):
+    errors = []
+    baseline_path = root / "camera_dev" / "quality_baseline.json"
+    if baseline_path.exists():
+        b = json.loads(baseline_path.read_text())
+        for req in ("policy", "min_python_tests", "min_java_test_files", "cfa_inverse_cases"):
+            if req not in b:
+                errors.append(f"quality_baseline.json missing required key: {req}")
+    else:
+        errors.append("Missing camera_dev/quality_baseline.json")
+
+    state_path = root / "PROJECT_STATE.json"
+    if state_path.exists():
+        s = json.loads(state_path.read_text())
+        for req in ("current_sprint", "target", "requirements_count"):
+            if req not in s:
+                errors.append(f"PROJECT_STATE.json missing required key: {req}")
+    else:
+        errors.append("Missing PROJECT_STATE.json")
+
+    manifest_path = root / "RAW_FIXTURE_MANIFEST.json"
+    if manifest_path.exists():
+        json.loads(manifest_path.read_text())
+
+    return errors
+
+
+def main():
+    errors = validate_all()
+    if errors:
+        print("MANIFEST VALIDATION FAILED:", file=sys.stderr)
+        for err in errors:
+            print(f"  - {err}", file=sys.stderr)
+        return 1
+    print("MANIFEST VALIDATION PASSED.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
