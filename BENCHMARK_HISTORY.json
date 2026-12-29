@@ -13,6 +13,13 @@
       "aligned_detail_rms_dn": 4.654,
       "fractional_detail_rms_dn": 6.527,
       "disposition": "Experimental. Fractional detail gate failed."
+    },
+    {
+      "sprint": 24,
+      "base": "8893e12",
+      "audit": "camera_dev/evidence/quality-audit.json",
+      "alignment": "camera_dev/evidence/pair-626-627.json",
+      "limitations": "Synthetic shot and read noise. Texture unchanged on seed 507. Real pair unsuitable for burst fusion."
     }
   ]
 }

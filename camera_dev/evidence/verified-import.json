@@ -1,0 +1,197 @@
+{
+  "schema": 1,
+  "frames": [
+    {
+      "file": "frame0.tiff",
+      "sha256": "43e443cf03391bfa26fd1a5c258e694c8a6f7ea85538ee4605a8b76884833124",
+      "original": "DSC00627.ARW",
+      "original_sha256": "2f3afc2fbc9f3a2b015e89f0fa78e3eef03d3f53437c3222165e2344bb1ad904",
+      "decoder": "0.28.0",
+      "libraw": [
+        0,
+        22,
+        2
+      ],
+      "model": "ILCE-7M2",
+      "orientation": 8,
+      "sensor_origin_yx": [
+        0,
+        0
+      ],
+      "cfa_pattern": "RGGB",
+      "origin_yx": [
+        0,
+        0
+      ],
+      "black_levels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "original_black": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "original_white": [
+        15360,
+        15360,
+        15360,
+        15360
+      ],
+      "white_level": 14848,
+      "exposure_s": 0.00625,
+      "aperture": 2.2,
+      "iso": 1600,
+      "focal_mm": 50.0,
+      "lens": "FE 50mm F1.8",
+      "captured": "2014:03:11 22:45:26"
+    },
+    {
+      "file": "frame1.tiff",
+      "sha256": "393e73473affe49e2ceb3d6cc5279bd32a646244c5d35777434e9fe8b226bc89",
+      "original": "DSC00626.ARW",
+      "original_sha256": "cc31f5708a3fc5cc7411cd35c556e97cf5f180064f02aa413f746472ec6d0b13",
+      "decoder": "0.28.0",
+      "libraw": [
+        0,
+        22,
+        2
+      ],
+      "model": "ILCE-7M2",
+      "orientation": 8,
+      "sensor_origin_yx": [
+        0,
+        0
+      ],
+      "cfa_pattern": "RGGB",
+      "origin_yx": [
+        0,
+        0
+      ],
+      "black_levels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "original_black": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "original_white": [
+        15360,
+        15360,
+        15360,
+        15360
+      ],
+      "white_level": 14848,
+      "exposure_s": 0.00625,
+      "aperture": 2.5,
+      "iso": 1600,
+      "focal_mm": 50.0,
+      "lens": "FE 50mm F1.8",
+      "captured": "2014:03:11 22:45:24"
+    },
+    {
+      "file": "frame2.tiff",
+      "sha256": "234e0599a0e76bd22286229a6f0505aeb1ab82e397c68529f1c806b7911898fa",
+      "original": "DSC00634.ARW",
+      "original_sha256": "c2e94ad0815f9e6583c4bd39c138657a79a670ebe23abcda4b6bc79b939d9eab",
+      "decoder": "0.28.0",
+      "libraw": [
+        0,
+        22,
+        2
+      ],
+      "model": "ILCE-7M2",
+      "orientation": 1,
+      "sensor_origin_yx": [
+        0,
+        0
+      ],
+      "cfa_pattern": "RGGB",
+      "origin_yx": [
+        0,
+        0
+      ],
+      "black_levels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "original_black": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "original_white": [
+        15360,
+        15360,
+        15360,
+        15360
+      ],
+      "white_level": 14848,
+      "exposure_s": 0.0008,
+      "aperture": 10.0,
+      "iso": 100,
+      "focal_mm": 50.0,
+      "lens": "FE 50mm F1.8",
+      "captured": "2014:03:11 23:08:08"
+    },
+    {
+      "file": "frame3.tiff",
+      "sha256": "7760b9d088a73f5cdeea14090d88c9ca2580eba592690d721677466f9871aba7",
+      "original": "DSC00628.ARW",
+      "original_sha256": "f852e2dc6d3ac69f1e7b22d75c3f45f4c96c4f799331e18c16e55c54254c4534",
+      "decoder": "0.28.0",
+      "libraw": [
+        0,
+        22,
+        2
+      ],
+      "model": "ILCE-7M2",
+      "orientation": 1,
+      "sensor_origin_yx": [
+        0,
+        0
+      ],
+      "cfa_pattern": "RGGB",
+      "origin_yx": [
+        0,
+        0
+      ],
+      "black_levels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "original_black": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "original_white": [
+        15360,
+        15360,
+        15360,
+        15360
+      ],
+      "white_level": 14848,
+      "exposure_s": 0.025,
+      "aperture": 2.0,
+      "iso": 6400,
+      "focal_mm": 50.0,
+      "lens": "FE 50mm F1.8",
+      "captured": "2014:03:11 22:47:10"
+    }
+  ]
+}

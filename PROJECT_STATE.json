@@ -10,8 +10,9 @@
     "DSC00627.ARW",
     "DSC00626.ARW"
   ],
-  "next_task": "Validate the manifest-backed CFA pipeline on a matched, calibrated RAW burst and expand independent quality tests with optical blur, motion, false color and MTF.",
+  "next_task": "Validate tiled inverse reconstruction against full-frame patches and bound memory before 24 MP burst processing.",
   "requirements_trace": "REQUIREMENT_TRACEABILITY.csv",
   "requirements_count": 1547,
-  "sprint24_status": "Host pipeline now checks uint16 CFA shape, hashes and matching capture metadata. Nine independent pixel-integrated synthetic cases improved inverse RMS with calibrated noise. 241 Python tests and Java host suite pass. Camera validation pending."
+  "sprint24_status": "Four verified RAW imports, staged mosaic exports, synthetic detail audit and real pair diagnostics. Matched burst and optical calibration pending.",
+  "backlog": "docs/OMEGA_100.md"
 }

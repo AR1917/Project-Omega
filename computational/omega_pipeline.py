@@ -1,5 +1,8 @@
 """End-to-end non-destructive burst pipeline with provenance manifest (#64, #66, #71)."""
 import hashlib
+import io
+import tempfile
+import shutil
 import json
 from pathlib import Path
 
@@ -26,6 +29,8 @@ def validate_mosaics(frames, *, white, noise_dn):
     """Reject incompatible or silently converted sensor observations."""
     if len(frames) < 2:
         raise ValueError("Need at least two Bayer frames")
+    if not isinstance(frames[0], np.ndarray):
+        raise ValueError("Expected mosaic arrays")
     shape = frames[0].shape
     if (len(shape) != 2 or min(shape) < 48 or shape[0] % 2 or shape[1] % 2
             or any(not isinstance(frame, np.ndarray) or frame.ndim != 2
@@ -40,7 +45,8 @@ def load_verified_mosaics(paths, manifest_path):
     """Load TIFF mosaics only after byte hashes and capture metadata agree."""
     manifest = json.loads(Path(manifest_path).read_text())
     records = manifest.get("frames", [])
-    if manifest.get("schema") != 1 or len(records) != len(paths):
+    if (type(manifest.get("schema")) is not int or manifest["schema"] != 1
+            or not isinstance(records, list) or len(records) < 2 or len(records) != len(paths)):
         raise ValueError("Manifest schema or frame count mismatch")
     frames = []
     calibration = None
@@ -48,14 +54,19 @@ def load_verified_mosaics(paths, manifest_path):
         path = Path(path)
         if record.get("file") != path.name:
             raise ValueError(f"Manifest frame order differs at {path.name}")
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if path.stat().st_size > 128 * 1024**2:
+            raise ValueError("TIFF exceeds camera input budget")
+        payload = path.read_bytes()
+        digest = hashlib.sha256(payload).hexdigest()
         if digest != record.get("sha256"):
             raise ValueError(f"TIFF SHA-256 mismatch for {path.name}")
         required = ("cfa_pattern", "origin_yx", "black_levels", "white_level",
                     "exposure_s", "iso", "aperture")
         if any(record.get(key) is None for key in required):
             raise ValueError(f"Incomplete CFA or exposure metadata for {path.name}")
-        current = tuple(json.dumps(record[key], sort_keys=True) for key in required)
+        calibration_keys = required + ("model", "orientation", "sensor_origin_yx", "original_black",
+                                       "original_white", "lens", "focal_mm")
+        current = tuple(record.get(key) for key in calibration_keys)
         if calibration is None:
             calibration = current
         elif current != calibration:
@@ -67,14 +78,50 @@ def load_verified_mosaics(paths, manifest_path):
         if any(not np.isfinite(float(record[key])) or float(record[key]) <= 0
                for key in ("exposure_s", "iso", "aperture")):
             raise ValueError("Invalid capture settings")
-        image = tifffile.imread(path)
+        if type(record["white_level"]) is not int or any(
+                type(record[k]) not in (int, float) for k in ("iso", "aperture", "exposure_s")):
+            raise ValueError("Expected numeric capture settings and integer white level")
+        with tifffile.TiffFile(io.BytesIO(payload)) as tif:
+            page = tif.pages[0]
+            if (len(tif.pages) != 1 or len(page.shape) != 2 or page.dtype != np.uint16
+                    or max(page.shape) > 8192 or page.size > 32_000_000
+                    or page.photometric not in (1, 32803)):
+                raise ValueError("Expected one bounded uint16 grayscale or CFA page")
+            image = page.asarray()
+        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise ValueError("TIFF changed during decoding")
         frames.append(image)
     white = records[0]["white_level"]
     validate_mosaics(frames, white=white, noise_dn=1)
     return frames, manifest
 
 
-def run_mosaic_pipeline(frames, output_dir, *, white=16383, noise_dn=6.0,
+def run_mosaic_pipeline(frames, output_dir, *, source_records=None, manifest_hash=None, **options):
+    frames = tuple(frames)
+    validate_mosaics(frames, white=options.get("white", 16383), noise_dn=options.get("noise_dn", 6))
+    target = Path(output_dir)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists() or target.is_symlink():
+        raise FileExistsError(target)
+    if shutil.disk_usage(target.parent).free < frames[0].size * 12 + 1048576:
+        raise OSError("Insufficient free space for mosaic and diagnostics")
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".omega-") as stage:
+        folder = Path(stage) / "products"
+        report = _process(frames, folder, **options)
+        if source_records:
+            report["input_manifest_sha256"] = manifest_hash
+            report["input_file_sha256"] = [r["sha256"] for r in source_records]
+            report["capture_records"] = source_records
+        report["artifact_sha256"] = {
+            p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.glob("*.tiff")}
+        (folder / "provenance.json").write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
+        if target.exists() or target.is_symlink():
+            raise FileExistsError(target)
+        folder.rename(target)
+        return report
+
+
+def _process(frames, output_dir, *, white=16383, noise_dn=6.0,
                         robust=None, preset="balanced", write_report=True,
                         export_variance=True, auto_noise=False):
     """Register, reconstruct, and export a 16-bit lossless TIFF + provenance JSON (#64, #66, #70, #15).
@@ -112,7 +159,8 @@ def run_mosaic_pipeline(frames, output_dir, *, white=16383, noise_dn=6.0,
     if len(accepted_frames) >= 2:
         fused = reconstruct(accepted_frames, shifts, white=white, noise_dn=eff_noise,
                             robust=eff_robust, iterations=eff_iters)
-        result_u16 = np.rint(np.clip(fused, 0.0, white - 1.0)).astype(np.uint16)
+        result_u16 = np.rint(fused).astype(np.uint16)
+        result_u16[ref >= white] = ref[ref >= white]
         method = f"cfa_inverse_{eff_robust}"
     else:
         result_u16 = ref.copy()
@@ -181,19 +229,18 @@ def main():
     parser.add_argument("--input-manifest", type=Path, required=True,
                         help="JSON schema 1 with ordered frames, TIFF SHA-256 and matching CFA/capture metadata")
     args = parser.parse_args()
+    manifest_hash = hashlib.sha256(args.input_manifest.read_bytes()).hexdigest()
     loaded, input_manifest = load_verified_mosaics(args.frames, args.input_manifest)
+    if hashlib.sha256(args.input_manifest.read_bytes()).hexdigest() != manifest_hash:
+        parser.error("Manifest changed during import")
     if args.white != input_manifest["frames"][0]["white_level"]:
         parser.error("--white must match input manifest white_level")
     prov = run_mosaic_pipeline(
-        loaded, args.output_dir,
+        loaded, args.output_dir, source_records=input_manifest["frames"], manifest_hash=manifest_hash,
         white=args.white, noise_dn=args.noise_dn,
         preset=args.preset, export_variance=not args.no_variance,
         auto_noise=args.auto_noise,
     )
-    prov["input_manifest_sha256"] = hashlib.sha256(args.input_manifest.read_bytes()).hexdigest()
-    prov["input_file_sha256"] = [record["sha256"] for record in input_manifest["frames"]]
-    provenance_path = args.output_dir / "provenance.json"
-    provenance_path.write_text(json.dumps(prov, indent=2) + "\n")
     print(json.dumps(prov, indent=2))
 
 

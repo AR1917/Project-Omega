@@ -17,3 +17,7 @@ Create a JSON input manifest with ordered records. Each `file` must match the TI
 Run `python computational/omega_pipeline.py output_dir frame0.tiff frame1.tiff --input-manifest input.json --white 15360 --auto-noise`. The program verifies file hashes and matching metadata before processing. The manifest records caller supplied capture facts. A passed check does not independently establish that the TIFF pixels are genuine sensor samples or that the pair is a valid burst. The CLI writes source hashes and the manifest hash to `provenance.json`.
 
 The separate holdout benchmark uses an analytic scene, four subpixel integration samples, and Poisson plus read noise. It measures synthetic reconstruction error with known truth. It does not establish camera-specific optical blur, noise, or color behavior.
+
+## Import from Sony ARW
+
+Run `python computational/verified_arw.py imported A.ARW B.ARW` with distinct originals. The import preserves unrotated visible sensor order, records orientation and margins, subtracts per-phase black and clips all channels at the lowest corrected white. For the four uploaded fixtures the corrected ceiling is 14848. For a confirmed matching pair use `python computational/omega_pipeline.py products imported/frame0.tiff imported/frame1.tiff --input-manifest imported/input.json --white 14848 --auto-noise`. Use the actual manifest ceiling for other captures. Keep the original files for verification. Large fractional-shift solves can exhaust memory. Start with patches until tiled reconstruction is validated.
