@@ -129,11 +129,19 @@ public class DebugServer {
     }
 
     public synchronized void start() {
+        startOnPort(PORT);
+    }
+
+    synchronized int localPort() {
+        return server == null ? -1 : server.getLocalPort();
+    }
+
+    synchronized void startOnPort(int port) {
         if (server != null) {
             return;
         }
         try {
-            server = new ServerSocket(PORT);
+            server = new ServerSocket(port);
         } catch (Throwable t) {
             Log.error("debug server start", t);
             server = null;
@@ -350,23 +358,26 @@ public class DebugServer {
                     + "Cache-Control: no-store\r\n"
                     + "Connection: close\r\n\r\n";
             out.write(head.getBytes("UTF-8"));
+            boolean isHead = "HEAD".equalsIgnoreCase(method);
             if (fin != null) {
                 try {
-                    byte[] buf = new byte[64 * 1024];
-                    long remaining = rangeLength;
-                    while (remaining > 0L) {
-                        int toRead = (int) Math.min(buf.length, remaining);
-                        int n = fin.read(buf, 0, toRead);
-                        if (n <= 0) {
-                            break;
+                    if (!isHead) {
+                        byte[] buf = new byte[64 * 1024];
+                        long remaining = rangeLength;
+                        while (remaining > 0L) {
+                            int toRead = (int) Math.min(buf.length, remaining);
+                            int n = fin.read(buf, 0, toRead);
+                            if (n <= 0) {
+                                break;
+                            }
+                            out.write(buf, 0, n);
+                            remaining -= n;
                         }
-                        out.write(buf, 0, n);
-                        remaining -= n;
                     }
                 } finally {
                     fin.close();
                 }
-            } else {
+            } else if (!isHead) {
                 out.write(r.body);
             }
             out.flush();

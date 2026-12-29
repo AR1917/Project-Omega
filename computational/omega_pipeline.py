@@ -71,11 +71,16 @@ def run_mosaic_pipeline(frames, output_dir, *, white=16383, noise_dn=6.0,
     tifffile.imwrite(tiff_path, result_u16, compression="zlib")
 
     variance_name = None
+    snr_name = None
     if export_variance and len(accepted_frames) >= 2:
         var_map = estimate_posterior_variance(accepted_frames, white=white, noise_dn=eff_noise)
         var_path = output_dir / "variance.tiff"
         tifffile.imwrite(var_path, var_map, compression="zlib")
         variance_name = var_path.name
+        snr_map = (np.maximum(result_u16.astype(np.float32), 0.0) / np.sqrt(np.maximum(var_map, 1e-6))).astype(np.float32)
+        snr_path = output_dir / "snr.tiff"
+        tifffile.imwrite(snr_path, snr_map, compression="zlib")
+        snr_name = snr_path.name
 
     provenance = {
         "schema": 1,
@@ -91,6 +96,7 @@ def run_mosaic_pipeline(frames, output_dir, *, white=16383, noise_dn=6.0,
         "input_sha256": [_array_sha256(f) for f in frames],
         "output_tiff": tiff_path.name,
         "variance_tiff": variance_name,
+        "snr_tiff": snr_name,
         "output_sha256": _array_sha256(result_u16),
         "validation_status": "host_processed_non_destructive",
     }

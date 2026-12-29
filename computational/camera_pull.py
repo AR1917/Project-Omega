@@ -22,6 +22,22 @@ def list_media(host, port=8080, *, limit=50):
         return json.loads(resp.read().decode("utf-8"))
 
 
+def list_media_cached(host, port=8080, *, limit=50, etag=None):
+    """Fetch /api/media with optional If-None-Match; returns (payload_or_None, etag, not_modified) (#74)."""
+    import urllib.error
+
+    url = f"{_base_url(host, port)}/api/media?limit={int(limit)}"
+    headers = {"If-None-Match": etag} if etag else {}
+    req = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return json.loads(resp.read().decode("utf-8")), resp.headers.get("ETag"), False
+    except urllib.error.HTTPError as err:
+        if err.code == 304:
+            return None, err.headers.get("ETag") or etag, True
+        raise
+
+
 def sha256_file(path):
     digest = hashlib.sha256()
     with open(path, "rb") as stream:

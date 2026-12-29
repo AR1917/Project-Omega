@@ -108,10 +108,17 @@ def main():
     suite_bench = benchmark_cfa_suite.run() if "benchmark_cfa_suite_cases" in baseline else None
     test_count = count_collected_tests()
     elapsed = time.perf_counter() - start
+    import resource
+    rss_raw = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # Linux reports ru_maxrss in KiB; macOS reports bytes.
+    rss_mb = rss_raw / (1024.0 * 1024.0) if sys.platform == "darwin" else rss_raw / 1024.0
     failures = evaluate(baseline, current_bench, test_count, suite_bench=suite_bench)
     max_seconds = baseline.get("max_gate_seconds")
     if max_seconds is not None and elapsed > float(max_seconds):
         failures.append(f"Gate runtime regressed: {elapsed:.2f}s > {float(max_seconds):.2f}s")
+    max_rss = baseline.get("max_rss_mb")
+    if max_rss is not None and rss_mb > float(max_rss):
+        failures.append(f"Gate peak RSS regressed: {rss_mb:.1f} MB > {float(max_rss):.1f} MB")
     if failures:
         print("NON-REGRESSION GATE FAILED:", file=sys.stderr)
         for msg in failures:
@@ -119,7 +126,8 @@ def main():
         return 1
     suite_count = len(baseline.get("benchmark_cfa_suite_cases", {}))
     print(
-        f"NON-REGRESSION GATE PASSED ({elapsed:.2f}s): {len(baseline['cfa_inverse_cases'])} inverse cases, "
+        f"NON-REGRESSION GATE PASSED ({elapsed:.2f}s, {rss_mb:.1f} MB RSS): "
+        f"{len(baseline['cfa_inverse_cases'])} inverse cases, "
         f"{suite_count} suite scenes, and {test_count} Python tests meet or exceed baseline."
     )
     return 0
