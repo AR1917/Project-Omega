@@ -50,28 +50,44 @@ def evaluate(baseline, current_bench, test_count, *, suite_bench=None):
         key = f"{c['scene']}|shift={c['shift_yx'][0]},{c['shift_yx'][1]}|seed={c['seed']}"
         actual[key] = c["results"]["inverse"]
 
+    import math
+
+    def _check_finite(label, value):
+        if value is None or isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+            failures.append(f"{label} is non-finite: {value!r}")
+            return False
+        return True
+
     for key, limits in baseline["cfa_inverse_cases"].items():
         if key not in actual:
             failures.append(f"Missing benchmark case: {key}")
             continue
         inv = actual[key]
-        if inv["rms_dn"] > limits["max_rms_dn"] + FLOAT_EPS:
+        if _check_finite(f"{key} rms_dn", inv.get("rms_dn")) and inv["rms_dn"] > limits["max_rms_dn"] + FLOAT_EPS:
             failures.append(
                 f"{key} rms_dn regressed: {inv['rms_dn']:.9f} > {limits['max_rms_dn']:.9f}"
             )
-        for idx, (val, limit) in enumerate(zip(inv["phase_rms_dn"], limits["max_phase_rms_dn"])):
-            if val > limit + FLOAT_EPS:
-                failures.append(
-                    f"{key} phase_rms_dn[{idx}] regressed: {val:.9f} > {limit:.9f}"
-                )
+        phase_vals = inv.get("phase_rms_dn") or []
+        phase_limits = limits["max_phase_rms_dn"]
+        if len(phase_vals) != len(phase_limits):
+            failures.append(
+                f"{key} phase_rms_dn length mismatch: {len(phase_vals)} != {len(phase_limits)}"
+            )
+        else:
+            for idx, (val, limit) in enumerate(zip(phase_vals, phase_limits)):
+                if _check_finite(f"{key} phase_rms_dn[{idx}]", val) and val > limit + FLOAT_EPS:
+                    failures.append(
+                        f"{key} phase_rms_dn[{idx}] regressed: {val:.9f} > {limit:.9f}"
+                    )
         if "min_mtf50" in limits:
-            if inv.get("mtf50") is None or inv["mtf50"] < limits["min_mtf50"] - FLOAT_EPS:
+            mtf = inv.get("mtf50")
+            if _check_finite(f"{key} mtf50", mtf) and mtf < limits["min_mtf50"] - FLOAT_EPS:
                 failures.append(
-                    f"{key} mtf50 regressed: {inv.get('mtf50')} < {limits['min_mtf50']:.9f}"
+                    f"{key} mtf50 regressed: {mtf} < {limits['min_mtf50']:.9f}"
                 )
         if "max_false_chroma_rms_dn" in limits:
-            fc = inv["false_chroma_rms_dn_rounded"]
-            if fc > limits["max_false_chroma_rms_dn"] + FLOAT_EPS:
+            fc = inv.get("false_chroma_rms_dn_rounded")
+            if _check_finite(f"{key} false_chroma_rms_dn", fc) and fc > limits["max_false_chroma_rms_dn"] + FLOAT_EPS:
                 failures.append(
                     f"{key} false_chroma_rms_dn regressed: {fc:.9f} > {limits['max_false_chroma_rms_dn']:.9f}"
                 )
@@ -82,12 +98,12 @@ def evaluate(baseline, current_bench, test_count, *, suite_bench=None):
                 failures.append(f"Missing suite benchmark scene: {scene_name}")
                 continue
             vals = suite_bench[scene_name]
-            if vals["inverse_rms_dn"] > limits["max_inverse_rms_dn"] + FLOAT_EPS:
+            if _check_finite(f"suite:{scene_name} inverse_rms_dn", vals.get("inverse_rms_dn")) and vals["inverse_rms_dn"] > limits["max_inverse_rms_dn"] + FLOAT_EPS:
                 failures.append(
                     f"suite:{scene_name} inverse_rms_dn regressed: "
                     f"{vals['inverse_rms_dn']:.9f} > {limits['max_inverse_rms_dn']:.9f}"
                 )
-            if vals["burst_rms_dn"] > limits["max_burst_rms_dn"] + FLOAT_EPS:
+            if _check_finite(f"suite:{scene_name} burst_rms_dn", vals.get("burst_rms_dn")) and vals["burst_rms_dn"] > limits["max_burst_rms_dn"] + FLOAT_EPS:
                 failures.append(
                     f"suite:{scene_name} burst_rms_dn regressed: "
                     f"{vals['burst_rms_dn']:.9f} > {limits['max_burst_rms_dn']:.9f}"

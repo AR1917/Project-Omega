@@ -144,12 +144,16 @@ def _process(frames, output_dir, *, white=16383, noise_dn=6.0,
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=False)
 
+    from cfa_inverse import _observation_with_footprint
+    from cfa_registration import estimate_translation
+
     ref = frames[0]
     shifts = [(0.0, 0.0)]
     accepted_frames = [ref]
     rejected = []
     for idx, src in enumerate(frames[1:], start=1):
-        est = estimate_translation_pyramid(ref, src, white=white, noise_dn=eff_noise)
+        reg = estimate_translation(ref, src, white=white, noise_dn=eff_noise)
+        est = reg.shift if reg is not None else estimate_translation_pyramid(ref, src, white=white, noise_dn=eff_noise)
         if est is None:
             rejected.append({"index": idx, "reason": "registration_failed"})
             continue
@@ -174,7 +178,26 @@ def _process(frames, output_dir, *, white=16383, noise_dn=6.0,
     variance_name = None
     snr_name = None
     if export_variance and len(accepted_frames) >= 2:
-        var_map = estimate_posterior_variance(accepted_frames, white=white, noise_dn=eff_noise)
+        aligned_for_var = [ref.astype(np.float64)]
+        for src, shift in zip(accepted_frames[1:], shifts[1:]):
+            if tuple(shift) == (0.0, 0.0):
+                aligned_for_var.append(src.astype(np.float64))
+                continue
+            aligned_src = np.full(ref.shape, float(white), dtype=np.float64)
+            for ry in range(2):
+                for rx in range(2):
+                    sub_s = src[ry::2, rx::2].astype(np.float64)
+                    fwd_v, _, valid_v, indices_v, _ = _observation_with_footprint(
+                        sub_s.shape, -np.asarray(shift, dtype=float) / 2.0, kernel="bilinear")
+                    if np.any(valid_v):
+                        ok_v = np.all((sub_s < white).ravel()[indices_v], axis=0)
+                        sampled_v = fwd_v(sub_s)
+                        plane_v = aligned_for_var[0][ry::2, rx::2].copy()
+                        plane_v[:] = float(white)
+                        plane_v[valid_v] = np.where(ok_v, sampled_v, float(white))
+                        aligned_src[ry::2, rx::2] = plane_v
+            aligned_for_var.append(aligned_src)
+        var_map = estimate_posterior_variance(aligned_for_var, white=white, noise_dn=eff_noise)
         var_path = output_dir / "variance.tiff"
         tifffile.imwrite(var_path, var_map, compression="zlib")
         variance_name = var_path.name

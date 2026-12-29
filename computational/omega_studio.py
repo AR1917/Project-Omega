@@ -82,28 +82,27 @@ def combine(images, masks, mode, exposures=None):
         stack = np.stack([a[roi] for a in images]).astype(np.float32)
         valid = np.stack([m[roi] for m in masks])[..., None]
         support = valid.sum(axis=0)
-        safe_ref = np.where(valid[0], stack[0], 0.0)
         safe_stack = np.where(valid, stack, 0.0)
-        mean_valid = np.divide(safe_stack.sum(axis=0), np.maximum(support, 1), out=safe_ref.copy())
-        fallback = np.where(valid[0], stack[0], mean_valid)
+        mean_valid = np.divide(safe_stack.sum(axis=0), np.maximum(support, 1), out=stack[0].copy())
+        fallback = np.where(valid[0], stack[0], np.where(support > 0, mean_valid, stack[0]))
         nan_stack = np.where(valid, stack, np.nan)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
             if mode == 'focus':
-                scored = [safe_ref] + [np.where(valid[i], stack[i], safe_ref)
-                                       for i in range(1, len(stack))]
+                scored = [np.where(valid[i], stack[i], fallback)
+                          for i in range(len(stack))]
                 patch = fuse(scored)
                 interior = cv2.erode(valid.all(0).squeeze(-1).astype(np.uint8), np.ones((13,13), np.uint8))
                 patch[interior == 0] = fallback[interior == 0]
             elif mode == 'clean':
                 patch = np.where(support >= 3, np.nanmedian(nan_stack, axis=0), fallback)
             elif mode == 'nd':
-                patch = np.divide(safe_stack.sum(axis=0), np.maximum(support, 1), out=safe_ref.copy())
+                patch = np.where(support > 0, mean_valid, fallback)
             elif mode == 'trails':
                 channel_support = valid.sum(axis=-1)
                 brightness = np.divide(safe_stack.sum(-1), np.maximum(channel_support, 1))
                 brightness[channel_support == 0] = -1
-                ranked = np.where(valid, stack, safe_ref)
+                ranked = np.where(valid, stack, fallback)
                 patch = np.take_along_axis(ranked, brightness.argmax(0)[None,...,None], axis=0)[0]
             elif mode == 'hdr':
                 ratios = np.asarray(exposures, np.float32)[:, None, None, None]/exposures[0]

@@ -23,13 +23,16 @@ def extract(path, output):
         orientation = int(tags[274].value)
         model = tags[272].value
     with rawpy.imread(str(path)) as raw:
-        pattern = raw.raw_pattern.ravel()
-        if model != "ILCE-7M2" or bytes(raw.color_desc[i] for i in pattern) != b"RGGB":
-            raise ValueError("Expected ILCE-7M2 visible RGGB")
-        blacks = [int(raw.black_level_per_channel[i]) for i in pattern]
+        top_m, left_m = int(raw.sizes.top_margin), int(raw.sizes.left_margin)
+        vis_pattern = np.roll(raw.raw_pattern, shift=(-(top_m % 2), -(left_m % 2)), axis=(0, 1)).ravel()
+        cfa_desc = bytes(raw.color_desc[i] for i in vis_pattern).decode("ascii")
+        if model != "ILCE-7M2" or set(cfa_desc) != {"R", "G", "B"} or len(cfa_desc) != 4:
+            raise ValueError("Expected ILCE-7M2 visible Bayer pattern")
+        blacks = [int(raw.black_level_per_channel[i]) for i in vis_pattern]
         levels = raw.camera_white_level_per_channel
-        whites = [int(levels[i] if levels is not None else raw.white_level) for i in pattern]
-        origin = [raw.sizes.top_margin, raw.sizes.left_margin]
+        whites = [int(levels[i] if levels is not None else raw.white_level) for i in vis_pattern]
+        origin = [top_m, left_m]
+        vis_origin = [top_m % 2, left_m % 2]
         mosaic = raw.raw_image_visible.copy()
     limit = min(w-b for w, b in zip(whites, blacks))
     if limit <= 0:
@@ -46,7 +49,7 @@ def extract(path, output):
     return dict(file=output.name, sha256=digest(output), original=path.name,
                 original_sha256=original, decoder=rawpy.__version__, libraw=rawpy.libraw_version,
                 model=model, orientation=orientation, sensor_origin_yx=origin,
-                cfa_pattern="RGGB", origin_yx=[0, 0], black_levels=[0]*4,
+                cfa_pattern=cfa_desc, origin_yx=vis_origin, black_levels=[0]*4,
                 original_black=blacks, original_white=whites, white_level=limit,
                 exposure_s=ratio("ExposureTime"), aperture=ratio("FNumber"),
                 iso=exif["ISOSpeedRatings"], focal_mm=ratio("FocalLength"),

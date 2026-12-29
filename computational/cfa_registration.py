@@ -111,17 +111,15 @@ def fuse_automatic(reference, source, *, noise_dn, white, reference_origin=(0, 0
 
 
 def _full_green_bandpass(raw, origin, white):
-    """Build a full-resolution green-proxy bandpass image preserving sensor parity (#13/#14/#15)."""
+    """Build a phase-safe green sublattice bandpass image preserving sensor parity (#6)."""
     h, w = (raw.shape[0] & ~1), (raw.shape[1] & ~1)
     patch = raw[:h, :w]
     parity = sum(origin) % 2
-    a = patch[::2, 1 - parity::2].astype(np.float32)
-    b = patch[1::2, parity::2].astype(np.float32)
-    valid = (a < white) & (b < white)
-    proxy = 0.5 * (a + b)
+    g = patch[::2, 1 - parity::2].astype(np.float32)
+    valid = g < white
     if np.any(valid) and not np.all(valid):
-        proxy[~valid] = float(np.median(proxy[valid]))
-    return cv2.GaussianBlur(proxy, (0, 0), 0.8) - cv2.GaussianBlur(proxy, (0, 0), 4.0)
+        g[~valid] = float(np.median(g[valid]))
+    return cv2.GaussianBlur(g, (0, 0), 0.8) - cv2.GaussianBlur(g, (0, 0), 4.0)
 
 
 def estimate_translation_pyramid(reference, source, *, white, reference_origin=(0, 0),

@@ -85,7 +85,8 @@ def test_camera_pull_mock_server_resume_and_hash(tmp_path):
         assert len(groups) == 2 and len(groups[0]) == 2
 
         dest = tmp_path / "DSC00001.ARW"
-        part = tmp_path / "DSC00001.ARW.part"
+        tag = hashlib.sha256(b"DCIM/100MSDCF/DSC00001.ARW").hexdigest()[:8]
+        part = tmp_path / f".DSC00001.ARW.{tag}.part"
         part.write_bytes(payload[:120])  # simulate interrupted download
         out = download_verified("127.0.0.1", port, "DCIM/100MSDCF/DSC00001.ARW", dest)
         assert out.read_bytes() == payload
@@ -100,6 +101,8 @@ def test_camera_pull_rejects_corrupt_sha256(tmp_path):
     try:
         with pytest.raises(ValueError, match="SHA-256 mismatch"):
             download_verified("127.0.0.1", port, "DCIM/100MSDCF/DSC00001.ARW", tmp_path / "bad.ARW")
+        tag = hashlib.sha256(b"DCIM/100MSDCF/DSC00001.ARW").hexdigest()[:8]
+        assert not (tmp_path / f".bad.ARW.{tag}.part").exists()
     finally:
         server.shutdown()
 

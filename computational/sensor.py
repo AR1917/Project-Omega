@@ -63,8 +63,8 @@ def noise_model_for_iso(iso):
 
 
 def suppress_banding(mosaic, *, axis="rows", strength=1.0, white=16383):
-    """Suppress row/column fixed-pattern banding on a uint16 Bayer mosaic (#6)."""
-    if mosaic.ndim != 2 or not 0.0 <= strength <= 1.0:
+    """Suppress row/column fixed-pattern banding on a uint16 Bayer mosaic (#6, #17)."""
+    if mosaic.ndim != 2 or mosaic.dtype != np.uint16 or axis not in ("rows", "cols", "both") or not 0.0 <= strength <= 1.0:
         raise ValueError("Invalid banding suppression input")
     out = mosaic.astype(np.float64).copy()
     valid = out < white
@@ -86,21 +86,28 @@ def suppress_banding(mosaic, *, axis="rows", strength=1.0, white=16383):
                     if np.any(col_v):
                         sub[:, j] -= strength * (float(np.median(sub[col_v, j])) - med)
             out[ry::2, rx::2] = sub
-    return np.rint(np.clip(out, 0.0, white - 1.0)).astype(np.uint16)
+    res = np.rint(np.clip(out, 0.0, white - 1.0)).astype(np.uint16)
+    res[~valid] = mosaic[~valid]
+    return res
 
 
-def equalize_green_channels(mosaic, *, white=16383, max_ratio_adjust=0.10):
-    """Equalize G1/G2 mean sensitivity ratio safely within +/- max_ratio_adjust (#7)."""
+def equalize_green_channels(mosaic, *, white=16383, max_ratio_adjust=0.10, origin=(0, 0)):
+    """Equalize G1/G2 mean sensitivity ratio safely within +/- max_ratio_adjust (#7, #17)."""
     if mosaic.ndim != 2 or mosaic.dtype != np.uint16:
         raise ValueError("Expected uint16 2D Bayer mosaic")
+    parity = (int(origin[0]) + int(origin[1])) % 2
+    g1_slice = (slice(0, None, 2), slice(1 - parity, None, 2))
+    g2_slice = (slice(1, None, 2), slice(parity, None, 2))
     out = mosaic.astype(np.float64).copy()
-    g1 = out[0::2, 1::2]
-    g2 = out[1::2, 0::2]
-    v = (g1 < white) & (g2 < white)
+    g1 = out[g1_slice]
+    g2 = out[g2_slice]
+    h = min(g1.shape[0], g2.shape[0])
+    w = min(g1.shape[1], g2.shape[1])
+    v = (g1[:h, :w] < white) & (g2[:h, :w] < white)
     if not np.any(v):
         return mosaic.copy()
-    m1 = float(np.median(g1[v]))
-    m2 = float(np.median(g2[v]))
+    m1 = float(np.median(g1[:h, :w][v]))
+    m2 = float(np.median(g2[:h, :w][v]))
     if m1 <= 1.0 or m2 <= 1.0:
         return mosaic.copy()
     target = 0.5 * (m1 + m2)
@@ -110,13 +117,16 @@ def equalize_green_channels(mosaic, *, white=16383, max_ratio_adjust=0.10):
     g2_mask = g2 < white
     g1[g1_mask] *= gain1
     g2[g2_mask] *= gain2
-    out[0::2, 1::2] = g1
-    out[1::2, 0::2] = g2
-    return np.rint(np.clip(out, 0.0, white - 1.0)).astype(np.uint16)
+    out[g1_slice] = g1
+    out[g2_slice] = g2
+    res = np.rint(np.clip(out, 0.0, white - 1.0)).astype(np.uint16)
+    sat = mosaic >= white
+    res[sat] = mosaic[sat]
+    return res
 
 
 def apply_vignetting_correction(mosaic, flat_field, *, white=16383):
-    """Apply flat-field lens shading correction in linear RAW space (#10)."""
+    """Apply flat-field lens shading correction in linear RAW space (#10, #16)."""
     if mosaic.shape != flat_field.shape or mosaic.ndim != 2:
         raise ValueError("Mosaic and flat_field must share 2D shape")
     f = np.asarray(flat_field, dtype=np.float64)
@@ -131,4 +141,7 @@ def apply_vignetting_correction(mosaic, flat_field, *, white=16383):
             unclipped = sub < white
             sub[unclipped] *= gain[unclipped]
             out[ry::2, rx::2] = sub
-    return np.rint(np.clip(out, 0.0, white - 1.0)).astype(np.uint16)
+    res = np.rint(np.clip(out, 0.0, white - 1.0)).astype(np.uint16)
+    sat = mosaic >= white
+    res[sat] = mosaic[sat]
+    return res

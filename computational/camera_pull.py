@@ -47,36 +47,59 @@ def sha256_file(path):
 
 
 def download_verified(host, port, remote_path, dest_path, *, verify_hash=True):
+    import urllib.error
+
     dest_path = Path(dest_path)
     dest_path.parent.mkdir(parents=True, exist_ok=True)
-    part_path = dest_path.with_suffix(dest_path.suffix + ".part")
+    tag = hashlib.sha256(remote_path.encode("utf-8")).hexdigest()[:8]
+    part_path = dest_path.parent / f".{dest_path.name}.{tag}.part"
     encoded = urllib.parse.quote(remote_path, safe="/")
     url = f"{_base_url(host, port)}/api/file?path={encoded}"
-    headers = {}
-    mode = "wb"
-    if part_path.exists():
-        headers["Range"] = f"bytes={part_path.stat().st_size}-"
-        mode = "ab"
-    req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        if resp.status == 200 and mode == "ab":
-            mode = "wb"
-        with open(part_path, mode) as out:
-            for chunk in iter(lambda: resp.read(64 * 1024), b""):
-                out.write(chunk)
+
+    for attempt in range(2):
+        headers = {}
+        mode = "wb"
+        offset = 0
+        if part_path.exists():
+            offset = part_path.stat().st_size
+            headers["Range"] = f"bytes={offset}-"
+            mode = "ab"
+        req = urllib.request.Request(url, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                if resp.status == 206:
+                    cr = resp.headers.get("Content-Range", "")
+                    if not cr.startswith(f"bytes {offset}-"):
+                        part_path.unlink(missing_ok=True)
+                        if attempt == 0:
+                            continue
+                        raise ValueError(f"Invalid Content-Range {cr!r} for offset {offset}")
+                elif resp.status == 200 and mode == "ab":
+                    mode = "wb"
+                with open(part_path, mode) as out:
+                    for chunk in iter(lambda: resp.read(64 * 1024), b""):
+                        out.write(chunk)
+            break
+        except urllib.error.HTTPError as err:
+            if err.code == 416 and attempt == 0:
+                part_path.unlink(missing_ok=True)
+                continue
+            raise
+
     if verify_hash:
         hash_url = f"{_base_url(host, port)}/api/sha256?path={encoded}"
         with urllib.request.urlopen(hash_url, timeout=30) as resp:
             expected = json.loads(resp.read().decode("utf-8"))["sha256"]
         actual = sha256_file(part_path)
         if actual != expected:
+            part_path.unlink(missing_ok=True)
             raise ValueError(f"SHA-256 mismatch for {remote_path}: {actual} != {expected}")
     part_path.replace(dest_path)
     return dest_path
 
 
 def group_bursts(items, *, max_gap_ms=3000):
-    """Group media index items captured within max_gap_ms into candidate bursts (#62)."""
+    """Group media index items by filesystem mtime delta (modified_ms, not EXIF capture time) (#11)."""
     if not items:
         return []
     ordered = sorted(items, key=lambda item: item.get("modified_ms", 0))
@@ -90,20 +113,28 @@ def group_bursts(items, *, max_gap_ms=3000):
     return groups
 
 
+def _safe_relative_dest(out_dir, remote_path):
+    """Preserve DCIM subfolder hierarchy without flattening collisions (#10)."""
+    rel = Path(remote_path.lstrip("/"))
+    if rel.is_absolute() or ".." in rel.parts:
+        raise ValueError(f"Unsafe remote path: {remote_path}")
+    return Path(out_dir) / rel
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("host", help="Camera IP/hostname")
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--limit", type=int, default=50)
     parser.add_argument("--group-bursts", action="store_true",
-                        help="Group returned media entries by capture timestamp delta")
+                        help="Group returned media entries by filesystem mtime delta (modified_ms)")
     parser.add_argument("--pull", action="append", default=[],
                         help="Relative DCIM path to download (repeatable)")
     parser.add_argument("--out-dir", type=Path, default=Path("pulled_raws"))
     args = parser.parse_args()
     if args.pull:
         for rel in args.pull:
-            target = args.out_dir / Path(rel).name
+            target = _safe_relative_dest(args.out_dir, rel)
             download_verified(args.host, args.port, rel, target)
             print(f"Verified: {target}")
     else:

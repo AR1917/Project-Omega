@@ -1,7 +1,7 @@
 {
   "policy": "strict_monotonic_non_regression",
   "description": "No AI agent or commit may regress any metric below this baseline. Even a minute sacrifice is unacceptable. Only equal-or-better results are accepted; update this baseline only when metrics strictly improve.",
-  "min_python_tests": 238,
+  "min_python_tests": 258,
   "min_java_test_files": 58,
   "max_gate_seconds": 120.0,
   "max_rss_mb": 1024.0,

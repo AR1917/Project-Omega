@@ -63,36 +63,51 @@ def winsorized_mean_stack(frames, *, trim_ratio=0.15, white=16383):
     if stack.shape[0] < 3 or not 0.0 <= trim_ratio < 0.49:
         raise ValueError("Need >= 3 frames and trim_ratio in [0, 0.49)")
     n = stack.shape[0]
-    k = max(1, int(np.floor(n * trim_ratio)))
-    ordered = np.sort(stack, axis=0)
-    low = ordered[k:k + 1]
-    high = ordered[n - 1 - k:n - k]
-    clipped = np.clip(ordered, low, high)
-    out = np.mean(clipped, axis=0)
-    # Preserve reference clipping at sites clipped in all frames
+    k = int(np.floor(n * trim_ratio))
+    if k == 0:
+        out = np.mean(stack, axis=0)
+    else:
+        ordered = np.sort(stack, axis=0)
+        low = ordered[k:k + 1]
+        high = ordered[n - 1 - k:n - k]
+        clipped = np.clip(ordered, low, high)
+        out = np.mean(clipped, axis=0)
+    out = np.rint(np.clip(out, 0.0, white - 1.0)).astype(np.uint16)
+    # Preserve reference clipping at sites clipped in all frames without dragging down to white - 1
     all_clipped = np.all(stack >= white, axis=0)
-    out[all_clipped] = stack[0][all_clipped]
-    return np.rint(np.clip(out, 0.0, white - 1.0)).astype(np.uint16)
+    out[all_clipped] = np.asarray(frames[0], dtype=np.uint16)[all_clipped]
+    return out
 
 
 def estimate_posterior_variance(frames, *, white=16383, noise_dn=6.0):
-    """Compute per-pixel uncertainty / posterior variance map from a frame stack (#15)."""
+    """Compute per-pixel uncertainty / posterior variance map from unclipped samples (#14, #15)."""
     stack = np.stack([np.asarray(f, dtype=np.float64) for f in frames], axis=0)
     if stack.shape[0] < 2:
         raise ValueError("Need >= 2 frames")
-    valid = (stack < white).astype(np.float64)
+    valid = stack < white
     count = np.sum(valid, axis=0)
-    emp_var = np.where(count >= 2, np.var(stack, axis=0, ddof=1), noise_dn * noise_dn)
+    masked = np.where(valid, stack, np.nan)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        mean_v = np.nanmean(masked, axis=0)
+        sq = (masked - mean_v) ** 2
+        emp_var = np.where(count >= 2, np.nansum(sq, axis=0) / np.maximum(count - 1, 1), noise_dn * noise_dn)
     return (emp_var / np.maximum(count, 1.0)).astype(np.float32)
 
 
-def suppress_ca_fringing(rgb, *, strength=0.6):
-    """Suppress purple/green lateral CA fringes on saturated high-contrast edges (#8)."""
+def suppress_ca_fringing(rgb, *, strength=0.6, max_val=None):
+    """Suppress purple lateral CA fringes on uint8, uint16, or float RGB (#8, #15)."""
     if rgb.ndim != 3 or rgb.shape[-1] != 3 or not 0.0 <= strength <= 1.0:
         raise ValueError("Expected RGB image and strength in [0, 1]")
     out = rgb.astype(np.float32).copy()
     r, g, b = out[..., 0], out[..., 1], out[..., 2]
-    max_val = 65535.0 if rgb.dtype == np.uint16 else 255.0
+    if max_val is None:
+        if rgb.dtype == np.uint16:
+            max_val = 65535.0
+        elif rgb.dtype == np.uint8:
+            max_val = 255.0
+        else:
+            peak = float(np.nanmax(out)) if out.size else 1.0
+            max_val = 1.0 if peak <= 1.5 else (16383.0 if peak <= 16383.0 else 65535.0)
     # Detect bright purple fringe (both R and B substantially above G)
     purple = np.maximum(np.minimum(r, b) - g, 0.0)
     thresh = 0.08 * max_val
@@ -101,4 +116,6 @@ def suppress_ca_fringing(rgb, *, strength=0.6):
         shift = strength * (purple[mask] - thresh)
         out[..., 0][mask] = np.clip(r[mask] - shift, 0.0, max_val)
         out[..., 2][mask] = np.clip(b[mask] - shift, 0.0, max_val)
-    return np.rint(out).astype(rgb.dtype)
+    if np.issubdtype(rgb.dtype, np.integer):
+        return np.rint(out).astype(rgb.dtype)
+    return out.astype(rgb.dtype)

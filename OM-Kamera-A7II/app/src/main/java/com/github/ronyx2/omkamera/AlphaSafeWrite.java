@@ -39,7 +39,7 @@ public final class AlphaSafeWrite {
         if (!hasSpaceFor(parent, payload.length, headroomBytes)) {
             throw new IOException("Insufficient free space for atomic write");
         }
-        File tmp = new File(parent, "." + destination.getName() + ".tmp");
+        File tmp = File.createTempFile("." + destination.getName() + ".", ".tmp", parent);
         FileOutputStream out = new FileOutputStream(tmp);
         try {
             out.write(payload);
@@ -50,17 +50,9 @@ public final class AlphaSafeWrite {
             throw e;
         }
         out.close();
-        if (destination.exists() && !destination.delete()) {
-            // Attempt atomic replace directly on POSIX filesystems where rename overwrites
-            if (!tmp.renameTo(destination)) {
-                tmp.delete();
-                throw new IOException("Could not replace " + destination);
-            }
-            return;
-        }
         if (!tmp.renameTo(destination)) {
             tmp.delete();
-            throw new IOException("Could not move temp file to " + destination);
+            throw new IOException("Could not atomically replace " + destination);
         }
     }
 }

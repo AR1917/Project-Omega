@@ -24,9 +24,8 @@ final class AlphaStagedExport {
 
     void publish() throws IOException {
         if (!staged.isFile() || staged.length() == 0) throw new IOException("Empty pending export");
-        if (!target.createNewFile()) throw new IOException("Output already exists: " + target.getName());
+        if (target.exists()) throw new IOException("Output already exists: " + target.getName());
         if (!staged.renameTo(target)) {
-            target.delete();
             throw new IOException("Cannot publish export: " + target.getName());
         }
     }
