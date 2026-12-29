@@ -72,6 +72,26 @@ def test_partial_and_empty_support_never_produce_nan():
         assert (result[:, 10:] >= 0).all()
 
 
+def test_reference_invalid_but_other_frames_valid_is_not_black():
+    images = [np.full((290, 40, 3), v, np.uint16) for v in (100, 2000, 3000)]
+    masks = [np.ones((290, 40), bool) for _ in images]
+    masks[0][:, :10] = False   # reference unsupported in columns 0..9
+    masks[1][:, :5] = False    # only frame 2 supports columns 0..4
+    focus = combine(images, masks, 'focus')
+    clean = combine(images, masks, 'clean')
+    nd = combine(images, masks, 'nd')
+    trails = combine(images, masks, 'trails')
+    hdr = combine(images, masks, 'hdr', [1, .5, 2])
+    # Columns 0..4: only frame 2 is valid; columns 5..9: frames 1 and 2.
+    for result, col0, col7 in ((focus, 3000, 2500), (clean, 3000, 2500),
+                               (nd, 3000, 2500), (trails, 3000, 3000)):
+        np.testing.assert_array_equal(result[:, 0], col0)
+        np.testing.assert_array_equal(result[:, 7], col7)
+    assert (hdr[:, :10] > 0).all() and np.isfinite(hdr).all()
+    # Columns >=10 keep the reference value in focus outside the eroded interior.
+    np.testing.assert_array_equal(focus[:, 12], 100)
+
+
 def test_combine_input_validation():
     images = [np.full((40, 40, 3), v, np.uint16) for v in (100, 200)]
     masks = [np.ones((40, 40), bool)] * 2

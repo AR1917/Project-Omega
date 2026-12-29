@@ -84,6 +84,8 @@ def combine(images, masks, mode, exposures=None):
         support = valid.sum(axis=0)
         safe_ref = np.where(valid[0], stack[0], 0.0)
         safe_stack = np.where(valid, stack, 0.0)
+        mean_valid = np.divide(safe_stack.sum(axis=0), np.maximum(support, 1), out=safe_ref.copy())
+        fallback = np.where(valid[0], stack[0], mean_valid)
         nan_stack = np.where(valid, stack, np.nan)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
@@ -92,9 +94,9 @@ def combine(images, masks, mode, exposures=None):
                                        for i in range(1, len(stack))]
                 patch = fuse(scored)
                 interior = cv2.erode(valid.all(0).squeeze(-1).astype(np.uint8), np.ones((13,13), np.uint8))
-                patch[interior == 0] = safe_ref[interior == 0]
+                patch[interior == 0] = fallback[interior == 0]
             elif mode == 'clean':
-                patch = np.where(support >= 3, np.nanmedian(nan_stack, axis=0), safe_ref)
+                patch = np.where(support >= 3, np.nanmedian(nan_stack, axis=0), fallback)
             elif mode == 'nd':
                 patch = np.divide(safe_stack.sum(axis=0), np.maximum(support, 1), out=safe_ref.copy())
             elif mode == 'trails':
@@ -110,7 +112,7 @@ def combine(images, masks, mode, exposures=None):
                 agreement = (abs(linear-stack[0]) <= 128+.08*stack[0]).all(-1, keepdims=True)
                 weights = np.where(usable & (agreement | ~usable[0]), ratios, 0)
                 patch = np.divide(np.nansum(linear*weights, axis=0), weights.sum(0),
-                                  out=safe_ref.copy(), where=weights.sum(0)>0)
+                                  out=fallback.copy(), where=weights.sum(0)>0)
             else:
                 raise ValueError("Unknown mode")
         out[start:start+128] = patch[start-top:start-top+128]
