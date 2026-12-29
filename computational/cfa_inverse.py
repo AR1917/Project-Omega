@@ -155,7 +155,7 @@ def reconstruct(frames, shifts, *, white, noise_dn, iterations=16, kernel="bicub
                 cross_channel_weight=0.0, channel_shifts=None,
                 defect_mask=None, black_level=0.0, highlight_knee=False,
                 optical_psf=None, regularization=0.0, edge_scale_dn=24.0,
-                return_diagnostics=False):
+                return_diagnostics=False, _operator_cache=None):
     """Solve reference-anchored weighted least squares using conjugate gradients.
 
     Input mosaics share shape, origin, exposure and calibration. Conflicting
@@ -218,8 +218,13 @@ def reconstruct(frames, shifts, *, white, noise_dn, iterations=16, kernel="bicub
 
     # Reuse identical sampling operators across the four CFA phases when no
     # per-channel shifts split them. This is a pure memoization of the
-    # deterministic operator build and preserves bit-identical output.
-    operator_cache = {} if channel_shifts is None else None
+    # deterministic operator build and preserves bit-identical output. A
+    # caller-owned cache (used by reconstruct_tiled) additionally shares
+    # operators across patches with identical shapes.
+    if channel_shifts is None:
+        operator_cache = _operator_cache if _operator_cache is not None else {}
+    else:
+        operator_cache = None
 
     def _operator(shape, eff_shift, kernel_name):
         if operator_cache is None:
@@ -386,6 +391,7 @@ def reconstruct_tiled(frames, shifts, *, white, noise_dn, iterations=16,
     psf_radius = max(np.shape(psf))//2 if psf is not None else int(np.ceil(2.5*options.get("psf_sigma", 0)))
     margin += 8*(iterations+1) if options.get("kernel") == "area" else 0
     margin += 8*psf_radius*(iterations+1)
+    shared_cache = {} if options.get("channel_shifts") is None and tile_channel_shifts is None else None
     for y in range(0, height, tile_size):
         for x in range(0, width, tile_size):
             top, left = max(0, y-margin), max(0, x-margin)
@@ -404,6 +410,8 @@ def reconstruct_tiled(frames, shifts, *, white, noise_dn, iterations=16,
             if local.get("defect_mask") is not None:
                 mask = local["defect_mask"]
                 local["defect_mask"] = mask[patch] if isinstance(mask, np.ndarray) else [m[patch] for m in mask]
+            if shared_cache is not None and local.get("channel_shifts") is None:
+                local["_operator_cache"] = shared_cache
             solved = reconstruct([f[patch] for f in frames], shifts, white=white,
                                  noise_dn=noise_dn, iterations=iterations, robust=robust, **local)
             if local.get("return_diagnostics"):

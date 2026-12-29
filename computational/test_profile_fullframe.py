@@ -58,6 +58,37 @@ def test_operator_cache_respects_distinct_channel_shifts(monkeypatch):
     assert len(calls) == 4  # distinct per-phase offsets are never conflated
 
 
+def test_tiled_operator_cache_is_bit_identical_and_reused(monkeypatch):
+    from cfa_inverse import reconstruct_tiled
+
+    frames = synthetic_frames(128, 192, [(0, 0), (1.25, -.5)], seed=3)
+    shifts = ((0, 0), (1.25, -.5))
+    calls = []
+    real = cfa_inverse._observation_with_footprint
+
+    def counted(shape, shift, *, kernel="bicubic"):
+        calls.append((shape, tuple(np.asarray(shift)), kernel))
+        return real(shape, shift, kernel=kernel)
+
+    monkeypatch.setattr(cfa_inverse, "_observation_with_footprint", counted)
+    cached = reconstruct_tiled(frames, shifts, white=16383, noise_dn=6,
+                               iterations=2, tile_size=64)
+    # Six tiles share only two distinct patch shapes; no-cache would build six.
+    assert len(calls) < 6
+    assert len(calls) == len(set(calls))
+
+    real_reconstruct = cfa_inverse.reconstruct
+
+    def per_tile_reconstruct(*args, **kwargs):
+        kwargs["_operator_cache"] = {}
+        return real_reconstruct(*args, **kwargs)
+
+    monkeypatch.setattr(cfa_inverse, "reconstruct", per_tile_reconstruct)
+    uncached = reconstruct_tiled(frames, shifts, white=16383, noise_dn=6,
+                                 iterations=2, tile_size=64)
+    np.testing.assert_array_equal(cached, uncached)
+
+
 def test_profiler_reports_stages_and_seams():
     report = profile(64, 96, frames=2, iterations=2, mode="both", tile_size=32, seed=5)
     assert report["shape"] == [64, 96]
