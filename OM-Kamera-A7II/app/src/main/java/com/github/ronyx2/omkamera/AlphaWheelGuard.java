@@ -84,6 +84,26 @@ public final class AlphaWheelGuard {
         return true;
     }
 
+    /**
+     * Compute adaptive scroll step size (1..5) based on inter-tick interval (#35).
+     * Fast continuous spins advance larger steps without losing precision on slow turns.
+     */
+    public static int stepForInterval(long dtMs) {
+        if (dtMs <= 0L) {
+            return 1;
+        }
+        if (dtMs < 40L) {
+            return 5;
+        }
+        if (dtMs < 75L) {
+            return 3;
+        }
+        if (dtMs < 120L) {
+            return 2;
+        }
+        return 1;
+    }
+
     /** Returns how many wheel/dial events have been dropped since construction or reset. */
     public synchronized long droppedCount() {
         return droppedCount;

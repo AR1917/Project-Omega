@@ -59,11 +59,28 @@ def download_verified(host, port, remote_path, dest_path, *, verify_hash=True):
     return dest_path
 
 
+def group_bursts(items, *, max_gap_ms=3000):
+    """Group media index items captured within max_gap_ms into candidate bursts (#62)."""
+    if not items:
+        return []
+    ordered = sorted(items, key=lambda item: item.get("modified_ms", 0))
+    groups = [[ordered[0]]]
+    for item in ordered[1:]:
+        prev_ms = groups[-1][-1].get("modified_ms", 0)
+        if item.get("modified_ms", 0) - prev_ms <= max_gap_ms:
+            groups[-1].append(item)
+        else:
+            groups.append([item])
+    return groups
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("host", help="Camera IP/hostname")
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--limit", type=int, default=50)
+    parser.add_argument("--group-bursts", action="store_true",
+                        help="Group returned media entries by capture timestamp delta")
     parser.add_argument("--pull", action="append", default=[],
                         help="Relative DCIM path to download (repeatable)")
     parser.add_argument("--out-dir", type=Path, default=Path("pulled_raws"))
@@ -74,7 +91,11 @@ def main():
             download_verified(args.host, args.port, rel, target)
             print(f"Verified: {target}")
     else:
-        print(json.dumps(list_media(args.host, args.port, limit=args.limit), indent=2))
+        listing = list_media(args.host, args.port, limit=args.limit)
+        if args.group_bursts:
+            print(json.dumps({"bursts": group_bursts(listing.get("items", []))}, indent=2))
+        else:
+            print(json.dumps(listing, indent=2))
 
 
 if __name__ == "__main__":

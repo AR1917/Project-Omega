@@ -33,7 +33,7 @@ def count_collected_tests():
     raise RuntimeError(f"Could not parse pytest collection count from:\n{proc.stdout}")
 
 
-def evaluate(baseline, current_bench, test_count):
+def evaluate(baseline, current_bench, test_count, *, suite_bench=None):
     failures = []
     min_tests = baseline["min_python_tests"]
     if test_count < min_tests:
@@ -75,6 +75,23 @@ def evaluate(baseline, current_bench, test_count):
                 failures.append(
                     f"{key} false_chroma_rms_dn regressed: {fc:.9f} > {limits['max_false_chroma_rms_dn']:.9f}"
                 )
+
+    if "benchmark_cfa_suite_cases" in baseline and suite_bench is not None:
+        for scene_name, limits in baseline["benchmark_cfa_suite_cases"].items():
+            if scene_name not in suite_bench:
+                failures.append(f"Missing suite benchmark scene: {scene_name}")
+                continue
+            vals = suite_bench[scene_name]
+            if vals["inverse_rms_dn"] > limits["max_inverse_rms_dn"] + FLOAT_EPS:
+                failures.append(
+                    f"suite:{scene_name} inverse_rms_dn regressed: "
+                    f"{vals['inverse_rms_dn']:.9f} > {limits['max_inverse_rms_dn']:.9f}"
+                )
+            if vals["burst_rms_dn"] > limits["max_burst_rms_dn"] + FLOAT_EPS:
+                failures.append(
+                    f"suite:{scene_name} burst_rms_dn regressed: "
+                    f"{vals['burst_rms_dn']:.9f} > {limits['max_burst_rms_dn']:.9f}"
+                )
     return failures
 
 
@@ -82,18 +99,21 @@ def main():
     baseline = json.loads(BASELINE_PATH.read_text())
     sys.path.insert(0, str(ROOT / "computational"))
     import benchmark_cfa_inverse
+    import benchmark_cfa_suite
 
     current_bench = benchmark_cfa_inverse.run()
+    suite_bench = benchmark_cfa_suite.run() if "benchmark_cfa_suite_cases" in baseline else None
     test_count = count_collected_tests()
-    failures = evaluate(baseline, current_bench, test_count)
+    failures = evaluate(baseline, current_bench, test_count, suite_bench=suite_bench)
     if failures:
         print("NON-REGRESSION GATE FAILED:", file=sys.stderr)
         for msg in failures:
             print(f"  - {msg}", file=sys.stderr)
         return 1
+    suite_count = len(baseline.get("benchmark_cfa_suite_cases", {}))
     print(
-        f"NON-REGRESSION GATE PASSED: {len(baseline['cfa_inverse_cases'])} benchmark cases "
-        f"and {test_count} Python tests meet or exceed baseline."
+        f"NON-REGRESSION GATE PASSED: {len(baseline['cfa_inverse_cases'])} inverse cases, "
+        f"{suite_count} suite scenes, and {test_count} Python tests meet or exceed baseline."
     )
     return 0
 

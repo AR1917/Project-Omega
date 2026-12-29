@@ -1,0 +1,10 @@
+[project]
+name = "project-omega"
+version = "0.1.0"
+description = "Computational RAW reconstruction and conservative companion software for Sony ILCE-7M2 (firmware 4.01)"
+requires-python = ">=3.11"
+readme = "README.md"
+
+[tool.pytest.ini_options]
+testpaths = ["computational", "camera_dev"]
+python_files = ["test_*.py"]

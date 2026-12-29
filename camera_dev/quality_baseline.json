@@ -1,8 +1,8 @@
 {
   "policy": "strict_monotonic_non_regression",
   "description": "No AI agent or commit may regress any metric below this baseline. Even a minute sacrifice is unacceptable. Only equal-or-better results are accepted; update this baseline only when metrics strictly improve.",
-  "min_python_tests": 225,
-  "min_java_test_files": 52,
+  "min_python_tests": 230,
+  "min_java_test_files": 53,
   "cfa_inverse_cases": {
     "detail|shift=0,0|seed=71": {
       "max_rms_dn": 4.648271954873805,
@@ -123,6 +123,28 @@
         5.11829510376979,
         5.137656628601392
       ]
+    }
+  },
+  "benchmark_cfa_suite_cases": {
+    "siemens_star": {
+      "max_inverse_rms_dn": 4.445472659242206,
+      "max_burst_rms_dn": 5.939341819595838
+    },
+    "fine_fabric": {
+      "max_inverse_rms_dn": 6.061996596367817,
+      "max_burst_rms_dn": 5.965309053969878
+    },
+    "sky_foliage": {
+      "max_inverse_rms_dn": 5.675488468248663,
+      "max_burst_rms_dn": 6.017564622368006
+    },
+    "low_light_iso6400": {
+      "max_inverse_rms_dn": 20.724748680989823,
+      "max_burst_rms_dn": 27.852349436638644
+    },
+    "motion_occlusion": {
+      "max_inverse_rms_dn": 4.568091601660904,
+      "max_burst_rms_dn": 6.2046794337016316
     }
   }
 }
