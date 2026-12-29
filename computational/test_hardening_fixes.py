@@ -163,3 +163,19 @@ def test_tier2_validation_and_contracts(tmp_path):
     assert callable(computational.omega_pipeline.main)
     assert callable(computational.omega_pano.main)
 
+
+def test_tier3_verification_and_health(tmp_path):
+    from verified_arw import import_raw
+    from repo_health import snapshot
+
+    # #33 import_raw requires >= 2 frames
+    with pytest.raises(ValueError):
+        import_raw([tmp_path / "single.ARW"], tmp_path / "out")
+
+    # #39 repo_health.snapshot reports raw_fixture_verification, evidence_files, and history
+    snap = snapshot()
+    assert "raw_fixture_verification" in snap
+    assert snap["evidence_files"] > 0
+    assert snap["benchmark_history_records"] > 0
+
+

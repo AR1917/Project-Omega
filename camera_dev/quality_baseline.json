@@ -1,8 +1,8 @@
 {
   "policy": "strict_monotonic_non_regression",
   "description": "No AI agent or commit may regress any metric below this baseline. Even a minute sacrifice is unacceptable. Only equal-or-better results are accepted; update this baseline only when metrics strictly improve.",
-  "min_python_tests": 259,
-  "min_java_test_files": 58,
+  "min_python_tests": 260,
+  "min_java_test_files": 59,
   "max_gate_seconds": 120.0,
   "max_rss_mb": 1024.0,
   "cfa_inverse_cases": {
@@ -147,6 +147,10 @@
     "motion_occlusion": {
       "max_inverse_rms_dn": 4.568091601660904,
       "max_burst_rms_dn": 6.2046794337016316
+    },
+    "motion_parallax_fractional": {
+      "max_inverse_rms_dn": 5.689582752602737,
+      "max_burst_rms_dn": 6.219911951748192
     }
   }
 }

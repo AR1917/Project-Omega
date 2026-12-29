@@ -32,6 +32,13 @@
       "tiles": "camera_dev/evidence/tiles-motion.json",
       "overlay": "camera_dev/evidence/studio-overlay.json",
       "notes": "Cumulative RSS on a 512x768 synthetic burst. Real pair overlap measures geometric support only."
+    },
+    {
+      "commit": "43f7023",
+      "gate_script": "camera_dev/regression_gate.py",
+      "tiles_script": "computational/benchmark_tiles.py",
+      "baseline": "camera_dev/quality_baseline.json",
+      "limitations": "Host-only verification (observed_on_physical_camera=false). Synthetic CFA scenes and host contract Java tests only; physical ILCE-7M2 firmware 4.01 runtime and matched bursts remain pending."
     }
   ]
 }

@@ -23,8 +23,12 @@ jobs:
         run: python -m pytest -q
       - name: Validate requirements traceability CSV
         run: python camera_dev/check_requirements_trace.py
+      - name: Validate JSON manifests
+        run: python camera_dev/validate_manifests.py
       - name: Enforce strict non-regression gate
         run: python camera_dev/regression_gate.py
+      - name: Print repository health snapshot
+        run: python camera_dev/repo_health.py
 
   java-host-tests:
     name: Java host-side contract tests (Java 8 target)
@@ -39,7 +43,7 @@ jobs:
         run: sh test.sh
 
   android-build-check:
-    name: Android debug APK build check
+    name: Android debug APK build check (best-effort, non-blocking)
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:

@@ -19,9 +19,12 @@ def extract(path, output):
     original = digest(path)
     with tifffile.TiffFile(path) as tif:
         tags = tif.pages[0].tags
-        exif = tags[34665].value
-        orientation = int(tags[274].value)
-        model = tags[272].value
+        exif_tag = tags.get(34665)
+        exif = exif_tag.value if exif_tag is not None and isinstance(exif_tag.value, dict) else {}
+        orient_tag = tags.get(274)
+        orientation = int(orient_tag.value) if orient_tag is not None else 1
+        model_tag = tags.get(272)
+        model = model_tag.value if model_tag is not None else ""
     with rawpy.imread(str(path)) as raw:
         top_m, left_m = int(raw.sizes.top_margin), int(raw.sizes.left_margin)
         vis_pattern = np.roll(raw.raw_pattern, shift=(-(top_m % 2), -(left_m % 2)), axis=(0, 1)).ravel()
@@ -43,20 +46,33 @@ def extract(path, output):
     tifffile.imwrite(output, mosaic, photometric="minisblack")
     if digest(path) != original:
         raise ValueError("RAW changed during extraction")
-    def ratio(key):
-        a, b = exif[key]
-        return a/b
+
+    def ratio(key, default=None):
+        val = exif.get(key)
+        if val is None:
+            return default
+        if isinstance(val, (tuple, list)) and len(val) == 2:
+            a, b = val
+            return (float(a) / float(b)) if b else default
+        try:
+            return float(val)
+        except (TypeError, ValueError):
+            return default
+
     return dict(file=output.name, sha256=digest(output), original=path.name,
                 original_sha256=original, decoder=rawpy.__version__, libraw=rawpy.libraw_version,
                 model=model, orientation=orientation, sensor_origin_yx=origin,
                 cfa_pattern=cfa_desc, origin_yx=vis_origin, black_levels=[0]*4,
                 original_black=blacks, original_white=whites, white_level=limit,
                 exposure_s=ratio("ExposureTime"), aperture=ratio("FNumber"),
-                iso=exif["ISOSpeedRatings"], focal_mm=ratio("FocalLength"),
+                iso=exif.get("ISOSpeedRatings"), focal_mm=ratio("FocalLength"),
                 lens=exif.get("LensModel"), captured=exif.get("DateTimeOriginal"))
 
 
 def import_raw(paths, target):
+    paths = list(paths)
+    if len(paths) < 2:
+        raise ValueError("Need at least two RAW frames")
     if target.exists() or target.is_symlink():
         raise FileExistsError(target)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -75,4 +91,6 @@ if __name__ == "__main__":
     parser.add_argument("target", type=Path)
     parser.add_argument("files", type=Path, nargs="+")
     args = parser.parse_args()
+    if len(args.files) < 2:
+        parser.error("Need at least two RAW frames")
     import_raw(args.files, args.target)

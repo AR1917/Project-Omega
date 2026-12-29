@@ -19,5 +19,8 @@
     "through_sprint": 30,
     "guide": "docs/STUDIO.md",
     "status": "Partial, host only"
-  }
+  },
+  "branch": "main",
+  "host_verified_python_tests": 259,
+  "host_verified_java_test_files": 59
 }

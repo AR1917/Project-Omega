@@ -52,6 +52,6 @@ def test_multiscale_burst_adaptive_sigma_and_feather():
 
 def test_expanded_benchmark_suite_runs():
     res = benchmark_cfa_suite.run()
-    assert len(res) == 5
+    assert len(res) == len(benchmark_cfa_suite.SCENES) and len(res) >= 6
     for name, metrics in res.items():
         assert metrics["inverse_rms_dn"] <= metrics["single_rms_dn"] + 0.25, f"{name} regressed"

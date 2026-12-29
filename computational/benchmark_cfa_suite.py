@@ -59,6 +59,7 @@ SCENES = (
     ("sky_foliage", _sky_foliage, (1.25, -0.5), 6.0, False),
     ("low_light_iso6400", _fine_fabric, (0.0, 0.0), 28.0, False),
     ("motion_occlusion", _fine_fabric, (0.0, 0.0), 6.0, True),
+    ("motion_parallax_fractional", _sky_foliage, (1.25, -0.5), 6.0, True),
 )
 
 
