@@ -31,6 +31,20 @@ def test_exposure_and_motion():
         combine([ref, src], masks, 'hdr', [1, 0])
 
 
+def test_hdr_uses_inferred_saturation_ceiling():
+    ref = np.full((24, 24, 3), 16383, np.uint16)
+    src = ref.copy()
+    src[:8] = 9000      # 18,000 after exposure scaling
+    src[8:16] = 8500    # 17,000 after exposure scaling
+    ref[16:] = 1000
+    src[16:] = 16383    # clipped source must not dominate the valid reference
+    masks = [np.ones(ref.shape[:2], bool)] * 2
+    result = combine([ref, src], masks, 'hdr', [1, .5])
+    np.testing.assert_allclose(result[:8], 18000, atol=1e-3)
+    np.testing.assert_allclose(result[8:16], 17000, atol=1e-3)
+    np.testing.assert_allclose(result[16:], 1000, atol=1e-3)
+
+
 def test_phase_rank():
     assert diversity([(0,0)]*5)['rank'] == 1
     assert diversity([(0,0),(.5,0),(0,.5),(.5,.5)])['condition'] == pytest.approx(1)

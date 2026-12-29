@@ -100,6 +100,24 @@ def register(ref, src, *, min_overlap=0.05, max_cond=1e4):
         model=model, transform=transform.tolist(), overlap=overlap)
 
 
+def _saturation_ceiling(image):
+    """Infer the integer clipping ceiling from dtype and observed full-scale pixels."""
+    if not np.issubdtype(image.dtype, np.integer):
+        return 65000.0
+    if image.dtype == np.uint8:
+        return 255.0
+    info = np.iinfo(image.dtype)
+    if info.max <= 0:
+        return 65000.0
+    # RAW frames are frequently 10/12/14-bit samples stored in uint16. Treat the
+    # largest full-scale value actually present as the clipping ceiling so 14-bit
+    # highlights are not mistaken for unclipped data below the 16-bit maximum.
+    for ceiling in (65535, 16383, 4095, 1023):
+        if ceiling <= info.max and np.any(image == ceiling):
+            return float(ceiling)
+    return float(min(info.max, 65535))
+
+
 def combine(images, masks, mode, exposures=None, *, confidence=None,
             defect_masks=None, return_confidence=False, smooth_depth=False):
     """Process aligned strips including a halo for focus scoring.
@@ -134,6 +152,7 @@ def combine(images, masks, mode, exposures=None, *, confidence=None,
     ratios = (np.asarray(exposures, np.float64) / exposures[0]).astype(np.float32) if exposures is not None else None
     if ratios is not None and (not np.isfinite(ratios).all() or np.any(ratios <= 0)):
         raise ValueError("Exposure ratio outside float32 range")
+    ceilings = np.asarray([_saturation_ceiling(image) for image in images], dtype=np.float32)
     for start in range(0, len(ref), 128):
         top = max(0, start-16)
         roi = slice(top, start+144)
@@ -186,7 +205,7 @@ def combine(images, masks, mode, exposures=None, *, confidence=None,
             elif mode == 'hdr':
                 radiometric = ratios[:, None, None, None]
                 linear = nan_stack/radiometric
-                usable = valid & (stack.max(-1, keepdims=True)<65000)
+                usable = valid & (stack < ceilings[:, None, None, None]).all(-1, keepdims=True)
                 agreement = (abs(linear-stack[0]) <= 128+.08*stack[0]).all(-1, keepdims=True)
                 weights = np.where(usable & (agreement | ~usable[0]), radiometric, 0)
                 patch = np.divide(np.nansum(linear*weights, axis=0), weights.sum(0),
