@@ -33,11 +33,22 @@ def _verify_raw_fixtures(root):
     }
 
 
+def _git_value(root, args, default="unknown"):
+    """Return Git metadata when available; tolerate tarball snapshots without .git."""
+    try:
+        value = subprocess.check_output(
+            ["git", *args], cwd=root, text=True, stderr=subprocess.DEVNULL
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return default
+    return value or default
+
+
 def snapshot(root=ROOT):
     baseline = json.loads((root / "camera_dev" / "quality_baseline.json").read_text())
     cap = json.loads((root / "CAPABILITY_REGISTRY.json").read_text())
-    head = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=root, text=True).strip()
-    branch = subprocess.check_output(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=root, text=True).strip()
+    head = _git_value(root, ["rev-parse", "--short", "HEAD"])
+    branch = _git_value(root, ["rev-parse", "--abbrev-ref", "HEAD"])
     java_tests = len(list((root / "tests").glob("*Test.java")))
     evidence_dir = root / "camera_dev" / "evidence"
     evidence_files = len(list(evidence_dir.glob("*"))) if evidence_dir.exists() else 0

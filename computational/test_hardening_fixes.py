@@ -179,3 +179,17 @@ def test_tier3_verification_and_health(tmp_path):
     assert snap["benchmark_history_records"] > 0
 
 
+def test_repo_health_tolerates_non_git_snapshot(tmp_path):
+    from repo_health import snapshot
+
+    (tmp_path / "camera_dev").mkdir()
+    (tmp_path / "camera_dev" / "quality_baseline.json").write_text("{}")
+    (tmp_path / "CAPABILITY_REGISTRY.json").write_text("{}")
+    snap = snapshot(tmp_path)
+    assert snap["head"] == "unknown"
+    assert snap["branch"] == "unknown"
+    assert snap["raw_fixture_verification"]["manifest_present"] is False
+    assert snap["evidence_files"] == 0
+    assert snap["benchmark_history_records"] == 0
+
+
