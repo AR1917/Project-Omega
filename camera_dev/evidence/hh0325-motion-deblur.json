@@ -1,0 +1,36 @@
+{
+  "texture": {
+    "baseline": {
+      "rms": 0.023636927764627468,
+      "edge_excursion": 0.0,
+      "boundary_change": 0.0
+    },
+    "wiener": {
+      "rms": 0.017712001032217945,
+      "edge_excursion": 0.0,
+      "boundary_change": 0.0
+    },
+    "richardson_lucy": {
+      "rms": 0.01686804146146149,
+      "edge_excursion": 0.0,
+      "boundary_change": 0.0
+    }
+  },
+  "edge": {
+    "baseline": {
+      "rms": 0.025534411542847555,
+      "edge_excursion": 0.0,
+      "boundary_change": 0.0
+    },
+    "wiener": {
+      "rms": 0.013477633354287548,
+      "edge_excursion": 0.0,
+      "boundary_change": 0.0
+    },
+    "richardson_lucy": {
+      "rms": 0.015728592760517458,
+      "edge_excursion": 0.0,
+      "boundary_change": 0.0
+    }
+  }
+}
