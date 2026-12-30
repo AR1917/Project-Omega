@@ -106,3 +106,38 @@ def focus_plane_map(frames, exposure, support, *, noise_dn, white):
     second, first = np.partition(scores,-2,axis=0)[-2:]
     margin = np.divide(first-second,first,out=np.zeros_like(first),where=first>0)
     return np.where((first>0)&(margin>=.15),best,-1),margin
+
+
+def aperture_advice(profile, *, focal_mm, focus_m, subject_m, coc_mm, exposure_s,
+                    base_aperture, max_exposure_s, corner_weight=.5):
+    """Rank measured aperture options at fixed ISO, with explicit DOF and motion limits.
+
+    Profile rows are (f-number, center MTF50, corner MTF50) measured at the
+    supplied lens setting. Distances are meters. Uses a thin-lens DOF estimate.
+    """
+    rows = np.asarray(profile,float)
+    if (rows.ndim!=2 or rows.shape[1]!=3 or not len(rows)
+            or not np.isfinite(rows).all() or rows.min()<=0
+            or np.any(np.diff(rows[:,0])<=0)
+            or not np.isfinite([focal_mm,focus_m,coc_mm,exposure_s,base_aperture,max_exposure_s,corner_weight]).all()
+            or not focal_mm>0 or not focus_m>focal_mm/1000 or not coc_mm>0
+            or not 0<exposure_s or not base_aperture>0 or max_exposure_s<=0 or not 0<=corner_weight<=1
+            or len(subject_m)!=2 or not focal_mm/1000<subject_m[0]<=subject_m[1]):
+        raise ValueError("Need calibrated aperture measurements and valid scene settings")
+    options = []
+    distance = focus_m*1000
+    for aperture,center,corner in rows:
+        hyperfocal = focal_mm + focal_mm**2/(aperture*coc_mm)
+        near = (hyperfocal-focal_mm)*distance/(hyperfocal+distance-2*focal_mm)/1000
+        far = ((hyperfocal-focal_mm)*distance/(hyperfocal-distance)/1000
+               if distance<hyperfocal else None)
+        shutter = exposure_s*(aperture/base_aperture)**2
+        covered = near<=subject_m[0] and (far is None or far>=subject_m[1])
+        score = (1-corner_weight)*center+corner_weight*corner
+        options.append(dict(aperture=float(aperture),near_m=float(near),
+                            far_m=None if far is None else float(far), exposure_s=float(shutter),
+                            depth_ok=bool(covered),motion_ok=bool(shutter<=max_exposure_s),
+                            measured_score=float(score)))
+    feasible = [row for row in options if row["depth_ok"] and row["motion_ok"]]
+    return dict(recommendation=max(feasible,key=lambda r:r["measured_score"]) if feasible else None,
+                options=options)

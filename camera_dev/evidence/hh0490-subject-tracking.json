@@ -1,0 +1,9 @@
+{
+  "synthetic_frames": 20,
+  "exact_roi_count": 20,
+  "max_tracked_center_error_px": 0.0,
+  "host_ms_per_frame": 0.566184549825266,
+  "duplicate_state": "lost",
+  "duplicate_reason": "ambiguous_match",
+  "camera_verified": false
+}

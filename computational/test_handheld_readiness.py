@@ -37,3 +37,14 @@ def test_focus_map_preserves_flat_uncertainty_and_masks():
     assert (labels[35:80,34:40] == 0).mean() > .9
     assert (labels[:,75:] == -1).all()
     assert (labels[:, :20] == -1).all()
+
+
+def test_aperture_advice_uses_chart_values_with_depth_and_motion():
+    from handheld_readiness import aperture_advice
+    profile = [[2.8,.30,.12],[4,.32,.24],[5.6,.35,.34],[8,.27,.27]]
+    opts = dict(focal_mm=50,focus_m=3,subject_m=(2.8,3.2),coc_mm=.02,
+                exposure_s=.005,base_aperture=2.8,max_exposure_s=.013)
+    result = aperture_advice(profile,**opts)
+    assert result["recommendation"]["aperture"] == 4
+    assert not result["options"][2]["motion_ok"]
+    assert aperture_advice(profile,**dict(opts,subject_m=(1.2,8)))["recommendation"] is None
