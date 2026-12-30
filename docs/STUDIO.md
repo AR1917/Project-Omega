@@ -19,3 +19,11 @@ For Sprint 29 use at least three independent covered exposures and three evenly 
     python computational/omega_calibrate.py profile.npz --dark d1.tif d2.tif d3.tif --flat f1.tif f2.tif f3.tif --settings "record actual settings here"
 
 Load with numpy.load and pass dark and flat to sensor.calibrate. Verify on a separate flat field. Keep source hashes and settings with the profile. Real calibration and camera operation remain pending.
+
+## Stack preflight
+
+    omega-studio nd review DSC00626.ARW DSC00627.ARW --preflight --memory-budget-mib 4096
+
+Open index.html in the output directory. The report shows capture differences and side-by-side aligned previews, with possible clipping, weak sharpness, disagreement and missing overlap marked on the rejection map. TIFF diagnostics use preview coordinates. The disagreements can come from motion, parallax or lighting. Inspect the full-resolution images before approving a stack. This review does not publish a fused image or automatically change the stack weights.
+
+Use the memory budget option on a normal stack command to reject oversized jobs before decoding input pixels. The estimate includes retained RGB frames, alignment and export scratch, and strip operations. It is a planning estimate on the desktop Studio path. Codec and OS allocation behavior can vary.

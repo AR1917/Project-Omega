@@ -22,8 +22,10 @@ else:
 
 if __package__:
     from .atomic_output import publish_directory
+    from .studio_preflight import capture_header, check_budget, review_pair, write_review
 else:
     from atomic_output import publish_directory
+    from studio_preflight import capture_header, check_budget, review_pair, write_review
 
 
 def read(path):
@@ -243,6 +245,8 @@ def main():
     parser.add_argument("--max-cond", type=float, default=1e4)
     parser.add_argument("--confidence", type=Path, nargs="+", help="Aligned float maps in [0,1]")
     parser.add_argument("--defects", type=Path, nargs="+", help="Aligned binary defect maps")
+    parser.add_argument("--preflight", action="store_true", help="Review proposed inputs without fusing")
+    parser.add_argument("--memory-budget-mib", type=float, help="Reject jobs above the estimated memory budget")
     args = parser.parse_args()
     if len(args.files)<2 or args.target.exists() or args.target.is_symlink():
         parser.error("Use at least two frames and a new output folder")
@@ -250,25 +254,82 @@ def main():
         parser.error("Overlay compares exactly two frames")
     if (args.focus_breathing and (args.mode != "focus" or args.aligned)) or (args.smooth_depth and args.mode != "focus"):
         parser.error("Focus options require a compatible focus stack")
-    hashes = [hashlib.sha256(p.read_bytes()).hexdigest() for p in args.files]
+    if args.mode == "hdr" and (args.exposures is None or len(args.exposures) != len(args.files)
+                               or not np.isfinite(args.exposures).all() or min(args.exposures) <= 0):
+        parser.error("HDR needs a positive exposure for each frame")
+    if args.mode == "clean" and len(args.files) < 3:
+        parser.error("Clean plate needs three or more frames")
+    headers = [capture_header(p) for p in args.files]
+    maps = [capture_header(p,rgb=False)["shape"] for p in (args.confidence or []) + (args.defects or [])]
+    stack_peak = check_budget(headers, None, maps=maps)
+    try:
+        check_budget(headers, args.memory_budget_mib, maps=maps, preflight=args.preflight)
+    except ValueError as exc:
+        parser.error(str(exc))
+
+    def file_hashes():
+        hashes = []
+        for path in args.files:
+            with path.open("rb") as stream:
+                hashes.append(hashlib.file_digest(stream, "sha256").hexdigest())
+        return hashes
+
+    hashes = file_hashes()
     if len(set(hashes)) != len(hashes):
         parser.error("Duplicate input frames")
+    def align(ref, path):
+        image = read(path)
+        if args.aligned:
+            if image.shape != ref.shape:
+                raise ValueError("Aligned inputs require equal shapes")
+            return image, np.ones(ref.shape[:2],bool), dict(model="user_aligned")
+        if args.focus_breathing:
+            image, valid, scale = align_breathing(ref, image)
+            if valid.mean() < args.min_overlap:
+                raise ValueError("Insufficient focus-stack overlap")
+            return image, valid, dict(model="focus_breathing", scale=scale, overlap=float(valid.mean()))
+        return register(ref, image, min_overlap=args.min_overlap, max_cond=args.max_cond)
+
+    if args.preflight:
+        args.target.parent.mkdir(parents=True,exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=args.target.parent) as stage:
+            folder = Path(stage)/"review"
+            folder.mkdir()
+            ref = read(args.files[0])
+            pairs = []
+            for i,path in enumerate(args.files[1:],1):
+                try:
+                    image, valid, geometry = align(ref,path)
+                except (ValueError,cv2.error) as exc:
+                    pairs.append(dict(index=i,error=str(exc)))
+                    continue
+                pair = review_pair(ref,image,valid,i,folder)
+                pair["registration"] = geometry
+                pairs.append(pair)
+                del image, valid
+            warnings = []
+            for key in headers[0]["capture"]:
+                values = [row["capture"][key] for row in headers]
+                if None in values:
+                    warnings.append(f"{key} unavailable for some inputs")
+                if len(set(v for v in values if v is not None)) > 1:
+                    warnings.append(f"{key} differs between inputs")
+            if any("error" in row or row["eligible_fraction"] < .5 for row in pairs):
+                warnings.append("Low preview agreement. Inspect rejected regions before stacking.")
+            report = dict(mode=args.mode, stack_peak_mib=stack_peak, inputs=headers,
+                          source_sha256=hashes, warnings=warnings, pairs=pairs)
+            if hashes != file_hashes():
+                raise ValueError("Input changed")
+            write_review(folder,report)
+            (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n")
+            publish_directory(folder,args.target)
+        return
+
     images = [read(args.files[0])]
     masks = [np.ones(images[0].shape[:2], bool)]
     transforms = []
     for path in args.files[1:]:
-        image = read(path)
-        if args.aligned:
-            if image.shape != images[0].shape:
-                parser.error("Aligned inputs require equal shapes")
-            valid, info = masks[0], dict(model="user_aligned")
-        elif args.focus_breathing:
-            image, valid, scale = align_breathing(images[0], image)
-            if valid.mean()<args.min_overlap:
-                parser.error("Insufficient focus-stack overlap")
-            info = dict(model="focus_breathing", scale=scale, overlap=float(valid.mean()))
-        else:
-            image, valid, info = register(images[0], image, min_overlap=args.min_overlap, max_cond=args.max_cond)
+        image, valid, info = align(images[0],path)
         images.append(image)
         masks.append(valid)
         transforms.append(info)
@@ -298,10 +359,10 @@ def main():
         tifffile.imwrite(folder/"result.tiff", result, photometric="rgb", software="Project Omega 0.1.0",
                          extratags=[(700, "B", len(xmp), xmp, False)])
         tifffile.imwrite(folder/"support.tiff", np.sum(masks, axis=0, dtype=np.uint16))
-        if hashes != [hashlib.sha256(p.read_bytes()).hexdigest() for p in args.files]:
+        if hashes != file_hashes():
             raise ValueError("Input changed")
         (folder/"report.json").write_text(json.dumps(dict(mode=args.mode, source_sha256=hashes,
-            exposures=args.exposures, transforms=transforms, units="linear RGB codes"), indent=2))
+            exposures=args.exposures, transforms=transforms, estimated_peak_mib=stack_peak, units="linear RGB codes"), indent=2))
         publish_directory(folder, args.target)
 
 
