@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from benchmark_cfa_multiscale import run
-from cfa_multiscale import fuse_low_band
+from cfa_multiscale import fuse_low_band, fuse_low_band_burst
 
 
 def test_held_out_detail_and_motion_quality_gate():
@@ -30,3 +30,16 @@ def test_invalid_filter_rejected(sigma):
     a = np.full((20, 20), 1000, np.uint16)
     with pytest.raises(ValueError):
         fuse_low_band(a, a, (0, 0), noise_dn=6, white=4000, sigma=sigma)
+
+
+def test_saturated_reference_pixels_preserved():
+    ref = np.full((48, 64), 2000, np.uint16)
+    ref[16:32, 20:44] = 6500
+    src = ref.copy()
+    out, conf = fuse_low_band(ref, src, (0, 0), noise_dn=6, white=6500)
+    assert np.array_equal(out[ref >= 6500], ref[ref >= 6500])
+    assert np.array_equal(out[conf == 0], ref[conf == 0])
+
+    out_b, contrib = fuse_low_band_burst((ref, src, src), ((0, 0), (0, 0), (0, 0)), noise_dn=6, white=6500)
+    assert np.array_equal(out_b[ref >= 6500], ref[ref >= 6500])
+    assert np.array_equal(out_b[contrib == 0], ref[contrib == 0])

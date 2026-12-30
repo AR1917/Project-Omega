@@ -78,7 +78,10 @@ def fuse_low_band(reference, source, shift, *, noise_dn, white,
                 direction = np.clip((consistency-.9)*10, 0, 1)*(strength>2*noise_dn)
                 agreement_high = np.clip(1-np.abs(detail_error)/(2*noise_dn),0,1)
                 fused += directional_detail*weight*direction*agreement_high*detail_error
-            output[ry::2, rx::2] = np.rint(np.clip(fused, 0, white-1)).astype(np.uint16)
+            result = np.rint(np.clip(fused, 0, white - 1)).astype(np.uint16)
+            unchanged = weight <= 0
+            result[unchanged] = reference[ry::2, rx::2][unchanged]
+            output[ry::2, rx::2] = result
             confidence[ry::2, rx::2] = weight
     return output, confidence
 
@@ -109,5 +112,7 @@ def fuse_low_band_burst(frames, shifts, *, noise_dn, white, sigma=2.0,
     # Normalized reference-anchored update: 1/(1 + sum(w_i)) * sum(w_i * delta_i)
     denom = 1.0 + total_w
     out = np.rint(np.clip(ref_f + weighted_delta / denom, 0.0, white - 1.0)).astype(np.uint16)
+    unchanged = (total_w <= 0.0) | (ref >= white)
+    out[unchanged] = ref[unchanged]
     mean_contrib = (total_w / denom).astype(np.float32)
     return out, mean_contrib
