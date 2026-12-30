@@ -1,0 +1,6 @@
+{
+  "reference_chroma_rms_dn": 9.171744331980971,
+  "denoised_chroma_rms_dn": 3.808123547664135,
+  "maximum_luminance_drift_dn": 1.4046002053501024e-14,
+  "protected_changes": 0
+}

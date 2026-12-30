@@ -30,3 +30,9 @@ Run python computational/benchmark_omega_temporal.py to regenerate the known-noi
 M040 now also has an opt-in floating radiance merge with independently supplied exposure ratios and noise variances. Its synthetic step wedge recovers a reference-clipped highlight from a valid short exposure. If motion excludes the short exposure, a clipped reference remains flagged as invalid. Capture linearity, motion-mask generation and real step-wedge metrics remain open.
 
 M039 has a host-only shutter adviser. It flags clipping per Bayer phase, suggests a shorter probe for clipped highlights, and offers a longer shadow observation only within a supplied motion budget. It does not infer actual clipped radiance or qualify camera shutter readback.
+
+## M053 low-light color
+
+HH-0522–0524, HH-0527–0528 and HH-0530 gained partial host evidence through independent R–G and B–G variance shrinkage on linear sRGB. The derived TIFF is separate from the source, and the protection mask, strong boundaries and clipping checks preserve excluded locations. A synthetic chart measured 9.17 to 3.81 DN chroma RMS with no protected changes and only floating-point luminance error. No Sony calibration or actual low-light chart measurements are implied.
+
+Run python -m computational.omega_lowlight linear.tif derived.tif --white 4095 --variance 109 58 with the actual white level and calibrated chroma variances in DN squared. The example variances come from the synthetic fixture and are not camera defaults. Raw inputs, automatic white balance and registered auxiliary chroma transfer are separate work.
