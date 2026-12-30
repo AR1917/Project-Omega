@@ -52,4 +52,19 @@ final class AlphaRawPipeline<T> {
   } catch(Exception e) { failure=e; throw e; }
   finally { try { b.close(); } catch(Exception e) { if(failure!=null) throw new CleanupFailure(failure,e); else throw e; } }
  }
+
+ static <T> void runWithReadiness(Backend<T> b, Mode mode, ArrayList<T> frames,
+                                  long freeBytes, int batteryMv, long bytesPerFrame,
+                                  int thermalC, int maxThermalC, long latencyMs, long maxLatencyMs) throws Exception {
+  int requested = frames == null ? 0 : frames.size();
+  AlphaBurstReadiness.Status ready = AlphaBurstReadiness.evaluate(
+   freeBytes, batteryMv, bytesPerFrame, requested, thermalC, maxThermalC);
+  if (!ready.ready) {
+   throw new IllegalStateException("burst readiness blocked: " + ready.reason);
+  }
+  if (!AlphaModernParityContract.thermalAndLatencyOk(thermalC, maxThermalC, latencyMs, maxLatencyMs)) {
+   throw new IllegalStateException("thermal or latency budget exceeded");
+  }
+  run(b, mode, frames);
+ }
 }

@@ -257,6 +257,22 @@ def _process(frames, output_dir, *, white=16383, noise_dn=6.0,
         tifffile.imwrite(snr_path, snr_map, compression="zlib")
         snr_name = snr_path.name
 
+    if __package__:
+        from .omega_sampling import aliasing_risk_score, qualify_resolution_mode
+        from .omega_dispatch_qualify import dispatch_imaging_mode
+    else:
+        from omega_sampling import aliasing_risk_score, qualify_resolution_mode
+        from omega_dispatch_qualify import dispatch_imaging_mode
+
+    sampling_mode = qualify_resolution_mode(shifts)
+    aliasing_risk = aliasing_risk_score(shifts)
+    dispatched_mode = dispatch_imaging_mode(
+        frame_count=len(accepted_frames),
+        registration_ok=len(accepted_frames) >= 2,
+        radiometry_ok=True,
+        sampling_qualified_48mp=(sampling_mode in ("48mp_candidate", "96mp_candidate")),
+    )
+
     provenance = {
         "schema": 1,
         "preset": preset,
@@ -265,6 +281,9 @@ def _process(frames, output_dir, *, white=16383, noise_dn=6.0,
         "solver_convergence": convergence,
         "auto_noise": bool(auto_noise),
         "method": method,
+        "dispatched_mode": dispatched_mode,
+        "sampling_mode_qualification": sampling_mode,
+        "aliasing_risk": aliasing_risk,
         "input_frame_count": len(frames),
         "accepted_frame_count": len(accepted_frames),
         "rejected_frames": rejected,
@@ -277,6 +296,7 @@ def _process(frames, output_dir, *, white=16383, noise_dn=6.0,
         "variance_tiff": variance_name,
         "snr_tiff": snr_name,
         "output_sha256": _array_sha256(result_u16),
+        "physical_verified": False,
         "validation_status": "host_processed_non_destructive",
     }
     (output_dir / "provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")

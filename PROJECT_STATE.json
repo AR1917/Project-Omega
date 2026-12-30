@@ -21,7 +21,13 @@
     "status": "Partial, host only"
   },
   "branch": "main",
-  "host_verified_python_tests": 259,
-  "host_verified_java_test_files": 59,
+  "host_verified_python_tests": 337,
+  "host_verified_java_test_files": 70,
+  "handheld_1200_status": {
+    "total_actions": 1200,
+    "host_contract": 1200,
+    "physical_verified": 0,
+    "ledger": "docs/OMEGA_HANDHELD_1200_LEDGER.csv"
+  },
   "offline_upgrade_checklist": "docs/SPRINT30_OFFLINE_UPGRADES.md"
 }
