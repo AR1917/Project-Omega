@@ -18,3 +18,15 @@ Actions 0111–0115 and 0117–0119 gained a separate RGB latent model with abso
 Actions 0121, 0122, 0125, and 0127–0129 gained partial host evidence through a patch-scale, reference-anchored, nonnegative weighted solver and a held-out prediction check. Zero-weight samples provide no evidence. The support map measures observation mass and does not certify inverse conditioning. Unsupported coordinates retain the supplied reference. Run python -m computational.benchmark_omega_cfa_model to reproduce the synthetic rectangle result in camera_dev/evidence/hh0112-area-model.json.
 
 The experiment remains separate from production processing. Full-frame memory, measured PSFs, real CFA fixtures, preconditioned convergence and resolution qualification remain open. This checkpoint closes no ledger acceptance gates.
+
+## M015, M035 and M038
+
+- HH-0142–0145 and HH-0150 have partial host coverage through the phase-preserving two-band filter and separate contribution report. The filter keeps the reference where its footprint crosses excluded support. Frequency calibration and more held-out scenes remain open.
+- HH-0341–0345 and HH-0347–0349 have partial host coverage through inverse-variance weighting, effective sample counts and a known-noise benchmark. Estimated variance assumes independent samples. The helper requires already aligned mosaics with matching calibration and explicit motion masks. It does not automatically qualify a RAW stack.
+- M038 has a row-profile experiment that requires separate calibration and validation darks. The synthetic test reduces row error by more than half in each Bayer phase and preserves clipped samples. Measured thermal and ISO behavior, column correction and real Sony darks remain pending.
+
+Run python computational/benchmark_omega_temporal.py to regenerate the known-noise comparison.
+
+M040 now also has an opt-in floating radiance merge with independently supplied exposure ratios and noise variances. Its synthetic step wedge recovers a reference-clipped highlight from a valid short exposure. If motion excludes the short exposure, a clipped reference remains flagged as invalid. Capture linearity, motion-mask generation and real step-wedge metrics remain open.
+
+M039 has a host-only shutter adviser. It flags clipping per Bayer phase, suggests a shorter probe for clipped highlights, and offers a longer shadow observation only within a supplied motion budget. It does not infer actual clipped radiance or qualify camera shutter readback.

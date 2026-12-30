@@ -1,0 +1,11 @@
+{
+  "reference_dn": 4.00032702842405,
+  "simple_mean_dn": 3.8700240101877195,
+  "inverse_variance_dn": 2.607408591797255,
+  "low_band_dn": 3.7799416291075887,
+  "mean_n_eff": 2.686779236542674,
+  "mean_band_weights": {
+    "low": 0.9104166666666667,
+    "high": 0.0
+  }
+}
