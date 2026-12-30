@@ -1,0 +1,34 @@
+[
+  {
+    "scene": "flat",
+    "observations": 4,
+    "reference": {
+      "rms_dn": 7.909640130501995,
+      "high_band_variance_dn2": 21.059114553603706
+    },
+    "mean": {
+      "rms_dn": 3.9951316635285714,
+      "high_band_variance_dn2": 5.4789063042784765
+    },
+    "spectral": {
+      "rms_dn": 4.670045563054593,
+      "high_band_variance_dn2": 7.245060797258244
+    }
+  },
+  {
+    "scene": "texture",
+    "observations": 4,
+    "reference": {
+      "rms_dn": 7.990323435379085,
+      "high_band_variance_dn2": 21.417570402760973
+    },
+    "mean": {
+      "rms_dn": 3.946109539862672,
+      "high_band_variance_dn2": 5.260293472851879
+    },
+    "spectral": {
+      "rms_dn": 5.459461731506739,
+      "high_band_variance_dn2": 10.420976524799563
+    }
+  }
+]
