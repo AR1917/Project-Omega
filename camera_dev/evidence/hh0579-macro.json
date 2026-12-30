@@ -1,0 +1,9 @@
+{
+  "reference_dn": 60.805050987671905,
+  "simple_mean_dn": 48.15625776470922,
+  "guarded_dn": 44.33277683640201,
+  "accepted_fraction": 0.23046875,
+  "excluded_pixels_changed": 0,
+  "manual_plan_frames": 7,
+  "modeled_plan_coverage": true
+}

@@ -56,3 +56,11 @@ M050 gained host-only focus peaking on calibrated linear luminance and an off-ce
 HH-0481–0484 and HH-0486–0490 gained host evidence through a fixed-size bounded tracker for a user-selected ROI. It reports image-space velocity and prediction residual, rejects ambiguous matches and stale frames, and latches loss until manual reselection. Automatic identity reacquisition, camera preview integration and keeper rate are pending. Run python -m computational.omega_tracking --roi 25 90 40 36 --fps 25 first.png next.png for ordered offline previews. The 20-frame synthetic translation and duplicate-target benchmark is camera_dev/evidence/hh0490-subject-tracking.json.
 
 HH-0501–0507 and HH-0509 gained partial host evidence through aperture advice with caller-supplied center and corner MTF, a thin-lens depth estimate and a fixed-ISO exposure ceiling. The adviser can abstain when no measured aperture satisfies both constraints. Measured Sony lens data, focus-stack guidance and field keeper comparisons remain open.
+
+## M043 and M058 manual bracketing and macro
+
+HH-0423–0424 and HH-0428–0430 have partial host coverage from near-to-far manual bracket planning and measured-position coverage checks. The planner assumes a thin lens, reports maximum modeled magnification, refuses an insufficient frame budget and flags gaps or reversed and stalled steps. The caller supplies the near/far range and permissible blur. It does not operate the focus motor or read camera positions.
+
+HH-0571–0572 and HH-0575–0580 gained partial host coverage from a macro compositor that accepts already aligned RGB and independently supplied motion and geometry masks. It excludes clipped pixels, uses the shared focus score and preserves the reference around uncertain source boundaries. A synthetic half-sharp target measured 60.81 DN reference RMS, 48.16 DN simple mean and 44.33 DN guarded RMS, with no changes inside the excluded region. Depth-dependent alignment, field charts and real close-focus calibration remain open.
+
+Run python -m computational.omega_macro .42 .46 --focal-mm 50 --aperture 5.6 --coc-mm .015 for the synthetic planning example. Pass actual measured positions via the measured option to check coverage. Reproduce the patch experiment with python computational/benchmark_omega_macro.py.
