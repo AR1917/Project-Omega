@@ -127,3 +127,17 @@ def test_profile_rejects_clipped_dark():
     clipped[0, 0, 0] = 65535
     with pytest.raises(ValueError):
         profile([bias, bias, clipped], [field] * 3)
+
+
+def test_nd_duration_weights_observed_time_and_marks_partial_support():
+    a = np.full((160,40,3),1000,np.uint16)
+    b = np.full_like(a,3000)
+    valid = np.ones(a.shape[:2],bool)
+    overlap = valid.copy()
+    overlap[:,:10] = False
+    image, confidence = combine([a,b],[valid,overlap],"nd",durations=[1,3],return_confidence=True)
+    np.testing.assert_allclose(image[:,:10],1000,rtol=0,atol=.001)
+    np.testing.assert_allclose(image[:,10:],2500,rtol=0,atol=.001)
+    assert (confidence[:,:10] == .25).all() and (confidence[:,10:] == 1).all()
+    with pytest.raises(ValueError,match="duration"):
+        combine([a,b],[valid,valid],"focus",durations=[1,3])

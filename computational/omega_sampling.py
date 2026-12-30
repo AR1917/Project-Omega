@@ -183,3 +183,57 @@ def verified_mode_coverage(confidence_map, *, threshold=0.5):
     if m.size == 0:
         return 0.0
     return float(np.mean(np.isfinite(m) & (m >= threshold)))
+
+
+def analyze_cfa_sampling(shifts_yx, weights, *, max_condition=10., bin_count=4):
+    """Assess local phase diversity for exactly four ordered Bayer lattices.
+
+    Weights has shape (tiles, frames, 4) with zero for unsupported
+    observations. This diagnostic models geometry only, excluding optical
+    bandwidth, interpolation, and actual detail recovery.
+    """
+    shifts = np.asarray(shifts_yx, dtype=float)
+    weights = np.asarray(weights, dtype=float)
+    if (shifts.ndim != 2 or shifts.shape[1] != 2 or not len(shifts)
+            or weights.ndim != 3 or weights.shape[1:] != (len(shifts), 4)
+            or not np.isfinite(shifts).all() or not np.isfinite(weights).all()
+            or np.any((weights < 0)|(weights > 1))
+            or not np.isfinite(max_condition) or max_condition < 1
+            or type(bin_count) is not int or not 2 <= bin_count <= 16):
+        raise ValueError("Expected shifts and finite per-tile Bayer support in [0,1]")
+    # Same-phase sensor samples are two pixels apart along both axes.
+    phases = np.mod(shifts/2, 1)
+    frequencies = np.array([[0,0],[0,1],[1,0],[1,1]])
+    design = np.exp(2j*np.pi*(phases@frequencies.T))
+
+    def singular(indices, weight):
+        return np.linalg.svd(design[indices]*np.sqrt(weight[indices,None]),compute_uv=False)
+
+    tiles = []
+    for support in weights:
+        planes = []
+        for weight in support.T:
+            indices = sorted(np.flatnonzero(weight),key=lambda i:(-weight[i],i))
+            unique = []
+            for i in indices:
+                if all(np.linalg.norm((phases[i]-phases[j]+.5)%1-.5) > .025 for j in unique):
+                    unique.append(i)
+            selected = []
+            remaining = unique.copy()
+            while remaining and len(selected)<4:
+                def score(i):
+                    s = singular(selected+[i],weight)
+                    return int((s>1e-8).sum()), s[-1]/s[0], weight[i]
+                best = max(remaining,key=score)
+                selected.append(best)
+                remaining.remove(best)
+            s = singular(selected,weight) if selected else []
+            condition = float(s[0]/s[-1]) if len(s)==4 and s[-1]>1e-8 else None
+            hist = phase_occupancy_histogram(phases[unique],bins=bin_count)
+            planes.append(dict(unique_frames=len(unique), selected_frames=list(map(int,selected)),
+                               effective_frames=effective_sample_count(weight[unique]),
+                               occupancy=hist.tolist(), singular_values=list(map(float,s)),
+                               condition=condition, supported=condition is not None and condition<=max_condition))
+        tiles.append(dict(planes=planes, geometry_support=all(p["supported"] for p in planes)))
+    return dict(schema=1, model="four_frequency_same_phase_geometry",
+                resolution_verified=False, tiles=tiles)

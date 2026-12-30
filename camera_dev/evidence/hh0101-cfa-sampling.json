@@ -1,0 +1,367 @@
+{
+  "schema": 1,
+  "model": "four_frequency_same_phase_geometry",
+  "resolution_verified": false,
+  "tiles": [
+    {
+      "planes": [
+        {
+          "unique_frames": 4,
+          "selected_frames": [
+            0,
+            2,
+            1,
+            3
+          ],
+          "effective_frames": 4.0,
+          "occupancy": [
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "singular_values": [
+            2.0,
+            2.0,
+            2.0,
+            1.9999999999999998
+          ],
+          "condition": 1.0000000000000002,
+          "supported": true
+        },
+        {
+          "unique_frames": 4,
+          "selected_frames": [
+            0,
+            2,
+            1,
+            3
+          ],
+          "effective_frames": 4.0,
+          "occupancy": [
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "singular_values": [
+            2.0,
+            2.0,
+            2.0,
+            1.9999999999999998
+          ],
+          "condition": 1.0000000000000002,
+          "supported": true
+        },
+        {
+          "unique_frames": 4,
+          "selected_frames": [
+            0,
+            2,
+            1,
+            3
+          ],
+          "effective_frames": 4.0,
+          "occupancy": [
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "singular_values": [
+            2.0,
+            2.0,
+            2.0,
+            1.9999999999999998
+          ],
+          "condition": 1.0000000000000002,
+          "supported": true
+        },
+        {
+          "unique_frames": 4,
+          "selected_frames": [
+            0,
+            2,
+            1,
+            3
+          ],
+          "effective_frames": 4.0,
+          "occupancy": [
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "singular_values": [
+            2.0,
+            2.0,
+            2.0,
+            1.9999999999999998
+          ],
+          "condition": 1.0000000000000002,
+          "supported": true
+        }
+      ],
+      "geometry_support": true
+    },
+    {
+      "planes": [
+        {
+          "unique_frames": 4,
+          "selected_frames": [
+            0,
+            2,
+            1,
+            3
+          ],
+          "effective_frames": 4.0,
+          "occupancy": [
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "singular_values": [
+            2.0,
+            2.0,
+            2.0,
+            1.9999999999999998
+          ],
+          "condition": 1.0000000000000002,
+          "supported": true
+        },
+        {
+          "unique_frames": 4,
+          "selected_frames": [
+            0,
+            2,
+            1,
+            3
+          ],
+          "effective_frames": 4.0,
+          "occupancy": [
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "singular_values": [
+            2.0,
+            2.0,
+            2.0,
+            1.9999999999999998
+          ],
+          "condition": 1.0000000000000002,
+          "supported": true
+        },
+        {
+          "unique_frames": 3,
+          "selected_frames": [
+            0,
+            2,
+            1
+          ],
+          "effective_frames": 3.0,
+          "occupancy": [
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "singular_values": [
+            2.0,
+            2.0,
+            2.0
+          ],
+          "condition": null,
+          "supported": false
+        },
+        {
+          "unique_frames": 4,
+          "selected_frames": [
+            0,
+            2,
+            1,
+            3
+          ],
+          "effective_frames": 4.0,
+          "occupancy": [
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "singular_values": [
+            2.0,
+            2.0,
+            2.0,
+            1.9999999999999998
+          ],
+          "condition": 1.0000000000000002,
+          "supported": true
+        }
+      ],
+      "geometry_support": false
+    }
+  ]
+}

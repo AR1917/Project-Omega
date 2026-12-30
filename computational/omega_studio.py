@@ -123,7 +123,7 @@ def _saturation_ceiling(image):
 
 
 def combine(images, masks, mode, exposures=None, *, confidence=None,
-            defect_masks=None, return_confidence=False, smooth_depth=False):
+            defect_masks=None, return_confidence=False, smooth_depth=False, durations=None):
     """Process aligned strips including a halo for focus scoring.
 
     Unsupported samples are excluded from scoring and fusion. Regions with no
@@ -151,6 +151,15 @@ def combine(images, masks, mode, exposures=None, *, confidence=None,
             raise ValueError("Invalid confidence or defect map")
     if mode == 'clean' and len(images) < 3:
         raise ValueError("Clean plate needs three or more frames")
+    time_weights = None
+    if durations is not None:
+        duration = np.asarray(durations, float)
+        if (mode != "nd" or duration.shape != (len(images),)
+                or not np.isfinite(duration).all() or np.any(duration <= 0)):
+            raise ValueError("ND integration needs a positive duration per frame")
+        time_weights = (duration / duration.max()).astype(np.float32)
+        if np.any(time_weights == 0):
+            raise ValueError("Duration ratios exceed supported precision")
     out = np.empty_like(ref, dtype=np.float32)
     confidence_out = np.zeros(ref.shape[:2], np.float32) if return_confidence else None
     ratios = (np.asarray(exposures, np.float64) / exposures[0]).astype(np.float32) if exposures is not None else None
@@ -172,6 +181,8 @@ def combine(images, masks, mode, exposures=None, *, confidence=None,
             stack /= ratios[:, None, None, None]
         valid &= np.isfinite(stack).all(axis=-1, keepdims=True)
         weight = np.where(valid, weight, 0)
+        if time_weights is not None:
+            weight *= time_weights[:, None, None, None]
         support = valid.sum(axis=0)
         safe_stack = np.where(valid, stack, 0.0)
         denominator = weight.sum(0)
@@ -218,7 +229,8 @@ def combine(images, masks, mode, exposures=None, *, confidence=None,
                 raise ValueError("Unknown mode")
         out[start:start+128] = patch[start-top:start-top+128]
         if confidence_out is not None:
-            confidence_out[start:start+128] = (denominator[..., 0]/len(images))[start-top:start-top+128]
+            total_weight = len(images) if time_weights is None else time_weights.sum()
+            confidence_out[start:start+128] = (denominator[..., 0]/total_weight)[start-top:start-top+128]
         if not np.isfinite(out[start:start+128]).all():
             raise ValueError("Stack produced nonfinite output")
     return (out, confidence_out) if return_confidence else out
@@ -243,6 +255,8 @@ def main():
     parser.add_argument("--smooth-depth", action="store_true")
     parser.add_argument("--aligned", action="store_true", help="Inputs already share pixel coordinates")
     parser.add_argument("--exposures", nargs="+", type=float)
+    parser.add_argument("--durations", nargs="+", type=float,
+                        help="Observed integration durations in seconds for ND averaging")
     parser.add_argument("--min-overlap", type=float, default=.05)
     parser.add_argument("--max-cond", type=float, default=1e4)
     parser.add_argument("--confidence", type=Path, nargs="+", help="Aligned float maps in [0,1]")
@@ -261,6 +275,9 @@ def main():
         parser.error("HDR needs a positive exposure for each frame")
     if args.mode == "clean" and len(args.files) < 3:
         parser.error("Clean plate needs three or more frames")
+    if args.durations is not None and (args.mode != "nd" or len(args.durations) != len(args.files)
+                                       or not np.isfinite(args.durations).all() or min(args.durations) <= 0):
+        parser.error("ND integration needs one positive observed duration per frame")
     headers = [capture_header(p) for p in args.files]
     maps = [capture_header(p,rgb=False)["shape"] for p in (args.confidence or []) + (args.defects or [])]
     stack_peak = check_budget(headers, None, maps=maps)
@@ -350,7 +367,7 @@ def main():
             defect_maps = None if args.defects is None else [tifffile.imread(p) != 0 for p in args.defects]
             result, confidence = combine(images, masks, args.mode, args.exposures,
                                          confidence=weight_maps, defect_masks=defect_maps,
-                                         return_confidence=True, smooth_depth=args.smooth_depth)
+                                         return_confidence=True, smooth_depth=args.smooth_depth, durations=args.durations)
             tifffile.imwrite(folder/"confidence.tiff", confidence)
         from xml.sax.saxutils import escape
 
@@ -365,7 +382,7 @@ def main():
         if hashes != file_hashes():
             raise ValueError("Input changed")
         (folder/"report.json").write_text(json.dumps(dict(mode=args.mode, source_sha256=hashes,
-            exposures=args.exposures, transforms=transforms, estimated_peak_mib=stack_peak, units="linear RGB codes"), indent=2))
+            exposures=args.exposures, durations_s=args.durations, transforms=transforms, estimated_peak_mib=stack_peak, units="linear RGB codes"), indent=2))
         publish_directory(folder, args.target)
 
 
