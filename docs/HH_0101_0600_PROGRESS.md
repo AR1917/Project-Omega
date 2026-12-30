@@ -64,3 +64,10 @@ HH-0423–0424 and HH-0428–0430 have partial host coverage from near-to-far ma
 HH-0571–0572 and HH-0575–0580 gained partial host coverage from a macro compositor that accepts already aligned RGB and independently supplied motion and geometry masks. It excludes clipped pixels, uses the shared focus score and preserves the reference around uncertain source boundaries. A synthetic half-sharp target measured 60.81 DN reference RMS, 48.16 DN simple mean and 44.33 DN guarded RMS, with no changes inside the excluded region. Depth-dependent alignment, field charts and real close-focus calibration remain open.
 
 Run python -m computational.omega_macro .42 .46 --focal-mm 50 --aperture 5.6 --coc-mm .015 for the synthetic planning example. Pass actual measured positions via the measured option to check coverage. Reproduce the patch experiment with python computational/benchmark_omega_macro.py.
+
+## M021–M023 CFA sensor calibration
+
+- HH-0201, HH-0204, HH-0209 and HH-0212, HH-0218–0219 now have host evidence through independent per-phase shot/read fits, held-out dark pedestal and variance checks, and rejection of out-of-range flat exposures. The measured pedestal and read variance are reported separately. Row-specific readout, saturation linearity, serial/ISO and temperature qualification and real Sony datasets remain open.
+- HH-0221–0226 and HH-0228–0230 gained partial host evidence through persistent CFA defect maps, transient separation, row and column classification, and repairs using declared same-phase neighbors or independently supported aligned observations. The provenance map distinguishes those repairs and leaves unsupported sites alone. The synthetic injected-defect benchmark found all 66 sites with zero false replacements. Calibration across ISO and shutter and field recall remain unverified.
+
+Run python computational/benchmark_omega_sensor_calibration.py to reproduce the injected defects and held-out fits recorded in camera_dev/evidence/hh0212-cfa-calibration.json. Supply separate, matched dark and uniform flat captures for physical calibration. Production defaults remain unchanged.

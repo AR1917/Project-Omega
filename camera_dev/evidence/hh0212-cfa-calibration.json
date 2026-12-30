@@ -1,0 +1,108 @@
+{
+  "injected_sites": 66,
+  "detected_sites": 66,
+  "false_replacements": 0,
+  "repairs_equal_truth": 66,
+  "transient_excluded": true,
+  "noise": {
+    "qualified": true,
+    "phases": [
+      {
+        "phase_yx": [
+          0,
+          0
+        ],
+        "model": {
+          "read_dn": 4.003519114801297,
+          "shot_gain": 0.15402491179592828,
+          "r2": 0.9991544481697533,
+          "black_dn": 512.0001085069445,
+          "levels": 4
+        },
+        "fitted_signal_dn": [
+          399.9599609375,
+          2799.4499782986113
+        ],
+        "holdout_relative_error": [
+          0.008415787483474404,
+          0.024686277032200988,
+          0.06128806921222338
+        ],
+        "holdout_black_drift_dn": -0.03493923611114269,
+        "qualified": true
+      },
+      {
+        "phase_yx": [
+          0,
+          1
+        ],
+        "model": {
+          "read_dn": 4.018531138353993,
+          "shot_gain": 0.295042833543659,
+          "r2": 0.9993999642492617,
+          "black_dn": 512.0164930555555,
+          "levels": 4
+        },
+        "fitted_signal_dn": [
+          400.10026041666663,
+          2799.3719618055557
+        ],
+        "holdout_relative_error": [
+          0.02509459788937739,
+          0.08333725814557913,
+          0.006138117780428287
+        ],
+        "holdout_black_drift_dn": -0.03461371527777146,
+        "qualified": true
+      },
+      {
+        "phase_yx": [
+          1,
+          0
+        ],
+        "model": {
+          "read_dn": 3.9912634004467846,
+          "shot_gain": 0.45581784371789563,
+          "r2": 0.994856815222926,
+          "black_dn": 512.0197482638889,
+          "levels": 4
+        },
+        "fitted_signal_dn": [
+          400.0779079861111,
+          2798.8882378472226
+        ],
+        "holdout_relative_error": [
+          0.0004875020434216699,
+          0.08398647355937391,
+          0.002210776528290884
+        ],
+        "holdout_black_drift_dn": 0.020073784722171695,
+        "qualified": true
+      },
+      {
+        "phase_yx": [
+          1,
+          1
+        ],
+        "model": {
+          "read_dn": 3.9637572488458193,
+          "shot_gain": 0.6037947496768704,
+          "r2": 0.990679099031731,
+          "black_dn": 512.001953125,
+          "levels": 4
+        },
+        "fitted_signal_dn": [
+          399.5314670138889,
+          2799.6417100694443
+        ],
+        "holdout_relative_error": [
+          0.002337278456784314,
+          0.05131048029725204,
+          0.01203888455740919
+        ],
+        "holdout_black_drift_dn": -0.0361328125,
+        "qualified": true
+      }
+    ]
+  }
+}
