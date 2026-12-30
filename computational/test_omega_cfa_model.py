@@ -37,5 +37,10 @@ def test_patch_solver_reduces_residual_and_preserves_unsupported_coordinates():
     weight[0] = 0
     data[0] = np.nan
     out, support = solve_patch(reference,[(f,adj,data,weight)])
-    assert np.linalg.norm(f(out)[1:]-data[1:]) < .1*np.linalg.norm(f(reference)[1:]-data[1:])
+    # Each observation averages four disjoint cells. At the minimizer,
+    # .25*(value-600) + .05*(value-500) = 0.
+    expected = (.25*600+.05*500)/(.25+.05)
+    np.testing.assert_allclose(f(out)[1:],expected,atol=1e-9,rtol=0)
+    weaker,_ = solve_patch(reference,[(f,adj,data,weight)],strength=.01)
+    assert np.linalg.norm(f(weaker)[1:]-data[1:]) < .1*np.linalg.norm(f(reference)[1:]-data[1:])
     np.testing.assert_array_equal(out[support==0],reference[support==0])
