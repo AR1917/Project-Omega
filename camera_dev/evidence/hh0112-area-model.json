@@ -1,0 +1,10 @@
+{
+  "scene": "analytic vertical rectangle",
+  "maximum_prediction_error_dn": 0.0,
+  "supported_channel_fraction": 0.4842105263157895,
+  "reference_observation_rms_dn": 588.7736507051806,
+  "solved_observation_rms_dn": 48.74865541509999,
+  "reference_holdout_rms_dn": 585.753034688732,
+  "solved_holdout_rms_dn": 47.42505843218391,
+  "unsupported_samples_changed": 0
+}
