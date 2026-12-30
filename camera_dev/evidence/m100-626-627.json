@@ -1,0 +1,90 @@
+{
+  "mode": "nd",
+  "stack_peak_mib": 3357.61,
+  "inputs": [
+    {
+      "file": "DSC00626.ARW",
+      "shape": [
+        4024,
+        6048
+      ],
+      "capture": {
+        "shutter_s": 0.00625,
+        "iso": 1600.0,
+        "aperture": 2.5,
+        "focal_mm": 50.0,
+        "focus_m": null
+      }
+    },
+    {
+      "file": "DSC00627.ARW",
+      "shape": [
+        4024,
+        6048
+      ],
+      "capture": {
+        "shutter_s": 0.00625,
+        "iso": 1600.0,
+        "aperture": 2.2,
+        "focal_mm": 50.0,
+        "focus_m": null
+      }
+    }
+  ],
+  "source_sha256": [
+    "cc31f5708a3fc5cc7411cd35c556e97cf5f180064f02aa413f746472ec6d0b13",
+    "2f3afc2fbc9f3a2b015e89f0fa78e3eef03d3f53437c3222165e2344bb1ad904"
+  ],
+  "warnings": [
+    "aperture differs between inputs",
+    "focus_m unavailable for some inputs",
+    "Low preview agreement. Inspect rejected regions before stacking."
+  ],
+  "pairs": [
+    {
+      "index": 1,
+      "preview_shape": [
+        601,
+        900
+      ],
+      "overlap": 0.8248160473285265,
+      "eligible_fraction": 0.06584766130523202,
+      "rejection_counts": {
+        "outside_overlap": 94757,
+        "possible_clipping": 669,
+        "low_relative_sharpness": 44459,
+        "photometric_or_alignment_disagreement": 365398
+      },
+      "registration": {
+        "model": "homography",
+        "transform": [
+          [
+            1.0013812945865248,
+            -0.014994084017115113,
+            -88.77213017011778
+          ],
+          [
+            -0.012223437334969788,
+            0.978753063013518,
+            720.0981648186257
+          ],
+          [
+            1.0907290962056025e-07,
+            -8.13856427256833e-06,
+            1.0000121083430182
+          ]
+        ],
+        "overlap": 0.8260043820740893
+      }
+    }
+  ],
+  "mode_advice": {
+    "recommendation": "reference_only",
+    "reference_index": 0,
+    "eligible_auxiliary_frames": 0,
+    "reasons": [
+      "Preview support is insufficient for matched-frame fusion",
+      "Matched capture settings are missing or differ"
+    ]
+  }
+}

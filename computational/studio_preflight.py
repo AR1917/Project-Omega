@@ -97,7 +97,10 @@ def write_review(folder, report):
             f'<figure><figcaption>{label}</figcaption><img src="{i}-{key}.png" alt="{label}"></figure>'
             for key,label in (("reference","Reference"),("source","Aligned frame"),("rejection","Rejection map")))
         cards.append(f'<section><h2>Frame {i+1}</h2><p>{row["eligible_fraction"]:.1%} eligible</p><div>{figures}</div></section>')
-    warnings = "".join(f"<li>{html.escape(warning)}</li>" for warning in report["warnings"])
+    advice = report.get("mode_advice", {})
+    recommendation = html.escape(advice.get("recommendation", "review").replace("_"," ").capitalize())
+    notices = list(dict.fromkeys(report["warnings"]+advice.get("reasons", [])))
+    warnings = "".join(f"<li>{html.escape(warning)}</li>" for warning in notices)
     (folder/"index.html").write_text("""<!doctype html><html lang="en"><meta charset="utf-8">
 <title>Stack preflight</title><style>
 body{margin:2rem auto;padding:0 1.5rem;max-width:1300px;background:#11171c;color:#edf2f6;font:16px system-ui}
@@ -106,4 +109,4 @@ section div{display:flex;gap:1rem}figure{flex:1;min-width:0;margin:0}img{display
 figcaption{margin-bottom:.4rem}li{margin-bottom:.35rem}</style>
 <h1>Stack preflight</h1><p>Green eligible · Gray outside overlap · Amber possible clipping · Blue weaker detail · Red brightness or alignment disagreement</p>
 <p>Heuristic checks on aligned previews. Exposure brackets and focus stacks intentionally differ.</p>
-"""+f"<p>Estimated stack memory {report['stack_peak_mib']} MiB</p><ul>{warnings}</ul>"+"".join(cards)+"</html>")
+"""+f"<h2>{recommendation}</h2><p>Estimated stack memory {report['stack_peak_mib']} MiB</p><ul>{warnings}</ul>"+"".join(cards)+"</html>")

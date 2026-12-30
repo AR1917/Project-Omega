@@ -23,9 +23,11 @@ else:
 if __package__:
     from .atomic_output import publish_directory
     from .studio_preflight import capture_header, check_budget, review_pair, write_review
+    from .handheld_readiness import advise
 else:
     from atomic_output import publish_directory
     from studio_preflight import capture_header, check_budget, review_pair, write_review
+    from handheld_readiness import advise
 
 
 def read(path):
@@ -320,6 +322,7 @@ def main():
                           source_sha256=hashes, warnings=warnings, pairs=pairs)
             if hashes != file_hashes():
                 raise ValueError("Input changed")
+            report["mode_advice"] = advise(report)
             write_review(folder,report)
             (folder/"report.json").write_text(json.dumps(report,indent=2)+"\n")
             publish_directory(folder,args.target)
