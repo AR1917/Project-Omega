@@ -12,7 +12,7 @@
   ],
   "next_task": "Validate the area and PSF model using integrated reference samples and measured calibration. Profile a full-resolution tiled burst and collect matched Sony captures.",
   "requirements_trace": "REQUIREMENT_TRACEABILITY.csv",
-  "requirements_count": 1547,
+  "requirements_count": 1553,
   "sprint24_status": "Four verified RAW imports, staged mosaic exports, synthetic detail audit and real pair diagnostics. Matched burst and optical calibration pending.",
   "backlog": "docs/OMEGA_100.md",
   "desktop_experiments": {
@@ -29,5 +29,15 @@
     "physical_verified": 0,
     "ledger": "docs/OMEGA_HANDHELD_1200_LEDGER.csv"
   },
-  "offline_upgrade_checklist": "docs/SPRINT30_OFFLINE_UPGRADES.md"
+  "offline_upgrade_checklist": "docs/SPRINT30_OFFLINE_UPGRADES.md",
+  "usb_tether_candidate": {
+    "base_commit": "4ec9492505d772ec724e89fbcf06b577814a7662",
+    "status": "host regression verified; physical testing pending",
+    "focused_tests": 21,
+    "focused_tests_passed": 21,
+    "physical_shutter_attempts": 0,
+    "source_sha256": "f578f93f98a3c3b0e091b0deb75f770be90a12a4ec0b1b7366532950044042fd",
+    "tests_sha256": "68c93ddf67247956dc95f19d773bc47971b2536818ef13382a362b33e9fd15d3",
+    "documentation": "docs/OMEGA_USB_CAPTURE_CANDIDATE.md"
+  }
 }

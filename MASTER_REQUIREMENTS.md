@@ -2222,4 +2222,13 @@ Do not install anything on the physical camera without approval.
 
 The ultimate objective is to extract the maximum scientifically defensible photographic performance from my Sony a7 II while building a professional computational photography platform that continues improving over time.
 
+## 74. Conservative USB tether capture
+
+- Maintain one native USB camera session for a bounded sequential capture run; pre-shutter setup retries must be bounded.
+- Require explicit live activation, manual-focus and RAW-only confirmation, and a maximum of five shutter attempts per run.
+- Never blindly retry a shutter after an ambiguous result; stop and preserve the unresolved checkpoint.
+- Stage received RAW bytes, verify the received-payload SHA-256 and local decode geometry, and publish without overwriting.
+- Retry only the same known remote object within the existing session; never request replacement exposures automatically.
+- Start simulated and physically unverified; preserve factory protections, never invoke camera deletion, and maintain a minimum ten-second nominal cadence with a two-second post-transfer floor.
+
 END OF MASTER SPECIFICATION.
