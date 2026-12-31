@@ -500,7 +500,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
         }
 
         Keys.Key key = Keys.map(event);
-        rcSession.handleKeyEvent(keyCode, true, event.getRepeatCount() > 0);
+        rcSession.handleScanOrKeyEvent(keyCode, event.getScanCode(), true, event.getRepeatCount() > 0);
         lastActivity = SystemClock.uptimeMillis();
         if (apoState != null && apoState && ui.standbyMinutes() > 0) {
             applyStandby();
@@ -592,7 +592,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
         }
 
         Keys.Key key = Keys.map(event);
-        rcSession.handleKeyEvent(keyCode, false, false);
+        rcSession.handleScanOrKeyEvent(keyCode, event.getScanCode(), false, false);
         if (KeyFunctions.assignable(key)) {
             ui.onKeyRelease(key);
         }

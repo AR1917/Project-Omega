@@ -28,6 +28,9 @@ public final class AlphaRcSessionManager {
     public static final int KEY_BACK = 4;
     public static final int KEY_SHUTTER_HALF = 1001;
     public static final int KEY_SHUTTER_FULL = 1002;
+    public static final int SCAN_MENU = 514;
+    public static final int SCAN_SHUTTER_HALF = 517;
+    public static final int SCAN_SHUTTER_FULL = 518;
 
     private UiState uiState = UiState.PREVIEW;
     private JournalState journalState = JournalState.PLANNED;
@@ -71,24 +74,32 @@ public final class AlphaRcSessionManager {
         }
     }
 
+    public UiState handleScanOrKeyEvent(int keyCode, int scanCode, boolean isDown, boolean isRepeat) {
+        int effective = (scanCode == SCAN_MENU || scanCode == SCAN_SHUTTER_HALF || scanCode == SCAN_SHUTTER_FULL)
+                ? scanCode : keyCode;
+        return handleKeyEvent(effective, isDown, isRepeat);
+    }
+
     /** Sprint 1: MENU/BACK escape from every state with held-key deduplication. */
     public UiState handleKeyEvent(int keyCode, boolean isDown, boolean isRepeat) {
         if (isDown && isRepeat) {
             return uiState;
         }
+        boolean isMenuOrBack = (keyCode == KEY_MENU || keyCode == KEY_BACK || keyCode == SCAN_MENU);
+        boolean isHalfShutter = (keyCode == KEY_SHUTTER_HALF || keyCode == SCAN_SHUTTER_HALF);
         if (isDown) {
             if (lastKeyDown == keyCode) {
                 return uiState;
             }
             lastKeyDown = keyCode;
-            if (keyCode == KEY_MENU || keyCode == KEY_BACK) {
+            if (isMenuOrBack) {
                 if (uiState != UiState.PREVIEW) {
                     uiState = UiState.PREVIEW;
                 } else {
                     uiState = UiState.EXIT;
                     previewActive = false;
                 }
-            } else if (keyCode == KEY_SHUTTER_HALF && previewActive && uiState == UiState.PREVIEW) {
+            } else if (isHalfShutter && previewActive && uiState == UiState.PREVIEW) {
                 focusLocked = true;
                 shutterArmed = true;
             }
@@ -96,7 +107,7 @@ public final class AlphaRcSessionManager {
             if (lastKeyDown == keyCode) {
                 lastKeyDown = -1;
             }
-            if (keyCode == KEY_SHUTTER_HALF) {
+            if (isHalfShutter) {
                 focusLocked = false;
                 shutterArmed = false;
             }
