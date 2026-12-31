@@ -73,7 +73,7 @@ public final class AlphaRcSessionManager {
 
     /** Sprint 1: MENU/BACK escape from every state with held-key deduplication. */
     public UiState handleKeyEvent(int keyCode, boolean isDown, boolean isRepeat) {
-        if (isDown && isRepeat) {
+        if (keyCode < 0 || (isDown && isRepeat)) {
             return uiState;
         }
         if (isDown) {
@@ -175,19 +175,19 @@ public final class AlphaRcSessionManager {
     }
 
     /** Sprint 4: Hard 16 MiB (configurable) workspace admission budget. */
-    public boolean tryAllocateWorkspace(long bytes) {
-        if (bytes <= 0L || allocatedWorkspaceBytes + bytes > workspaceBudgetBytes) {
+    public synchronized boolean tryAllocateWorkspace(long bytes) {
+        if (bytes <= 0L || bytes > workspaceBudgetBytes - allocatedWorkspaceBytes) {
             return false;
         }
         allocatedWorkspaceBytes += bytes;
         return true;
     }
 
-    public void releaseWorkspace(long bytes) {
+    public synchronized void releaseWorkspace(long bytes) {
         allocatedWorkspaceBytes = Math.max(0L, allocatedWorkspaceBytes - Math.max(0L, bytes));
     }
 
-    public long getAllocatedWorkspaceBytes() {
+    public synchronized long getAllocatedWorkspaceBytes() {
         return allocatedWorkspaceBytes;
     }
 

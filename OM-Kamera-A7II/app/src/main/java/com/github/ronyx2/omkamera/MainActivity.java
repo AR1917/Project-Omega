@@ -500,7 +500,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
         }
 
         Keys.Key key = Keys.map(event);
-        rcSession.handleKeyEvent(keyCode, true, event.getRepeatCount() > 0);
+        rcSession.handleKeyEvent(omegaSessionKey(event), true, event.getRepeatCount() > 0);
         lastActivity = SystemClock.uptimeMillis();
         if (apoState != null && apoState && ui.standbyMinutes() > 0) {
             applyStandby();
@@ -592,7 +592,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
         }
 
         Keys.Key key = Keys.map(event);
-        rcSession.handleKeyEvent(keyCode, false, false);
+        rcSession.handleKeyEvent(omegaSessionKey(event), false, false);
         if (KeyFunctions.assignable(key)) {
             ui.onKeyRelease(key);
         }
@@ -616,6 +616,22 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
         return true;
     }
 
+
+
+    private int omegaSessionKey(KeyEvent event) {
+        switch (Keys.map(event)) {
+            case MENU:
+                return AlphaRcSessionManager.KEY_MENU;
+            case BACK:
+                return AlphaRcSessionManager.KEY_BACK;
+            case SHUTTER_HALF:
+                return AlphaRcSessionManager.KEY_SHUTTER_HALF;
+            case SHUTTER_FULL:
+                return AlphaRcSessionManager.KEY_SHUTTER_FULL;
+            default:
+                return -1;
+        }
+    }
 
     private boolean omegaPreviewOnly() {
         return true;

@@ -234,10 +234,33 @@ public final class AlphaRcTiledStacker {
             int maxEvenShift,
             double minConfidence,
             AlphaRcSessionManager session) {
-        if (frameCount < 2 || (tileW & 1) != 0 || (tileH & 1) != 0 || (maxEvenShift & 1) != 0) {
-            throw new IllegalArgumentException("Invalid frameCount, tile alignment, or odd maxEvenShift");
+        if (reader == null || writer == null || session == null
+                || frameCount < 2 || frameCount > 5
+                || width <= 0 || height <= 0
+                || width > 32768 || height > 32768
+                || tileW <= 0 || tileH <= 0
+                || tileW > 1024 || tileH > 1024
+                || (tileW & 1) != 0 || (tileH & 1) != 0
+                || maxEvenShift < 0 || maxEvenShift > 64
+                || (maxEvenShift & 1) != 0
+                || blackLevel < 0 || whiteLevel > 65535
+                || whiteLevel <= blackLevel
+                || motionThresholdDn < 0 || motionThresholdDn > 65535
+                || Double.isNaN(minConfidence)
+                || minConfidence < 0.0 || minConfidence > 1.0) {
+            throw new IllegalArgumentException("Invalid streaming parameters");
         }
-        long tileBytes = (long) tileW * (long) tileH * 20L;
+
+        long tilePixels = (long) tileW * tileH;
+        long registrationBytes =
+                4L * (128L * 128L
+                + (128L + 2L * maxEvenShift)
+                * (128L + 2L * maxEvenShift));
+
+        // Includes tile payloads, registration arrays and
+        // a conservative allowance for array/object overhead.
+        long tileBytes = tilePixels * 24L
+                + registrationBytes + 4096L;
         if (session != null && !session.tryAllocateWorkspace(tileBytes)) {
             throw new IllegalStateException("Insufficient workspace budget");
         }
