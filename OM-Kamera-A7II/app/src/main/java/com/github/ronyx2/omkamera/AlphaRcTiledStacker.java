@@ -106,4 +106,64 @@ public final class AlphaRcTiledStacker {
             }
         }
     }
+
+    /** Pathway D: Estimate even-pixel (Bayer-preserving) shift (dy, dx) directly from pixels. */
+    public static int[] estimateShiftEvenAligned(int[] ref, int[] src, int width, int height, int maxEvenShift) {
+        int margin = Math.max(4, maxEvenShift);
+        int y0 = margin, y1 = height - margin;
+        int x0 = margin, x1 = width - margin;
+        if (y1 <= y0 || x1 <= x0) {
+            return new int[]{0, 0};
+        }
+        long bestSad = Long.MAX_VALUE;
+        int bestDy = 0, bestDx = 0;
+        for (int dy = -maxEvenShift; dy <= maxEvenShift; dy += 2) {
+            for (int dx = -maxEvenShift; dx <= maxEvenShift; dx += 2) {
+                long sad = 0L;
+                for (int y = y0; y < y1; y += 2) {
+                    int rRow = y * width;
+                    int sRow = (y + dy) * width + dx;
+                    for (int x = x0; x < x1; x += 2) {
+                        sad += Math.abs(ref[rRow + x] - src[sRow + x]);
+                    }
+                }
+                if (sad < bestSad) {
+                    bestSad = sad;
+                    bestDy = dy;
+                    bestDx = dx;
+                }
+            }
+        }
+        return new int[]{bestDy, bestDx};
+    }
+
+    /** Pathway C+D: End-to-end pixel-estimated alignment + Bayer-aware tiled fusion. */
+    public static int[] alignAndStackBayerTiled(
+            int[][] frames,
+            int width,
+            int height,
+            int tileW,
+            int tileH,
+            int blackLevel,
+            int whiteLevel,
+            int motionThresholdDn,
+            int maxEvenShift,
+            AlphaRcSessionManager session) {
+        int[][] aligned = new int[frames.length][];
+        aligned[0] = frames[0];
+        for (int fi = 1; fi < frames.length; fi++) {
+            int[] shift = estimateShiftEvenAligned(frames[0], frames[fi], width, height, maxEvenShift);
+            int dy = shift[0], dx = shift[1];
+            int[] warped = new int[width * height];
+            for (int y = 0; y < height; y++) {
+                int sy = Math.max(0, Math.min(height - 1, y + dy));
+                for (int x = 0; x < width; x++) {
+                    int sx = Math.max(0, Math.min(width - 1, x + dx));
+                    warped[y * width + x] = frames[fi][sy * width + sx];
+                }
+            }
+            aligned[fi] = warped;
+        }
+        return stackBayerTiled(aligned, width, height, tileW, tileH, blackLevel, whiteLevel, motionThresholdDn, session);
+    }
 }
