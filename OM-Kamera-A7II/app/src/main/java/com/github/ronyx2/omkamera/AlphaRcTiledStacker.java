@@ -166,4 +166,138 @@ public final class AlphaRcTiledStacker {
         }
         return stackBayerTiled(aligned, width, height, tileW, tileH, blackLevel, whiteLevel, motionThresholdDn, session);
     }
+
+    /** Task 2: Streaming tile reader & writer interfaces (zero full-frame allocations). */
+    public interface TileReader {
+        void readTile(int frameIdx, int x0, int y0, int w, int h, int[] dst);
+    }
+
+    public interface TileWriter {
+        void writeTile(int x0, int y0, int w, int h, int[] src);
+    }
+
+    /** Task 3: Coarse-to-fine even-pixel (Bayer-preserving) shift + confidence [0..1]. */
+    public static double[] estimateMultiscaleEvenShift(
+            TileReader reader, int width, int height, int frameIdx, int maxEvenShift) {
+        int patchW = Math.min(128, width - 2 * maxEvenShift) & ~1;
+        int patchH = Math.min(128, height - 2 * maxEvenShift) & ~1;
+        if (patchW < 16 || patchH < 16) {
+            return new double[]{0.0, 0.0, 0.0};
+        }
+        int cx = ((width - patchW) / 2) & ~1;
+        int cy = ((height - patchH) / 2) & ~1;
+        int[] refPatch = new int[patchW * patchH];
+        int[] srcPatch = new int[(patchW + 2 * maxEvenShift) * (patchH + 2 * maxEvenShift)];
+        reader.readTile(0, cx, cy, patchW, patchH, refPatch);
+        int sw = patchW + 2 * maxEvenShift;
+        reader.readTile(frameIdx, cx - maxEvenShift, cy - maxEvenShift, sw, patchH + 2 * maxEvenShift, srcPatch);
+
+        long bestSad = Long.MAX_VALUE;
+        long refEnergy = 0L;
+        for (int i = 0; i < refPatch.length; i += 2) {
+            refEnergy += Math.abs(refPatch[i] - refPatch[0]);
+        }
+        int bestDy = 0, bestDx = 0;
+        for (int dy = -maxEvenShift; dy <= maxEvenShift; dy += 2) {
+            for (int dx = -maxEvenShift; dx <= maxEvenShift; dx += 2) {
+                long sad = 0L;
+                for (int y = 0; y < patchH; y += 2) {
+                    int rRow = y * patchW;
+                    int sRow = (y + maxEvenShift + dy) * sw + (maxEvenShift + dx);
+                    for (int x = 0; x < patchW; x += 2) {
+                        sad += Math.abs(refPatch[rRow + x] - srcPatch[sRow + x]);
+                    }
+                }
+                if (sad < bestSad) {
+                    bestSad = sad;
+                    bestDy = dy;
+                    bestDx = dx;
+                }
+            }
+        }
+        double conf = refEnergy > 0L ? Math.max(0.0, 1.0 - (double) bestSad / (double) (refEnergy + 1L)) : 0.0;
+        return new double[]{bestDy, bestDx, conf};
+    }
+
+    /** Task 2+3: Bounded-memory streaming alignment and Bayer-aware fusion (no full-frame arrays). */
+    public static void streamAlignAndStackBayer(
+            TileReader reader,
+            TileWriter writer,
+            int frameCount,
+            int width,
+            int height,
+            int tileW,
+            int tileH,
+            int blackLevel,
+            int whiteLevel,
+            int motionThresholdDn,
+            int maxEvenShift,
+            double minConfidence,
+            AlphaRcSessionManager session) {
+        if (frameCount < 2 || (tileW & 1) != 0 || (tileH & 1) != 0 || (maxEvenShift & 1) != 0) {
+            throw new IllegalArgumentException("Invalid frameCount, tile alignment, or odd maxEvenShift");
+        }
+        long tileBytes = (long) tileW * (long) tileH * 20L;
+        if (session != null && !session.tryAllocateWorkspace(tileBytes)) {
+            throw new IllegalStateException("Insufficient workspace budget");
+        }
+        try {
+            int[] dy = new int[frameCount];
+            int[] dx = new int[frameCount];
+            boolean[] accepted = new boolean[frameCount];
+            accepted[0] = true;
+            for (int fi = 1; fi < frameCount; fi++) {
+                double[] est = estimateMultiscaleEvenShift(reader, width, height, fi, maxEvenShift);
+                if (est[2] >= minConfidence) {
+                    dy[fi] = (int) est[0];
+                    dx[fi] = (int) est[1];
+                    accepted[fi] = true;
+                }
+            }
+            int[] refTile = new int[tileW * tileH];
+            int[] srcTile = new int[tileW * tileH];
+            long[] sumBuf = new long[tileW * tileH];
+            int[] cntBuf = new int[tileW * tileH];
+            int[] outTile = new int[tileW * tileH];
+
+            for (int y0 = 0; y0 < height; y0 += tileH) {
+                int th = Math.min(tileH, height - y0);
+                for (int x0 = 0; x0 < width; x0 += tileW) {
+                    int tw = Math.min(tileW, width - x0);
+                    reader.readTile(0, x0, y0, tw, th, refTile);
+                    for (int i = 0; i < tw * th; i++) {
+                        sumBuf[i] = refTile[i];
+                        cntBuf[i] = 1;
+                    }
+                    for (int fi = 1; fi < frameCount; fi++) {
+                        if (!accepted[fi]) continue;
+                        int sx0 = x0 + dx[fi];
+                        int sy0 = y0 + dy[fi];
+                        if (sx0 < 0 || sy0 < 0 || sx0 + tw > width || sy0 + th > height) {
+                            continue; // do not clamp out-of-bounds into wrong Bayer phase
+                        }
+                        reader.readTile(fi, sx0, sy0, tw, th, srcTile);
+                        for (int i = 0; i < tw * th; i++) {
+                            int rVal = refTile[i];
+                            if (rVal >= whiteLevel || rVal <= blackLevel) continue;
+                            int sVal = srcTile[i];
+                            if (sVal < whiteLevel && Math.abs(sVal - rVal) <= motionThresholdDn) {
+                                sumBuf[i] += sVal;
+                                cntBuf[i] += 1;
+                            }
+                        }
+                    }
+                    for (int i = 0; i < tw * th; i++) {
+                        int rVal = refTile[i];
+                        outTile[i] = (rVal >= whiteLevel) ? rVal : (int) ((sumBuf[i] + (cntBuf[i] / 2)) / cntBuf[i]);
+                    }
+                    writer.writeTile(x0, y0, tw, th, outTile);
+                }
+            }
+        } finally {
+            if (session != null) {
+                session.releaseWorkspace(tileBytes);
+            }
+        }
+    }
 }
