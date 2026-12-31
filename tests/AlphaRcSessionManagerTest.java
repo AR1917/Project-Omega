@@ -50,22 +50,63 @@ public final class AlphaRcSessionManagerTest {
             throw new AssertionError("Filename '?' must remain UNCERTAIN");
         }
 
-        long tx2 = mgr.authorizeShutterBeforeCapture("sequence", true);
+
+        // Uncertain capture must block subsequent requests.
+        if (mgr.authorizeShutterBeforeCapture("retry", true) != -1L) {
+            throw new AssertionError("Uncertain capture must block retry");
+        }
+
+        // Independent test session, not a recovery operation.
+        AlphaRcSessionManager fresh = new AlphaRcSessionManager();
+        fresh.startupPreviewOnly();
+
+        long tx2 = fresh.authorizeShutterBeforeCapture("sequence", true);
+        if (tx2 <= 0L) {
+            throw new AssertionError("Independent session authorization failed");
+        }
+
         File tmpArw = File.createTempFile("omega_test_", ".arw");
         tmpArw.deleteOnExit();
+
         try (FileOutputStream fos = new FileOutputStream(tmpArw)) {
             fos.write(new byte[]{1, 2, 3, 4});
         }
-        mgr.markWriteObserved(tmpArw.getAbsolutePath());
-        if (mgr.getJournalState() != AlphaRcSessionManager.JournalState.VALIDATED) {
-            throw new AssertionError("Real non-empty .arw file must be VALIDATED");
+
+        fresh.markWriteObserved(tmpArw.getAbsolutePath());
+
+        if (fresh.getJournalState()
+                != AlphaRcSessionManager.JournalState.UNCERTAIN) {
+            throw new AssertionError(
+                "Fake ARW and uncorrelated callback must remain UNCERTAIN");
+        }
+
+        if (fresh.authorizeShutterBeforeCapture("retry", true) != -1L) {
+            throw new AssertionError("Uncertain capture retry accepted");
         }
 
         mgr.closeSafely();
-        mgr.closeSafely(); // double close must be safe
-        if (mgr.isPreviewActive() || mgr.getAllocatedWorkspaceBytes() != 0L) {
-            throw new AssertionError("closeSafely must release preview and workspace");
+        mgr.closeSafely();
+
+        long reserved = 8L * 1024L * 1024L;
+
+        if (mgr.isPreviewActive()
+                || mgr.getAllocatedWorkspaceBytes() != reserved) {
+            throw new AssertionError(
+                "Close must preserve outstanding worker reservation");
         }
+
+        mgr.releaseWorkspace(Long.MAX_VALUE);
+
+        if (mgr.getAllocatedWorkspaceBytes() != reserved) {
+            throw new AssertionError("Excessive release corrupted accounting");
+        }
+
+        mgr.releaseWorkspace(reserved);
+
+        if (mgr.getAllocatedWorkspaceBytes() != 0L) {
+            throw new AssertionError("Worker release failed");
+        }
+
         System.out.println("AlphaRcSessionManagerTest passed");
     }
 }

@@ -34,7 +34,9 @@ public final class AlphaRcSessionManager {
     private boolean previewActive = false;
     private boolean shutterArmed = false;
     private boolean focusLocked = false;
-    private int lastKeyDown = -1;
+    private final java.util.Set<Integer> heldKeys =
+            new java.util.HashSet<Integer>();
+    private boolean captureUncertain = false;
     private int shutterCount = 0;
     private long nextTxId = 1L;
     private long activeTxId = -1L;
@@ -54,33 +56,33 @@ public final class AlphaRcSessionManager {
     }
 
     /** Sprint 1: Startup displays live preview without changing settings, focusing, or firing shutter. */
-    public void startupPreviewOnly() {
+    public synchronized void startupPreviewOnly() {
+        heldKeys.clear();
         previewActive = true;
         uiState = UiState.PREVIEW;
         shutterArmed = false;
         focusLocked = false;
     }
 
-    public UiState getUiState() {
+    public synchronized UiState getUiState() {
         return uiState;
     }
 
-    public void navigateTo(UiState next) {
+    public synchronized void navigateTo(UiState next) {
         if (next != null) {
             uiState = next;
         }
     }
 
     /** Sprint 1: MENU/BACK escape from every state with held-key deduplication. */
-    public UiState handleKeyEvent(int keyCode, boolean isDown, boolean isRepeat) {
+    public synchronized UiState handleKeyEvent(int keyCode, boolean isDown, boolean isRepeat) {
         if (keyCode < 0 || (isDown && isRepeat)) {
             return uiState;
         }
         if (isDown) {
-            if (lastKeyDown == keyCode) {
+            if (!heldKeys.add(keyCode)) {
                 return uiState;
             }
-            lastKeyDown = keyCode;
             if (keyCode == KEY_MENU || keyCode == KEY_BACK) {
                 if (uiState != UiState.PREVIEW) {
                     uiState = UiState.PREVIEW;
@@ -93,9 +95,7 @@ public final class AlphaRcSessionManager {
                 shutterArmed = true;
             }
         } else {
-            if (lastKeyDown == keyCode) {
-                lastKeyDown = -1;
-            }
+            heldKeys.remove(keyCode);
             if (keyCode == KEY_SHUTTER_HALF) {
                 focusLocked = false;
                 shutterArmed = false;
@@ -105,11 +105,14 @@ public final class AlphaRcSessionManager {
     }
 
     /** Sprint 2: Bounded RAW burst validation (2..5 frames, battery, card space, busy). */
-    public boolean canStartBurst(int frameCount, int batteryPercent, long freeCardBytes, long requiredBytes, boolean cameraBusy) {
+    public synchronized boolean canStartBurst(int frameCount, int batteryPercent, long freeCardBytes, long requiredBytes, boolean cameraBusy) {
         if (frameCount < MIN_RC_BURST_FRAMES || frameCount > MAX_RC_BURST_FRAMES) {
             return false;
         }
-        if (batteryPercent < 15 || freeCardBytes < requiredBytes || cameraBusy) {
+        if (captureUncertain || batteryPercent < 15
+                || batteryPercent > 100
+                || requiredBytes <= 0L
+                || freeCardBytes < requiredBytes || cameraBusy) {
             return false;
         }
         return previewActive && uiState == UiState.PREVIEW;
@@ -117,7 +120,7 @@ public final class AlphaRcSessionManager {
 
     /** Task 1: Explicit pre-shutter authorization with unique txId and outstanding-request rejection. */
     public synchronized long authorizeShutterBeforeCapture(String source, boolean explicitUserAction) {
-        if (!explicitUserAction || !previewActive || uiState != UiState.PREVIEW || activeTxId != -1L) {
+        if (captureUncertain || !explicitUserAction || !previewActive || uiState != UiState.PREVIEW || activeTxId != -1L) {
             return -1L;
         }
         long txId = nextTxId++;
@@ -137,41 +140,37 @@ public final class AlphaRcSessionManager {
         if (activeTxId == -1L) {
             return; // stale callback
         }
-        boolean valid = false;
-        if (filePath != null && !filePath.isEmpty() && !"?".equals(filePath)) {
-            java.io.File f = new java.io.File(filePath);
-            if (f.isFile() && f.length() > 0L) {
-                String lower = filePath.toLowerCase();
-                valid = lower.endsWith(".arw") || lower.endsWith(".jpg") || lower.endsWith(".jpeg");
-            }
-        }
-        journalState = valid ? JournalState.VALIDATED : JournalState.UNCERTAIN;
+        // A native callback without a transaction identifier
+        // cannot establish ownership of a file.
+        captureUncertain = true;
+        journalState = JournalState.UNCERTAIN;
         journalLog.add("TX#" + activeTxId + ":" + journalState.name() + ":" + (filePath == null ? "null" : filePath));
         activeTxId = -1L;
     }
 
     public synchronized void markUncertain() {
         if (activeTxId != -1L) {
+            captureUncertain = true;
             journalState = JournalState.UNCERTAIN;
             journalLog.add("TX#" + activeTxId + ":UNCERTAIN");
             activeTxId = -1L;
         }
     }
 
-    public long getActiveTxId() {
+    public synchronized long getActiveTxId() {
         return activeTxId;
     }
 
-    public JournalState getJournalState() {
+    public synchronized JournalState getJournalState() {
         return journalState;
     }
 
-    public int getShutterCount() {
+    public synchronized int getShutterCount() {
         return shutterCount;
     }
 
-    public List<String> getJournalLog() {
-        return Collections.unmodifiableList(journalLog);
+    public synchronized List<String> getJournalLog() {
+        return Collections.unmodifiableList(new ArrayList<String>(journalLog));
     }
 
     /** Sprint 4: Hard 16 MiB (configurable) workspace admission budget. */
@@ -184,7 +183,10 @@ public final class AlphaRcSessionManager {
     }
 
     public synchronized void releaseWorkspace(long bytes) {
-        allocatedWorkspaceBytes = Math.max(0L, allocatedWorkspaceBytes - Math.max(0L, bytes));
+        if (bytes <= 0L || bytes > allocatedWorkspaceBytes) {
+            return;
+        }
+        allocatedWorkspaceBytes -= bytes;
     }
 
     public synchronized long getAllocatedWorkspaceBytes() {
@@ -192,24 +194,23 @@ public final class AlphaRcSessionManager {
     }
 
     /** Sprint 5: Safe idempotent lifecycle cleanup (no auto-capture, no throw on double close). */
-    public void closeSafely() {
+    public synchronized void closeSafely() {
         previewActive = false;
         shutterArmed = false;
         focusLocked = false;
-        lastKeyDown = -1;
-        allocatedWorkspaceBytes = 0L;
-        if (journalState == JournalState.SHUTTER_REQUESTED) {
-            journalState = JournalState.CANCELLED;
-            journalLog.add("CANCELLED");
+        heldKeys.clear();
+        // Active workers retain their reservations until release.
+        if (activeTxId != -1L) {
+            markUncertain();
         }
         uiState = UiState.EXIT;
     }
 
-    public boolean isShutterArmed() {
+    public synchronized boolean isShutterArmed() {
         return shutterArmed;
     }
 
-    public boolean isPreviewActive() {
+    public synchronized boolean isPreviewActive() {
         return previewActive;
     }
 }
