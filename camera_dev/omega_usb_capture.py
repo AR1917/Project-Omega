@@ -477,15 +477,136 @@ def _run_unlocked(camera: Camera, output: Path, *, frames, interval,
     return directory
 
 
+def diagnose_readonly(camera: Camera) -> dict:
+    """Run a read-only USB session check without ever invoking capture()."""
+    opened = False
+    report = {
+        "evidence": getattr(camera, "evidence", "unknown"),
+        "opened": False,
+        "ready": False,
+        "capabilities": None,
+        "error": None,
+        "shutter_operations": 0,
+    }
+    try:
+        camera.open()
+        opened = True
+        report["opened"] = True
+        camera.ready()
+        report["ready"] = True
+        cap_fn = getattr(camera, "capabilities", None)
+        if callable(cap_fn):
+            report["capabilities"] = cap_fn()
+    except Exception as exc:
+        report["error"] = f"{type(exc).__name__}: {exc}"
+    finally:
+        if opened:
+            try:
+                camera.close()
+            except Exception as exc:
+                report["cleanup_error"] = str(exc)
+    return report
+
+
+def recover_interrupted_session(directory: Path) -> dict:
+    """Recover verified_pending_publish entries and flag incomplete shutter entries."""
+    manifest_path = directory / "manifest.json"
+    if not manifest_path.exists():
+        raise FileNotFoundError(f"Missing manifest.json in {directory}")
+    state = json.loads(manifest_path.read_text())
+    recovered = []
+    unresolved = []
+    for entry in state.get("attempts", []):
+        if entry.get("state") == "verified_pending_publish":
+            part = directory / f"{entry['local_path']}.part"
+            final = directory / entry["local_path"]
+            if final.exists():
+                observed = hash_file(final)
+                if observed.sha256 == entry.get("sha256") and observed.size == entry.get("bytes"):
+                    entry["state"] = "complete"
+                    recovered.append(entry["local_path"])
+                    if part.exists():
+                        part.unlink()
+                    continue
+            if part.exists():
+                observed = hash_file(part)
+                if observed.sha256 == entry.get("sha256") and observed.size == entry.get("bytes"):
+                    os.link(part, final)
+                    sync_directory(directory)
+                    entry["state"] = "complete"
+                    part.unlink()
+                    sync_directory(directory)
+                    recovered.append(entry["local_path"])
+                    continue
+            entry["state"] = "unresolved"
+            entry["failure_kind"] = "recovery_missing_or_corrupt_part"
+            unresolved.append(entry.get("index"))
+        elif entry.get("state") in ("shutter_pending", "captured_pending_transfer"):
+            entry["failed_from"] = entry["state"]
+            entry["state"] = "unresolved"
+            entry["failure_kind"] = "interrupted_before_verification"
+            unresolved.append(entry.get("index"))
+    save_manifest(directory, state)
+    return {"recovered": recovered, "unresolved": unresolved, "status": state.get("status")}
+
+
+def verify_session_manifest(directory: Path) -> list[str]:
+    """Validate manifest schema, duplicate SHA-256s, and published file hashes."""
+    errors = []
+    manifest_path = directory / "manifest.json"
+    if not manifest_path.exists():
+        return [f"Missing manifest.json in {directory}"]
+    state = json.loads(manifest_path.read_text())
+    if "attempts" not in state or not isinstance(state["attempts"], list):
+        return ["Manifest missing 'attempts' list"]
+    seen_hashes = set()
+    for entry in state["attempts"]:
+        if entry.get("state") != "complete":
+            continue
+        local_name = entry.get("local_path")
+        expected_sha = entry.get("sha256")
+        expected_bytes = entry.get("bytes")
+        if not local_name or not expected_sha:
+            errors.append(f"Attempt {entry.get('index')} missing local_path or sha256")
+            continue
+        if expected_sha in seen_hashes:
+            errors.append(f"Duplicate SHA-256 detected in manifest: {expected_sha}")
+        seen_hashes.add(expected_sha)
+        target = directory / local_name
+        if not target.exists():
+            errors.append(f"Missing published file: {local_name}")
+            continue
+        observed = hash_file(target)
+        if observed.sha256 != expected_sha or observed.size != expected_bytes:
+            errors.append(f"Hash/size mismatch for {local_name}")
+    return errors
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--output", type=Path)
     parser.add_argument("--frames", type=int, choices=range(1, 6), default=5)
     parser.add_argument("--interval", type=float, default=10)
     parser.add_argument("--live", action="store_true", help="Explicitly opt into actual shutter operations")
     parser.add_argument("--confirm-manual-focus-raw", action="store_true",
                         help="Confirm physical lens is MF, camera is RAW only and PC Remote")
+    parser.add_argument("--diagnose-readonly", action="store_true",
+                        help="Run read-only connection/readiness check without firing shutter")
     args = parser.parse_args(argv)
+    if args.diagnose_readonly:
+        if args.live:
+            try:
+                import gphoto2  # noqa: F401
+            except ImportError as exc:
+                parser.error(f"Missing optional Mac live dependencies: {exc}")
+            camera = SonyGPhoto()
+        else:
+            camera = Simulator()
+        rep = diagnose_readonly(camera)
+        print(json.dumps(rep, indent=2))
+        return 0 if rep["ready"] and rep["error"] is None else 1
+    if args.output is None:
+        parser.error("--output is required unless --diagnose-readonly is set")
     if args.live and not args.confirm_manual_focus_raw:
         parser.error("Live mode requires --confirm-manual-focus-raw")
     if args.live:

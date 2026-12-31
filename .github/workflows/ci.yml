@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, dev/usb-capture-candidate ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, dev/usb-capture-candidate ]
 
 jobs:
   python-tests:
@@ -27,8 +27,15 @@ jobs:
         run: python camera_dev/validate_manifests.py
       - name: Enforce strict non-regression gate
         run: python camera_dev/regression_gate.py
-      - name: Print repository health snapshot
-        run: python camera_dev/repo_health.py
+      - name: Print and save repository health snapshot
+        run: python camera_dev/repo_health.py | tee repo_health.json
+      - name: Upload health report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: omega-ci-health-report
+          path: repo_health.json
+          retention-days: 14
 
   java-host-tests:
     name: Java host-side contract tests (Java 8 target)

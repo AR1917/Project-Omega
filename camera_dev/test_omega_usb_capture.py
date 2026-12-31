@@ -405,6 +405,71 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual("unresolved", state["attempts"][0]["state"])
         self.assertEqual(1, camera.closes)
 
+    def test_diagnose_readonly_cli_never_fires_shutter(self):
+        from .omega_usb_capture import diagnose_readonly, main as usb_main
+
+        cam = self.simulator()
+        rep = diagnose_readonly(cam)
+        self.assertTrue(rep["opened"])
+        self.assertTrue(rep["ready"])
+        self.assertEqual(0, rep["shutter_operations"])
+        self.assertEqual(0, cam.shutters)
+        self.assertEqual(0, usb_main(["--diagnose-readonly"]))
+
+    def test_recover_interrupted_session_transitions(self):
+        from .omega_usb_capture import recover_interrupted_session, verify_session_manifest
+
+        folder = self.output / "interrupted"
+        folder.mkdir()
+        payload = b"SIMULATED_RAW_BYTES"
+        part = folder / "frame-01.sim.part"
+        part.write_bytes(payload)
+        meta = hash_file(part)
+        state = {
+            "status": "stopped",
+            "attempts": [
+                {
+                    "index": 1,
+                    "state": "verified_pending_publish",
+                    "local_path": "frame-01.sim",
+                    "sha256": meta.sha256,
+                    "bytes": meta.size,
+                },
+                {
+                    "index": 2,
+                    "state": "shutter_pending",
+                },
+            ],
+        }
+        (folder / "manifest.json").write_text(json.dumps(state))
+        res = recover_interrupted_session(folder)
+        self.assertEqual(["frame-01.sim"], res["recovered"])
+        self.assertEqual([2], res["unresolved"])
+        self.assertTrue((folder / "frame-01.sim").exists())
+        self.assertFalse(part.exists())
+        self.assertEqual([], verify_session_manifest(folder))
+
+    def test_verify_session_manifest_detects_duplicates(self):
+        from .omega_usb_capture import verify_session_manifest
+
+        folder = self.output / "dup_session"
+        folder.mkdir()
+        f1 = folder / "frame-01.sim"
+        f2 = folder / "frame-02.sim"
+        f1.write_bytes(b"SAME_BYTES")
+        f2.write_bytes(b"SAME_BYTES")
+        meta = hash_file(f1)
+        state = {
+            "status": "complete",
+            "attempts": [
+                {"index": 1, "state": "complete", "local_path": "frame-01.sim", "sha256": meta.sha256, "bytes": meta.size},
+                {"index": 2, "state": "complete", "local_path": "frame-02.sim", "sha256": meta.sha256, "bytes": meta.size},
+            ],
+        }
+        (folder / "manifest.json").write_text(json.dumps(state))
+        errs = verify_session_manifest(folder)
+        self.assertTrue(any("Duplicate SHA-256" in e for e in errs))
+
 
 if __name__ == "__main__":
     unittest.main()
