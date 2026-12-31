@@ -10,4 +10,4 @@
 | Capture guidance | Preview sharpness, motion, AF, level filter and wheel guard (`AlphaLevelFilter.java`, `AlphaWheelGuard.java`) | Sprint 11–12 host tests + `tests/AlphaGroupsCDTest.java` | Physical hit-rate trials |
 | Desktop processing | Python computational modules (`cfa_inverse.py`, `omega_studio.py`, `omega_calibrate.py`) | 259+ Python tests (`camera_dev/quality_baseline.json`) | Unified professional workspace and broader registration |
 
-> **Traceability note:** `REQUIREMENT_TRACEABILITY.csv` (1,547 rows) currently tracks 894 `planned`, 410 `unassessed`, 237 `policy recorded`, and 6 host-verified/partial/blocked entries (see `REQUIREMENT_RECONCILIATION.md`). Unassessed entries require a dedicated file-level audit before claiming completion.
+> **Traceability note:** `REQUIREMENT_TRACEABILITY.csv` (1,547 rows) has `0` `unassessed` rows: 1,045 `planned`, 238 `host_contract, physical_verified=false`, 237 `policy recorded`, 17 `historical baseline recorded`, 4 `pending_physical`, and 6 host-verified/partial/blocked entries (enforced by `camera_dev/check_requirements_trace.py`).

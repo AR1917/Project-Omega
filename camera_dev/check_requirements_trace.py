@@ -26,6 +26,14 @@ def validate(path=TRACE_PATH):
             elif rid in seen_ids:
                 errors.append(f"Row {idx}: duplicate ID {rid}")
             seen_ids.add(rid)
+            status = (row.get("status") or "").strip()
+            if status == "unassessed":
+                errors.append(f"Row {idx} ({rid}): unassessed status is not allowed")
+            if status.startswith("host_contract") or status.startswith("host verified"):
+                tests_col = (row.get("tests") or "").strip()
+                test_paths = [p.strip() for p in tests_col.split(";") if p.strip()]
+                if not test_paths or not any((ROOT / p).exists() for p in test_paths):
+                    errors.append(f"Row {idx} ({rid}): host-verified/contract status missing existing test path ({tests_col!r})")
     if rows == 0:
         errors.append("No data rows found")
     return errors
