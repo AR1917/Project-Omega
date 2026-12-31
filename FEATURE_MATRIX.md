@@ -8,6 +8,7 @@
 | Alignment | Even-pixel & phase-safe translation (`computational/cfa_registration.py`, `omega_studio.py`) | Sprint 16–24 synthetic tests + `computational/test_hardening_fixes.py` | Odd-pixel, subpixel, rotation, scale, parallax |
 | Sensor defects | Transient impulse consensus + per-frame `defect_mask` (`computational/cfa_inverse.py`) | Sprint 22 host tests + `computational/test_hardening_fixes.py` | Persistent defect calibration |
 | Capture guidance | Preview sharpness, motion, AF, level filter and wheel guard (`AlphaLevelFilter.java`, `AlphaWheelGuard.java`) | Sprint 11–12 host tests + `tests/AlphaGroupsCDTest.java` | Physical hit-rate trials |
+| USB offline workflow | Simulated session, readiness/reconnect, Live View, controls, adaptive burst and verified importer handoff | `camera_dev/test_omega_usb_offline.py` | Native API and physical validation |
 | Desktop processing | Python computational modules (`cfa_inverse.py`, `omega_studio.py`, `omega_calibrate.py`) | 259+ Python tests (`camera_dev/quality_baseline.json`) | Unified professional workspace and broader registration |
 | USB tether capture | Persistent native-session candidate; bounded serial capture, staged verification, failure journal | 21 focused host tests with simulated camera and mocked native API | macOS binding and five-frame physical validation pending |
 

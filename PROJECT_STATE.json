@@ -39,5 +39,11 @@
     "source_sha256": "f578f93f98a3c3b0e091b0deb75f770be90a12a4ec0b1b7366532950044042fd",
     "tests_sha256": "68c93ddf67247956dc95f19d773bc47971b2536818ef13382a362b33e9fd15d3",
     "documentation": "docs/OMEGA_USB_CAPTURE_CANDIDATE.md"
+  },
+  "usb_offline_workflow": {
+    "status": "host simulation verified; native and physical pending",
+    "implementation": "camera_dev/omega_usb_offline.py",
+    "tests": "camera_dev/test_omega_usb_offline.py",
+    "physical_shutter_attempts": 0
   }
 }
