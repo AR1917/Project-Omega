@@ -72,6 +72,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
     private final AlphaWheelGuard wheelGuard = new AlphaWheelGuard();
     private final AlphaApiGuard apiGuard = new AlphaApiGuard(false, 60, 1000L);
     private final AlphaRingLog ringLog = new AlphaRingLog(128);
+    private final AlphaRcSessionManager rcSession = new AlphaRcSessionManager();
     /** Last auto power off state sent to the camera, null = not sent yet */
     private Boolean apoState;
 
@@ -392,6 +393,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
         super.onResume();
         if (session == null) return;
         Log.info("onResume");
+        rcSession.startupPreviewOnly();
         SonySystem.notifyAppInfo(this, ui.resumePlay());
         Log.info("app info, Wiedergabe-Taste zurück in die App: " + ui.resumePlay());
         lastActivity = SystemClock.uptimeMillis();
@@ -430,6 +432,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
     protected void onPause() {
         if (session == null) { super.onPause(); return; }
         Log.info("onPause");
+        rcSession.closeSafely();
         AppListReceiver.markLeft(this);
         try {
             unregisterReceiver(batteryReceiver);
@@ -481,6 +484,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         Keys.Key key = Keys.map(event);
+        rcSession.handleKeyEvent(keyCode, true, event.getRepeatCount() > 0);
         lastActivity = SystemClock.uptimeMillis();
         if (apoState != null && apoState && ui.standbyMinutes() > 0) {
             applyStandby();
@@ -568,6 +572,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
     @Override
     public boolean onKeyUp(int keyCode, KeyEvent event) {
         Keys.Key key = Keys.map(event);
+        rcSession.handleKeyEvent(keyCode, false, false);
         if (KeyFunctions.assignable(key)) {
             ui.onKeyRelease(key);
         }
