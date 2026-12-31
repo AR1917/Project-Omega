@@ -25,6 +25,7 @@ import java.util.Map;
  * All callbacks are delivered on the main thread.
  */
 public class CameraSession {
+    private static final boolean OMEGA_PREVIEW_ONLY = true;
 
     private AlphaRcSessionManager rcSession;
 
@@ -251,6 +252,9 @@ public class CameraSession {
     }
 
     public void open() {
+        // OMEGA_LIFECYCLE_HARDENED
+        try {
+
         if (cameraEx != null) {
             return;
         }
@@ -270,6 +274,16 @@ public class CameraSession {
             setHistogramEnabled(true);
         }
         handler.postDelayed(poll, 1500);
+        } catch (Throwable failure) {
+            try {
+                close();
+            } catch (Throwable cleanup) {
+                Log.error("Initialization rollback", cleanup);
+            }
+            throw new IllegalStateException(
+                "Camera initialization failed", failure);
+        }
+
     }
 
     // ---- live view histogram (computed by the camera's image processor) ----
@@ -872,6 +886,7 @@ public class CameraSession {
 
     /** One picture without self-timer, for sequences run by the app */
     public boolean captureSingle() {
+        if (OMEGA_PREVIEW_ONLY) return false;
         if (cameraEx == null || capturing) {
             return false;
         }
@@ -897,6 +912,7 @@ public class CameraSession {
 
     /** Opens the shutter in BULB; it stays open until {@link #stopBulb()} */
     public boolean startBulb() {
+        if (OMEGA_PREVIEW_ONLY) return false;
         if (cameraEx == null || capturing || !isBulb()) {
             return false;
         }
@@ -1362,6 +1378,7 @@ public class CameraSession {
      *               false: the app starts AF and capture itself
      */
     public void startPreview(SurfaceHolder holder, boolean direct) {
+        if (OMEGA_PREVIEW_ONLY) direct = false;
         directShutter = direct;
         if (camera == null || previewRunning) {
             return;
@@ -1398,6 +1415,7 @@ public class CameraSession {
 
     /** Half press: start the autofocus. The result arrives through the AF listener. */
     public void startFocus() {
+        if (OMEGA_PREVIEW_ONLY) return;
         if (camera == null || focusing || capturing) {
             return;
         }
@@ -1441,6 +1459,7 @@ public class CameraSession {
 
     /** Full press: take a picture (or start a burst while the button is held). */
     public void capture(boolean burst) {
+        if (OMEGA_PREVIEW_ONLY) return;
         if (cameraEx == null || capturing) {
             return;
         }
@@ -1523,6 +1542,7 @@ public class CameraSession {
         appTimerTick=null;
     }
     private void startAppTimerTick(){
+        if (OMEGA_PREVIEW_ONLY) return;
         clearAppTimerTick();
         final long token=appTimerGate.start();
         appTimerTick = new Runnable() {
@@ -1644,20 +1664,26 @@ public class CameraSession {
     }
 
     public void close() {
-        capabilities.close();
-        shutterGate.clear();
-        clearAppTimerTick();
+        try { capabilities.close(); } catch (Throwable t) { Log.error("Cleanup operation", t); }
+        try { shutterGate.clear(); } catch (Throwable t) { Log.error("Cleanup operation", t); }
+        try { clearAppTimerTick(); } catch (Throwable t) { Log.error("Cleanup operation", t); }
         selfTimerEnd=0;
         appTimerRunning=false;
-        portraitState.stop();
-        alphaAfRequest.cancel();
+        try { portraitState.stop(); } catch (Throwable t) { Log.error("Cleanup operation", t); }
+        try { alphaAfRequest.cancel(); } catch (Throwable t) { Log.error("Cleanup operation", t); }
         if (cameraEx == null) {
             return;
         }
         Log.info("close camera");
+        try {
+            cameraEx.setPreviewAnalizeListener(null);
+        } catch (Throwable t) {
+            Log.error("Histogram detach", t);
+        }
+
         try { cameraEx.setFaceDetectionListener(null); } catch (Throwable t) { Log.error("portrait detach",t); }
-        handler.removeCallbacks(poll);
-        liveView.stop();
+        try { handler.removeCallbacks(poll); } catch (Throwable t) { Log.error("Cleanup operation", t); }
+        try { liveView.stop(); } catch (Throwable t) { Log.error("Cleanup operation", t); }
         try {
             if (previewRunning) {
                 camera.stopPreview();
@@ -1680,7 +1706,7 @@ public class CameraSession {
         }
         previewRunning = false;
         focusing = false;
-        shutterGate.clear();
+        try { shutterGate.clear(); } catch (Throwable t) { Log.error("Cleanup operation", t); }
         capturing = false;
         focusFrames = new ArrayList<FocusFrame>();
         focusFramesKey = null;
