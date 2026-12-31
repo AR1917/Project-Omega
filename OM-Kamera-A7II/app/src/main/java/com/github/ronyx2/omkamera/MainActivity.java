@@ -394,6 +394,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
         if (session == null) return;
         Log.info("onResume");
         rcSession.startupPreviewOnly();
+        session.setRcSessionManager(rcSession);
         SonySystem.notifyAppInfo(this, ui.resumePlay());
         Log.info("app info, Wiedergabe-Taste zurück in die App: " + ui.resumePlay());
         lastActivity = SystemClock.uptimeMillis();
@@ -648,7 +649,6 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
     @Override
     public void onShot() {
         if (liveAnalysis != null) liveAnalysis.invalidateInput();
-        rcSession.requestSingleShutter(true);
         sequencer.onShot();
         writeMonitor.onShot();
     }
@@ -656,7 +656,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
     @Override
     public void onStored(String file) {
         Log.info("stored " + file);
-        rcSession.markWriteObserved(file != null && !file.isEmpty());
+        rcSession.markWriteObserved(file);
         writeMonitor.onStored();
     }
 

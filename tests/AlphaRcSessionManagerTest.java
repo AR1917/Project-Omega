@@ -1,7 +1,10 @@
 package com.github.ronyx2.omkamera;
 
+import java.io.File;
+import java.io.FileOutputStream;
+
 public final class AlphaRcSessionManagerTest {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         AlphaRcSessionManager mgr = new AlphaRcSessionManager();
         mgr.startupPreviewOnly();
         if (!mgr.isPreviewActive() || mgr.getShutterCount() != 0) {
@@ -33,10 +36,29 @@ public final class AlphaRcSessionManagerTest {
             throw new AssertionError("Allocation exceeding 16 MiB budget must fail closed");
         }
 
-        mgr.requestSingleShutter(true);
-        mgr.markWriteObserved(true);
+        // Task 1: pre-shutter authorization, duplicate rejection, and real file validation
+        long tx1 = mgr.authorizeShutterBeforeCapture("capture", true);
+        if (tx1 <= 0L || !mgr.isShutterAuthorized(tx1)) {
+            throw new AssertionError("Expected valid tx1");
+        }
+        if (mgr.authorizeShutterBeforeCapture("capture", true) != -1L) {
+            throw new AssertionError("Outstanding shutter request must be rejected");
+        }
+        // "?" must never qualify as validated RAW evidence
+        mgr.markWriteObserved("?");
+        if (mgr.getJournalState() != AlphaRcSessionManager.JournalState.UNCERTAIN) {
+            throw new AssertionError("Filename '?' must remain UNCERTAIN");
+        }
+
+        long tx2 = mgr.authorizeShutterBeforeCapture("sequence", true);
+        File tmpArw = File.createTempFile("omega_test_", ".arw");
+        tmpArw.deleteOnExit();
+        try (FileOutputStream fos = new FileOutputStream(tmpArw)) {
+            fos.write(new byte[]{1, 2, 3, 4});
+        }
+        mgr.markWriteObserved(tmpArw.getAbsolutePath());
         if (mgr.getJournalState() != AlphaRcSessionManager.JournalState.VALIDATED) {
-            throw new AssertionError("Expected VALIDATED journal state");
+            throw new AssertionError("Real non-empty .arw file must be VALIDATED");
         }
 
         mgr.closeSafely();

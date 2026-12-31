@@ -26,6 +26,19 @@ import java.util.Map;
  */
 public class CameraSession {
 
+    private AlphaRcSessionManager rcSession;
+
+    public void setRcSessionManager(AlphaRcSessionManager rcSession) {
+        this.rcSession = rcSession;
+    }
+
+    private boolean authorizeRcShutter(String source) {
+        if (rcSession == null) {
+            return true; // host unit tests without MainActivity wiring
+        }
+        return rcSession.authorizeShutterBeforeCapture(source, true) > 0L;
+    }
+
     /** Current parameters: the Android part and Sony's extension on top of it. */
     public static final class Params {
         public final Camera.Parameters params;
@@ -865,6 +878,10 @@ public class CameraSession {
         alphaAfRequest.cancel();
         capturing = true;
         burstCapture = false;
+        if (!authorizeRcShutter("sequence")) {
+            capturing = false;
+            return false;
+        }
         try {
             shutterGate.arm();
             cameraEx.burstableTakePicture();
@@ -886,6 +903,10 @@ public class CameraSession {
         alphaAfRequest.cancel();
         capturing = true;
         burstCapture = true;
+        if (!authorizeRcShutter("bulb")) {
+            capturing = false;
+            return false;
+        }
         try {
             shutterGate.arm();
             cameraEx.burstableTakePicture();
@@ -1455,6 +1476,10 @@ public class CameraSession {
             }
             return;
         }
+        if (!authorizeRcShutter("capture")) {
+            capturing = false;
+            return;
+        }
         try {
             shutterGate.arm();
             cameraEx.burstableTakePicture();
@@ -1512,6 +1537,10 @@ public class CameraSession {
                 appTimerTick=null;
                 selfTimerEnd = 0;
                 appTimerRunning = false;
+                if (!authorizeRcShutter("self_timer")) {
+                    capturing = false;
+                    return;
+                }
                 try {
                     shutterGate.arm();
                     cameraEx.burstableTakePicture();

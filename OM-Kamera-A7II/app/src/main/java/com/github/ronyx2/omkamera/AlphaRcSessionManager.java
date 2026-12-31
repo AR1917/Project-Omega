@@ -36,6 +36,8 @@ public final class AlphaRcSessionManager {
     private boolean focusLocked = false;
     private int lastKeyDown = -1;
     private int shutterCount = 0;
+    private long nextTxId = 1L;
+    private long activeTxId = -1L;
     private long allocatedWorkspaceBytes = 0L;
     private final long workspaceBudgetBytes;
     private final List<String> journalLog = new ArrayList<String>();
@@ -113,24 +115,51 @@ public final class AlphaRcSessionManager {
         return previewActive && uiState == UiState.PREVIEW;
     }
 
-    /** Sprint 2: Explicit user shutter only; never auto-retries uncertain outcomes. */
-    public JournalState requestSingleShutter(boolean explicitUserAction) {
-        if (!explicitUserAction || !previewActive || uiState != UiState.PREVIEW) {
-            return journalState;
+    /** Task 1: Explicit pre-shutter authorization with unique txId and outstanding-request rejection. */
+    public synchronized long authorizeShutterBeforeCapture(String source, boolean explicitUserAction) {
+        if (!explicitUserAction || !previewActive || uiState != UiState.PREVIEW || activeTxId != -1L) {
+            return -1L;
         }
-        journalState = JournalState.AUTHORIZED;
-        journalLog.add("AUTHORIZED");
+        long txId = nextTxId++;
+        activeTxId = txId;
         journalState = JournalState.SHUTTER_REQUESTED;
         shutterCount++;
-        journalLog.add("SHUTTER_REQUESTED#" + shutterCount);
-        return journalState;
+        journalLog.add("TX#" + txId + ":SHUTTER_REQUESTED:" + (source == null ? "unknown" : source));
+        return txId;
     }
 
-    public void markWriteObserved(boolean validFile) {
-        if (journalState == JournalState.SHUTTER_REQUESTED || journalState == JournalState.ACKNOWLEDGED) {
-            journalState = validFile ? JournalState.VALIDATED : JournalState.UNCERTAIN;
-            journalLog.add(journalState.name());
+    public synchronized boolean isShutterAuthorized(long txId) {
+        return txId > 0L && txId == activeTxId && journalState == JournalState.SHUTTER_REQUESTED;
+    }
+
+    /** Task 1: Validate actual file existence, non-empty size, and valid extension (never "?"). */
+    public synchronized void markWriteObserved(String filePath) {
+        if (activeTxId == -1L) {
+            return; // stale callback
         }
+        boolean valid = false;
+        if (filePath != null && !filePath.isEmpty() && !"?".equals(filePath)) {
+            java.io.File f = new java.io.File(filePath);
+            if (f.isFile() && f.length() > 0L) {
+                String lower = filePath.toLowerCase();
+                valid = lower.endsWith(".arw") || lower.endsWith(".jpg") || lower.endsWith(".jpeg");
+            }
+        }
+        journalState = valid ? JournalState.VALIDATED : JournalState.UNCERTAIN;
+        journalLog.add("TX#" + activeTxId + ":" + journalState.name() + ":" + (filePath == null ? "null" : filePath));
+        activeTxId = -1L;
+    }
+
+    public synchronized void markUncertain() {
+        if (activeTxId != -1L) {
+            journalState = JournalState.UNCERTAIN;
+            journalLog.add("TX#" + activeTxId + ":UNCERTAIN");
+            activeTxId = -1L;
+        }
+    }
+
+    public long getActiveTxId() {
+        return activeTxId;
     }
 
     public JournalState getJournalState() {
