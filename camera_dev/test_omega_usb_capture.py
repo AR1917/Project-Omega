@@ -7,7 +7,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from camera_dev.omega_usb_capture import (
-    RemoteFile, Simulator, SonyGPhoto, hash_file, run, validate_simulated, write_payload,
+    CameraBusy, RemoteFile, ShutterUncertain, Simulator, SonyGPhoto,
+    camera_process_lock, hash_file, inspect_session, recover_local_publication,
+    run, validate_simulated, write_payload,
 )
 
 
@@ -329,6 +331,66 @@ class CaptureTests(unittest.TestCase):
         with patch.dict("sys.modules", {"gphoto2": SimpleNamespace(Camera=CameraAPI)}):
             with self.assertRaises(RuntimeError):
                 SonyGPhoto().open()
+
+    def test_native_discovery_reads_widgets_without_writing(self):
+        calls = []
+        class Config:
+            def get_child_by_name(self, name):
+                calls.append(name)
+                if name == "shutterspeed":
+                    raise KeyError(name)
+                return SimpleNamespace(get_value=lambda: "RAW" if name == "imagequality" else "100")
+        camera = SonyGPhoto()
+        camera.camera = SimpleNamespace(get_config=lambda: Config())
+        camera.initialized = True
+        result = camera.discover_capabilities()
+        self.assertEqual(None, result["reported_widgets"]["shutterspeed"])
+        self.assertFalse(result["remote_write_verified"])
+        self.assertFalse(result["live_view_verified"])
+        self.assertEqual(["imagequality", "imagequality", "iso", "aperture", "shutterspeed"], calls)
+
+    def test_native_shutter_error_is_explicitly_uncertain(self):
+        camera = SonyGPhoto()
+        camera.camera = SimpleNamespace(capture=lambda kind: (_ for _ in ()).throw(OSError("USB lost")))
+        camera.gp = SimpleNamespace(GP_CAPTURE_IMAGE=1)
+        camera.initialized = True
+        with self.assertRaises(ShutterUncertain):
+            camera.capture()
+
+    def test_concurrent_native_run_stops_before_open(self):
+        camera = self.simulator()
+        camera.evidence = "hardware_unvalidated_native_backend"
+        with camera_process_lock():
+            with self.assertRaises(CameraBusy):
+                self.execute(camera, frames=1)
+        self.assertEqual(0, camera.opens)
+
+    def test_session_deadline_stops_before_next_shutter(self):
+        camera = self.simulator()
+        _, state = self.execute(camera, frames=2, max_session_seconds=5)
+        self.assertEqual(1, camera.shutters)
+        self.assertEqual("stopped", state["status"])
+        self.assertEqual("complete", state["attempts"][0]["state"])
+
+    def test_local_publication_recovery_and_integrity(self):
+        camera = self.simulator()
+        folder, _ = self.execute(camera, frames=1)
+        state = inspect_session(folder)
+        entry = state["attempts"][0]
+        part = folder / entry["transfer_attempts"][-1]["staged_path"]
+        final = folder / entry["local_path"]
+        part.write_bytes(final.read_bytes())
+        final.unlink()
+        entry["state"] = "verified_pending_publish"
+        state["status"] = "stopped"
+        (folder / "manifest.json").write_text(json.dumps(state))
+        restored = recover_local_publication(folder)
+        self.assertEqual("complete", restored["status"])
+        self.assertEqual(1, camera.shutters)
+        self.assertEqual(hash_file(part), hash_file(final))
+        final.write_bytes(b"corrupted")
+        with self.assertRaisesRegex(ValueError, "integrity"):
+            inspect_session(folder)
 
     def test_keyboard_interrupt_preserves_unresolved_shutter(self):
         camera = self.simulator()

@@ -57,6 +57,8 @@ class OfflineWorkflowTests(unittest.TestCase):
         self.assertEqual(5, adaptive_frame_count(stable))
         self.assertEqual(3, adaptive_frame_count([*stable[:2], Preview(3, 0.3, 1, 0.5)]))
         self.assertEqual(1, adaptive_frame_count([stable[0], stable[0]]))
+        self.assertEqual(1, adaptive_frame_count(stable, now=2.0))
+        self.assertEqual(5, adaptive_frame_count(stable, now=0.4))
 
     def test_transfer_failure_retries_object_and_preserves_partial(self):
         camera = self.camera(transfer_fail_once=[1])

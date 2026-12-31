@@ -7,6 +7,8 @@ One native camera session per run; a shutter error is never blindly retried.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
+import fcntl
 import hashlib
 import json
 import math
@@ -30,6 +32,33 @@ class RemoteFile:
 class Transfer:
     size: int
     sha256: str  # Hash of received bytes, NOT a camera-side checksum.
+
+
+class CameraBusy(RuntimeError):
+    """Readiness could not be established before a shutter attempt."""
+
+
+class ShutterUncertain(RuntimeError):
+    """Native capture may have exposed a frame; never retry automatically."""
+
+
+class TransferUnavailable(RuntimeError):
+    """A known remote object could not be transferred."""
+
+
+@contextmanager
+def camera_process_lock():
+    """Serialize native runs across output folders for this local user."""
+    path = Path(tempfile.gettempdir()) / f"omega-usb-camera-{os.getuid()}.lock"
+    descriptor = os.open(path, os.O_CREAT | os.O_RDWR | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
+    try:
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise CameraBusy("Another local camera process owns the USB session") from exc
+        yield
+    finally:
+        os.close(descriptor)
 
 
 class Camera(Protocol):
@@ -109,6 +138,7 @@ class SonyGPhoto:
         self.camera = None
         self.gp = None
         self.initialized = False
+        self.capabilities = {}
 
     def open(self):
         import gphoto2 as gp
@@ -126,19 +156,51 @@ class SonyGPhoto:
             raise
 
     def ready(self):
-        config = self.camera.get_config()
-        quality = config.get_child_by_name("imagequality").get_value()
+        if not self.initialized or self.camera is None:
+            raise ConnectionError("Sony USB session is disconnected")
+        try:
+            config = self.camera.get_config()
+            quality_widget = config.get_child_by_name("imagequality")
+            quality = quality_widget.get_value()
+        except Exception as exc:
+            raise CameraBusy("Camera configuration could not be read") from exc
+        self.capabilities = {"imagequality": str(quality), "capture": "unverified_native"}
         if str(quality).upper() != "RAW":
-            raise RuntimeError(f"Set image quality to RAW only on the camera (reported {quality!r})")
+            raise CameraBusy(f"Set image quality to RAW only on the camera (reported {quality!r})")
         # No configuration writes. Physical lens manual focus must be operator-set.
 
+    def discover_capabilities(self) -> dict:
+        """Read reported gphoto widgets. Presence does not prove Sony control support."""
+        self.ready()
+        config = self.camera.get_config()
+        reported = {}
+        for name in ("imagequality", "iso", "aperture", "shutterspeed"):
+            try:
+                reported[name] = str(config.get_child_by_name(name).get_value())
+            except Exception:
+                reported[name] = None
+        self.capabilities = {"reported_widgets": reported,
+                             "remote_write_verified": False,
+                             "live_view_verified": False}
+        return self.capabilities.copy()
+
     def capture(self):
-        path = self.camera.capture(self.gp.GP_CAPTURE_IMAGE)
+        if not self.initialized:
+            raise ConnectionError("Sony USB session is disconnected before shutter")
+        try:
+            path = self.camera.capture(self.gp.GP_CAPTURE_IMAGE)
+        except Exception as exc:
+            raise ShutterUncertain("Native shutter result is unknown") from exc
         return RemoteFile(path.folder, path.name)
 
     def download(self, remote, target):
-        file = self.camera.file_get(remote.folder, remote.name, self.gp.GP_FILE_TYPE_NORMAL)
-        return write_payload(target, memoryview(file.get_data_and_size()))
+        if not self.initialized:
+            raise TransferUnavailable("Sony USB session disconnected before transfer")
+        try:
+            file = self.camera.file_get(remote.folder, remote.name, self.gp.GP_FILE_TYPE_NORMAL)
+            return write_payload(target, memoryview(file.get_data_and_size()))
+        except Exception as exc:
+            raise TransferUnavailable("Known remote RAW could not be transferred") from exc
 
     def close(self):
         try:
@@ -190,8 +252,88 @@ def validate_simulated(path: Path) -> dict:
     return {"simulation": True, "real_raw": False}
 
 
+def inspect_session(directory: Path) -> dict:
+    """Verify the journal and every published file without contacting a camera."""
+    state = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+    if state.get("schema") != 1 or not isinstance(state.get("attempts"), list):
+        raise ValueError("Invalid capture manifest schema")
+    if not isinstance(state.get("requested_frames"), int) or not 1 <= state["requested_frames"] <= 5:
+        raise ValueError("Invalid requested frame count")
+    if len(state["attempts"]) > state["requested_frames"]:
+        raise ValueError("Capture manifest exceeds requested frame count")
+    if state.get("status") in ("complete", "complete_with_cleanup_warning") and len(state["attempts"]) != state["requested_frames"]:
+        raise ValueError("Complete capture manifest has missing frames")
+    for index, entry in enumerate(state["attempts"], 1):
+        if entry.get("index") != index:
+            raise ValueError("Capture manifest has an invalid frame order")
+        if entry.get("state") not in {"complete", "shutter_pending", "remote_known",
+                                      "verified_pending_publish", "unresolved"}:
+            raise ValueError("Capture manifest has an unknown frame state")
+        if entry["state"] == "complete":
+            name = entry.get("local_path")
+            if not isinstance(name, str) or Path(name).name != name:
+                raise ValueError("Capture manifest has an unsafe local path")
+            path = directory / name
+            if path.is_symlink() or not path.is_file():
+                raise ValueError("Published capture is missing")
+            observed = hash_file(path)
+            if observed.size != entry.get("bytes") or observed.sha256 != entry.get("sha256"):
+                raise ValueError("Published capture failed integrity verification")
+    return state
+
+
+def recover_local_publication(directory: Path) -> dict:
+    """Finish a verified local link after a crash, without a USB or shutter call."""
+    with camera_process_lock():
+        state = inspect_session(directory)
+        pending = [entry for entry in state["attempts"]
+                   if entry["state"] == "verified_pending_publish"]
+        for entry in pending:
+            name = entry.get("local_path")
+            transfers = entry.get("transfer_attempts") or []
+            if not isinstance(name, str) or Path(name).name != name or not transfers:
+                raise ValueError("Unsafe local recovery path")
+            part_name = transfers[-1].get("staged_path")
+            if not isinstance(part_name, str) or Path(part_name).name != part_name:
+                raise ValueError("Unsafe staged recovery path")
+            part, final = directory / part_name, directory / name
+            if part.is_symlink() or not part.is_file():
+                raise ValueError("Verified staging file is missing")
+            observed = hash_file(part)
+            if observed.size != entry.get("bytes") or observed.sha256 != entry.get("sha256"):
+                raise ValueError("Verified staging file changed")
+            if not final.exists() and not final.is_symlink():
+                os.link(part, final)
+                sync_directory(directory)
+            if final.is_symlink() or hash_file(final) != observed:
+                raise ValueError("Published file conflicts with verified staging")
+            entry["state"] = "complete"
+            transfers[-1]["state"] = "published"
+            save_manifest(directory, state)
+        if (pending and len(state["attempts"]) == state["requested_frames"]
+                and all(entry["state"] == "complete" for entry in state["attempts"])):
+            state["status"] = "complete_with_cleanup_warning" if state.get("cleanup_error") else "complete"
+            save_manifest(directory, state)
+        return inspect_session(directory)
+
+
 def run(camera: Camera, output: Path, *, frames=5, interval=10.0,
-        validator=validate_raw, monotonic=time.monotonic, sleep=time.sleep) -> Path:
+        validator=validate_raw, monotonic=time.monotonic, sleep=time.sleep,
+        max_session_seconds=300.0) -> Path:
+    if not math.isfinite(max_session_seconds) or max_session_seconds <= 0:
+        raise ValueError("Session deadline must be positive and finite")
+    if camera.evidence == Simulator.evidence:
+        return _run_unlocked(camera, output, frames=frames, interval=interval,
+                             validator=validator, monotonic=monotonic, sleep=sleep,
+                             max_session_seconds=max_session_seconds)
+    with camera_process_lock():
+        return _run_unlocked(camera, output, frames=frames, interval=interval,
+                             validator=validator, monotonic=monotonic, sleep=sleep,
+                             max_session_seconds=max_session_seconds)
+
+
+def _run_unlocked(camera: Camera, output: Path, *, frames, interval,
+                  validator, monotonic, sleep, max_session_seconds) -> Path:
     """Serial bounded run, with a new private directory and durable journal.
 
     A setup failure can be retried before any shutter. Once a capture is
@@ -211,7 +353,7 @@ def run(camera: Camera, output: Path, *, frames=5, interval=10.0,
         journal = previous / "manifest.json"
         if not journal.exists():
             raise RuntimeError(f"Unresolved capture journal: {previous}")
-        state_before = json.loads(journal.read_text(encoding="utf-8"))
+        state_before = inspect_session(previous)
         if any(entry["state"] != "complete" for entry in state_before["attempts"]):
             raise RuntimeError(f"Reconcile unresolved capture before another run: {previous}")
     directory = Path(tempfile.mkdtemp(prefix="omega-usb-", dir=output))
@@ -222,6 +364,7 @@ def run(camera: Camera, output: Path, *, frames=5, interval=10.0,
              "setup_errors": [], "cleanup_error": None}
     save_manifest(directory, state)
     opened = False
+    deadline = monotonic() + max_session_seconds
 
     try:
         for attempt in range(3):
@@ -247,6 +390,10 @@ def run(camera: Camera, output: Path, *, frames=5, interval=10.0,
         save_manifest(directory, state)
 
         for index in range(1, frames + 1):
+            if monotonic() >= deadline:
+                raise TimeoutError("Session deadline expired before shutter")
+            if camera.evidence != Simulator.evidence:
+                camera.ready()
             # Journal BEFORE shutter; a crash here is unresolved, never resumed.
             entry = {"index": index, "state": "shutter_pending", "remote": None,
                      "transfer_attempts": [], "sha256": None}
@@ -298,7 +445,11 @@ def run(camera: Camera, output: Path, *, frames=5, interval=10.0,
                     break
             except BaseException as exc:
                 entry["failed_from"] = entry["state"]
-                entry.update(state="unresolved", error=str(exc))
+                kind = ("shutter_uncertain" if isinstance(exc, ShutterUncertain)
+                        else "transfer_unavailable" if isinstance(exc, TransferUnavailable)
+                        else "shutter_or_file_uncertain" if entry["state"] == "shutter_pending"
+                        else "verification_or_publication_failed")
+                entry.update(state="unresolved", error=str(exc), failure_kind=kind)
                 raise
 
             if index < frames:

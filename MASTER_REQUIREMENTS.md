@@ -2231,4 +2231,14 @@ The ultimate objective is to extract the maximum scientifically defensible photo
 - Retry only the same known remote object within the existing session; never request replacement exposures automatically.
 - Start simulated and physically unverified; preserve factory protections, never invoke camera deletion, and maintain a minimum ten-second nominal cadence with a two-second post-transfer floor.
 
+## 75. USB capture reliability hardening
+
+- Use documented read-only gphoto2 calls to discover Sony USB capability without writing camera settings.
+- Distinguish connection, busy readiness, transfer failure and uncertain shutter states.
+- Bound setup and transfer attempts, check a session deadline before shutters and document uninterruptible native calls.
+- Validate capture journals and published file hashes and allow only verified local publication recovery.
+- Serialize native camera runs and never automatically repeat a shutter after an ambiguous result.
+- Reject stale simulated preview evidence and keep simulated controls separate from physical capability claims.
+
+
 END OF MASTER SPECIFICATION.

@@ -110,16 +110,21 @@ class OfflineUSBSession(Simulator):
         return super().download(remote, target)
 
 
-def adaptive_frame_count(previews: Iterable[Preview], *, max_frames: int = 5) -> int:
+def adaptive_frame_count(previews: Iterable[Preview], *, max_frames: int = 5,
+                         now: float | None = None, max_age_s: float = 1.0) -> int:
     """Choose a conservative burst length from recent, valid preview evidence."""
     samples = list(previews)
     if not 1 <= max_frames <= 5:
         raise ValueError("Burst limit must be within 1..5")
+    if not math.isfinite(max_age_s) or max_age_s <= 0:
+        raise ValueError("Preview age limit must be positive and finite")
     if len(samples) < 2 or any(not p.valid or not math.isfinite(p.motion_px)
                                or p.motion_px < 0 for p in samples):
         return 1
     if any(b.sequence <= a.sequence or b.timestamp <= a.timestamp
            for a, b in zip(samples, samples[1:])):
+        return 1
+    if now is not None and (not math.isfinite(now) or not 0 <= now - samples[-1].timestamp <= max_age_s):
         return 1
     motion = max(p.motion_px for p in samples[-3:])
     return min(max_frames, 5 if motion <= 0.5 else 3 if motion <= 1.5 else 1)
