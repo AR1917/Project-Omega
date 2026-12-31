@@ -1,0 +1,44 @@
+{
+  "n_cases": 100,
+  "physical_verified": false,
+  "models": {
+    "translation": {
+      "count": 25,
+      "failures": 0,
+      "failure_rate": 0.0,
+      "median_rms_px": 0.019458202102632716,
+      "mean_confidence": 0.9994085756076521,
+      "mean_overlap": 0.87890625,
+      "legacy_median_rms_px": 16.698380552428087
+    },
+    "similarity": {
+      "count": 25,
+      "failures": 0,
+      "failure_rate": 0.0,
+      "median_rms_px": 0.039947040812894644,
+      "mean_confidence": 0.943278678436692,
+      "mean_overlap": 0.83015625,
+      "legacy_median_rms_px": 36.890197258534876
+    },
+    "affine": {
+      "count": 25,
+      "failures": 0,
+      "failure_rate": 0.0,
+      "median_rms_px": 0.06630442814240181,
+      "mean_confidence": 0.9472494384894179,
+      "mean_overlap": 0.875625,
+      "legacy_median_rms_px": 26.53132956728535
+    },
+    "homography": {
+      "count": 25,
+      "failures": 0,
+      "failure_rate": 0.0,
+      "median_rms_px": 0.06299029962270444,
+      "mean_confidence": 0.950716870599427,
+      "mean_overlap": 0.86859375,
+      "legacy_median_rms_px": 21.995008600929797
+    }
+  },
+  "low_texture_rejected": true,
+  "repeating_pattern_handled": true
+}
