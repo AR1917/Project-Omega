@@ -34,9 +34,9 @@ public class CameraSession {
 
     private boolean authorizeRcShutter(String source) {
         if (rcSession == null) {
-            return true; // host unit tests without MainActivity wiring
+            return false;
         }
-        return rcSession.authorizeShutterBeforeCapture(source, true) > 0L;
+        return rcSession.authorizeShutterBeforeCapture(source, rcSession.isShutterArmed()) > 0L;
     }
 
     /** Current parameters: the Android part and Sony's extension on top of it. */

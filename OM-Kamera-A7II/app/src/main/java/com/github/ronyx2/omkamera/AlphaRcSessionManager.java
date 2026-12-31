@@ -205,6 +205,10 @@ public final class AlphaRcSessionManager {
         uiState = UiState.EXIT;
     }
 
+    public boolean isShutterArmed() {
+        return shutterArmed;
+    }
+
     public boolean isPreviewActive() {
         return previewActive;
     }

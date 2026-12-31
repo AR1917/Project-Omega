@@ -351,7 +351,7 @@ public final class AlphaReferenceSelector {
             anchors.add(new RankedAnchor(cand.index, true, score, normSharp, aniso, satFrac, coverage, border, reason));
         }
 
-        anchors.sort(new Comparator<RankedAnchor>() {
+        java.util.Collections.sort(anchors, new Comparator<RankedAnchor>() {
             @Override
             public int compare(RankedAnchor a, RankedAnchor b) {
                 if (a.accepted != b.accepted) {
