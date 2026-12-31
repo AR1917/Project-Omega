@@ -41,6 +41,18 @@ def validate_all(root=ROOT):
     if bench_base.exists():
         json.loads(bench_base.read_text())
 
+    hist_path = root / "BENCHMARK_HISTORY.json"
+    if hist_path.exists():
+        h = json.loads(hist_path.read_text())
+        if not isinstance(h.get("records"), list):
+            errors.append("BENCHMARK_HISTORY.json missing 'records' list")
+
+    fm_path = root / "FEATURE_MATRIX.json"
+    if fm_path.exists():
+        fm = json.loads(fm_path.read_text())
+        if not isinstance(fm, dict) or not fm:
+            errors.append("FEATURE_MATRIX.json must be a non-empty JSON object")
+
     pmca_path = root / "pmca-source.yaml"
     if not pmca_path.exists():
         errors.append("Missing pmca-source.yaml")

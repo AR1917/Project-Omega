@@ -29,6 +29,9 @@ def count_executed_passing_tests():
         )
     lines = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
     for line in reversed(lines):
+        s_m = re.search(r"(\d+)\s+skipped\b", line)
+        if s_m and int(s_m.group(1)) > 0:
+            raise RuntimeError(f"Silent test skips are forbidden by non-regression policy: {line}")
         m = re.search(r"(\d+)\s+passed\b", line)
         if m:
             return int(m.group(1))

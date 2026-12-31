@@ -136,12 +136,22 @@ public class DebugServer {
         return server == null ? -1 : server.getLocalPort();
     }
 
+    public synchronized void startLocalOnly(int port) {
+        startOnPort(port, true);
+    }
+
     synchronized void startOnPort(int port) {
+        startOnPort(port, false);
+    }
+
+    private synchronized void startOnPort(int port, boolean loopbackOnly) {
         if (server != null) {
             return;
         }
         try {
-            server = new ServerSocket(port);
+            server = loopbackOnly
+                    ? new ServerSocket(port, 50, java.net.InetAddress.getByName("127.0.0.1"))
+                    : new ServerSocket(port);
         } catch (Throwable t) {
             Log.error("debug server start", t);
             server = null;

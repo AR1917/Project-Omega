@@ -285,4 +285,14 @@ public class TiffOut {
         }
         return b.toByteArray();
     }
+
+    /** Write header/IFDs and image payload atomically via AlphaSafeWrite. */
+    public static void writeAtomic(java.io.File destination, byte[] headerAndIfds, byte[] imageData,
+                                   long headroomBytes) throws IOException {
+        if (headerAndIfds == null || imageData == null) {
+            throw new IllegalArgumentException("headerAndIfds and imageData required");
+        }
+        byte[] combined = concat(headerAndIfds, imageData);
+        AlphaSafeWrite.writeAtomic(destination, combined, headroomBytes);
+    }
 }
