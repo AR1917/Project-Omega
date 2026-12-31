@@ -1,0 +1,9 @@
+{
+  "seed": 404,
+  "physical_verified": false,
+  "false_rejection_rate": 0.05683813202247191,
+  "missed_motion_rate": 0.03511029411764706,
+  "bg_confidence_mean": 0.9079140424728394,
+  "anomaly_confidence_mean": 0.016043027862906456,
+  "occlusion_fraction": 0.006767290249433107
+}

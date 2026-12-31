@@ -521,3 +521,52 @@ def estimate_registration_auto(ref, src, *, model_hint=None):
             return res
     return None
 
+
+def estimate_local_displacement_and_masks(
+    ref,
+    src,
+    *,
+    fb_thresh_px=1.2,
+    motion_thresh_px=1.5,
+    weight_sigma_px=1.0,
+):
+    """Estimate dense local displacement, forward-backward occlusion, and motion/parallax masks from pixels."""
+    a_norm, b_norm = _prepare_reg_pair(ref, src)
+    if a_norm is None:
+        return None
+    u8_a = _to_u8(a_norm)
+    u8_b = _to_u8(b_norm)
+    flow_fwd = cv2.calcOpticalFlowFarneback(
+        u8_a, u8_b, None, pyr_scale=0.5, levels=3, winsize=15, iterations=3, poly_n=5, poly_sigma=1.2, flags=0
+    )
+    flow_bwd = cv2.calcOpticalFlowFarneback(
+        u8_b, u8_a, None, pyr_scale=0.5, levels=3, winsize=15, iterations=3, poly_n=5, poly_sigma=1.2, flags=0
+    )
+    fb_err = np.hypot(flow_fwd[..., 0] + flow_bwd[..., 0], flow_fwd[..., 1] + flow_bwd[..., 1])
+    occlusion_mask = fb_err > fb_thresh_px
+
+    # Robust global background displacement (median of non-occluded flow)
+    valid_bg = ~occlusion_mask
+    if int(valid_bg.sum()) < 16:
+        med_dx, med_dy = 0.0, 0.0
+    else:
+        med_dx = float(np.median(flow_fwd[..., 0][valid_bg]))
+        med_dy = float(np.median(flow_fwd[..., 1][valid_bg]))
+
+    local_dev = np.hypot(flow_fwd[..., 0] - med_dx, flow_fwd[..., 1] - med_dy)
+    motion_parallax_mask = (local_dev > motion_thresh_px) | occlusion_mask
+
+    confidence_weights = np.exp(-0.5 * (local_dev / max(weight_sigma_px, 1e-6)) ** 2)
+    confidence_weights[motion_parallax_mask] = 0.0
+
+    return {
+        "flow_fwd_xy": flow_fwd,
+        "fb_error_px": fb_err,
+        "global_shift_xy": (med_dx, med_dy),
+        "local_deviation_px": local_dev,
+        "occlusion_mask": occlusion_mask,
+        "motion_parallax_mask": motion_parallax_mask,
+        "confidence_weights": confidence_weights.astype(np.float32),
+    }
+
+
