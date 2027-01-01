@@ -37,6 +37,31 @@ public final class AlphaRcComputationalModesTest {
         if (tile[4] != 16383) {
             throw new AssertionError("Expected saturated center preserved");
         }
+
+        // 4. Affine CFA-safe resampling preserves Bayer phase
+        int affSample = AlphaRcComputationalModes.sampleCfaAffineSamePhase(
+                cfa, w, h, 2, 2, new double[]{1.0, 0.0, 0.5, 0.0, 1.0, 0.5});
+        if (affSample != 1000) {
+            throw new AssertionError("Expected affine CFA-safe R sample 1000, got " + affSample);
+        }
+
+        // 5. Adaptive fusion rejects motion outlier and averages static pixels
+        int[] f0 = new int[]{2000, 2000, 2000, 2000};
+        int[] f1 = new int[]{2020, 5000, 2020, 2020};
+        int[] fused = new int[4];
+        AlphaRcComputationalModes.fuseAdaptiveTile(new int[][]{f0, f1}, 2, 2, 512, 16383, 40.0, fused);
+        if (fused[1] != 2000) {
+            throw new AssertionError("Expected motion outlier rejected to 2000, got " + fused[1]);
+        }
+
+        // 6. Focus stacking picks sharpest frame
+        int[] blurry = new int[]{1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000};
+        int[] sharp = new int[]{1000, 1000, 1000, 1000, 2500, 1000, 1000, 1000, 1000};
+        int[] fOut = new int[9];
+        AlphaRcComputationalModes.fuseFocusTile(new int[][]{blurry, sharp}, 3, 3, fOut);
+        if (fOut[4] != 2500) {
+            throw new AssertionError("Expected focus stack to select sharp center 2500, got " + fOut[4]);
+        }
         System.out.println("AlphaRcComputationalModesTest passed");
     }
 }
