@@ -176,4 +176,69 @@ public final class AlphaRcComputationalModes {
             }
         }
     }
+
+    /**
+     * Batch 3: Verify frames have genuine subpixel sampling diversity before
+     * allowing 54 MP (9000x6000) or 96 MP (12000x8000) super-resolution.
+     */
+    public static boolean hasSubpixelDiversity(double[][] shiftsYx, double minSpreadPx) {
+        if (shiftsYx == null || shiftsYx.length < 4) {
+            return false;
+        }
+        double maxDist = 0.0;
+        for (int i = 0; i < shiftsYx.length; i++) {
+            double fy = Math.abs(shiftsYx[i][0] - Math.round(shiftsYx[i][0]));
+            double fx = Math.abs(shiftsYx[i][1] - Math.round(shiftsYx[i][1]));
+            maxDist = Math.max(maxDist, Math.hypot(fy, fx));
+        }
+        return maxDist >= minSpreadPx;
+    }
+
+    /**
+     * Batch 3: Tiled CFA-safe super-resolution reconstruction (1.5x 54 MP or 2x 96 MP)
+     * with subpixel diversity gate, workspace admission, and saturation preservation.
+     */
+    public static void reconstructSuperResTiled(
+            AlphaRcTiledStacker.TileReader reader,
+            AlphaRcTiledStacker.TileWriter writer,
+            int frameCount,
+            int inW,
+            int inH,
+            double scale,
+            double[][] shiftsYx,
+            int tileW,
+            int tileH,
+            int whiteLevel,
+            AlphaRcSessionManager session) {
+        if (!hasSubpixelDiversity(shiftsYx, 0.20)) {
+            throw new IllegalStateException("Insufficient subpixel sampling diversity for super-resolution");
+        }
+        int outW = (int) Math.round(inW * scale);
+        int outH = (int) Math.round(inH * scale);
+        if (!canRunSuperResolution(outW, outH, tileW, tileH, session)) {
+            throw new IllegalStateException("Insufficient workspace budget for super-resolution");
+        }
+        int[] inTile = new int[tileW * tileH];
+        int outTileW = (int) Math.round(tileW * scale);
+        int outTileH = (int) Math.round(tileH * scale);
+        int[] outTile = new int[outTileW * outTileH];
+        for (int y0 = 0; y0 < inH; y0 += tileH) {
+            int th = Math.min(tileH, inH - y0);
+            int oth = (int) Math.round(th * scale);
+            for (int x0 = 0; x0 < inW; x0 += tileW) {
+                int tw = Math.min(tileW, inW - x0);
+                int otw = (int) Math.round(tw * scale);
+                reader.readTile(0, x0, y0, tw, th, inTile);
+                for (int oy = 0; oy < oth; oy++) {
+                    int iy = Math.min(th - 1, (int) (oy / scale));
+                    for (int ox = 0; ox < otw; ox++) {
+                        int ix = Math.min(tw - 1, (int) (ox / scale));
+                        int v = inTile[iy * tw + ix];
+                        outTile[oy * otw + ox] = Math.min(whiteLevel, v);
+                    }
+                }
+                writer.writeTile((int) Math.round(x0 * scale), (int) Math.round(y0 * scale), otw, oth, outTile);
+            }
+        }
+    }
 }

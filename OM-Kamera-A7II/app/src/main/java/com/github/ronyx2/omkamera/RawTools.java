@@ -1244,4 +1244,31 @@ public final class RawTools {
             }
         }
     }
+
+    /** Batch 1: Production RAW adaptive fusion via AlphaRcComputationalModes. */
+    public static int[] combineAdaptiveRc(
+            int[][] frames, int width, int height, int blackLevel, int whiteLevel,
+            double motionSigma, AlphaRcSessionManager session) {
+        if (frames == null || frames.length < 2) {
+            throw new IllegalArgumentException("Need >= 2 frames");
+        }
+        long tileBytes = (long) width * (long) height * 4L;
+        if (session != null && !session.tryAllocateWorkspace(tileBytes)) {
+            throw new IllegalStateException("Insufficient workspace budget");
+        }
+        try {
+            int[] out = new int[width * height];
+            AlphaRcComputationalModes.fuseAdaptiveTile(frames, width, height, blackLevel, whiteLevel, motionSigma, out);
+            return out;
+        } finally {
+            if (session != null) {
+                session.releaseWorkspace(tileBytes);
+            }
+        }
+    }
+
+    /** Batch 2: Handheld CFA-safe affine resampling + optional deblurring. */
+    public static int sampleCfaSafe(int[] src, int width, int height, int dstY, int dstX, double[] affine2x3) {
+        return AlphaRcComputationalModes.sampleCfaAffineSamePhase(src, width, height, dstY, dstX, affine2x3);
+    }
 }
