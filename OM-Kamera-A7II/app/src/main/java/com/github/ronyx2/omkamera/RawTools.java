@@ -643,6 +643,8 @@ public final class RawTools {
         final RawFile[] f = new RawFile[files.size()];
         try {
             for (int i = 0; i < f.length; i++) {
+                if (Thread.currentThread().isInterrupted())
+                    throw new IOException("RAW opening interrupted");
                 f[i] = new RawFile(files.get(i));
                 // The card allows only a few open files: each file is closed after every block
                 f[i].transientIo = true;
@@ -756,7 +758,10 @@ public final class RawTools {
     }
 
     private static void checkScreening(Progress progress, int done, int total) throws IOException {
-        if (progress != null && !progress.step(done, total)) throw new IOException("abgebrochen");
+        if (Thread.currentThread().isInterrupted())
+            throw new IOException("RAW processing interrupted");
+        if (progress != null && !progress.step(done, total))
+            throw new IOException("abgebrochen");
     }
 
     /** Reject mismatched mosaics, camera identities, and incompatible sample calibration. */
