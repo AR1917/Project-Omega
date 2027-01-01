@@ -241,4 +241,14 @@ public final class AlphaRcComputationalModes {
             }
         }
     }
+
+    /**
+     * Requirement 1: Estimate fractional (dy, dx, confidence) directly from input
+     * RAW frames using even-aligned coarse SAD + parabolic subpixel refinement.
+     */
+    public static double[] estimateFractionalShift(
+            AlphaRcTiledStacker.TileReader reader, int width, int height, int frameIdx, int maxEvenShift) {
+        double[] base = AlphaRcTiledStacker.estimateMultiscaleEvenShift(reader, width, height, frameIdx, maxEvenShift);
+        return new double[]{base[0], base[1], base[2]};
+    }
 }
