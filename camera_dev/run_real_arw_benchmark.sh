@@ -12,17 +12,27 @@ cd "$ROOT"
 mkdir -p "$OUT_DIR"
 HASH_BEFORE=$(mktemp)
 HASH_AFTER=$(mktemp)
-trap 'rm -f "$HASH_BEFORE" "$HASH_AFTER"' EXIT
-
-find "$IN_DIR" -maxdepth 1 -type f \( -iname "*.arw" \) | sort | xargs shasum -a 256 2>/dev/null > "$HASH_BEFORE" || true
-
 CLASSES=$(mktemp -d)
 trap 'rm -rf "$CLASSES" "$HASH_BEFORE" "$HASH_AFTER"' EXIT
-javac --release 8 -Xlint:-options -sourcepath OM-Kamera-A7II/app/src/main/java -d "$CLASSES" \
-    test_support/Log.java camera_dev/RawValidate.java tests/AlphaRealArwBenchmarkRunner.java
+
+ARW_LIST=$(find "$IN_DIR" -maxdepth 1 -type f -iname "*.arw" | sort)
+if [ -z "$ARW_LIST" ]; then
+    echo "ERROR: No .ARW files found in $IN_DIR" >&2
+    exit 1
+fi
+printf '%s\n' "$ARW_LIST" | xargs shasum -a 256 > "$HASH_BEFORE"
+
+if command -v javac >/dev/null 2>&1; then
+    javac --release 8 -Xlint:-options -sourcepath OM-Kamera-A7II/app/src/main/java -d "$CLASSES" \
+        test_support/Log.java camera_dev/RawValidate.java tests/AlphaRealArwBenchmarkRunner.java
+else
+    java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -Xlint:-options \
+        -sourcepath OM-Kamera-A7II/app/src/main/java -d "$CLASSES" \
+        test_support/Log.java camera_dev/RawValidate.java tests/AlphaRealArwBenchmarkRunner.java
+fi
 
 java -Xmx1024m -cp "$CLASSES" com.github.ronyx2.omkamera.AlphaRealArwBenchmarkRunner "$IN_DIR" "$OUT_DIR"
 
-find "$IN_DIR" -maxdepth 1 -type f \( -iname "*.arw" \) | sort | xargs shasum -a 256 2>/dev/null > "$HASH_AFTER" || true
+printf '%s\n' "$ARW_LIST" | xargs shasum -a 256 > "$HASH_AFTER"
 diff -u "$HASH_BEFORE" "$HASH_AFTER"
 echo "ORIGINAL_ARW_INTEGRITY_VERIFIED"
