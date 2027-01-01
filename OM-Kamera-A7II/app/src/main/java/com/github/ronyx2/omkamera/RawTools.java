@@ -892,6 +892,7 @@ public final class RawTools {
         private long readMs, mixMs;
 
         private void loadBand(int y0) throws IOException {
+            checkFusionCancellation();
             int n = Math.min(band, f[0].height - y0);
             int len = n * w;
             long t0 = System.currentTimeMillis();
@@ -970,7 +971,14 @@ public final class RawTools {
             }
         }
 
+        private static void checkFusionCancellation() throws IOException {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new IOException("RAW fusion interrupted");
+            }
+        }
+
         private void addAlignedBand(int frame, int y0, int n) throws IOException {
+            checkFusionCancellation();
             int rows = guardBottom - guardTop;
             int start = Math.max(y0, top);
             int end = Math.min(y0 + n, bottom);
@@ -996,6 +1004,7 @@ public final class RawTools {
             int columns = (right - left + 15) / 16;
             int groups = (rows + 1) / 2;
             for (int group = 0; group < groups; group++) {
+                checkFusionCancellation();
                 for (int tile = 0; tile < columns; tile++) {
                     int x = left + tile * 16, stop = Math.min(right, x + 16);
                     int suspect = -1;
