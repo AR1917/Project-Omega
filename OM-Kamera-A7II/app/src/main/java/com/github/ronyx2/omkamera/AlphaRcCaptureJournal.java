@@ -25,6 +25,16 @@ public final class AlphaRcCaptureJournal {
     }
 
     public synchronized boolean hasUnresolvedCapture() {
+        File parent = marker.getParentFile();
+        if (parent == null || !parent.isDirectory()
+                || !parent.canRead() || !parent.canWrite()) {
+            return true;
+        }
+        String[] entries = parent.list();
+        if (entries == null) return true;
+        for (String entry : entries) {
+            if (marker.getName().equals(entry)) return true;
+        }
         return marker.exists();
     }
 

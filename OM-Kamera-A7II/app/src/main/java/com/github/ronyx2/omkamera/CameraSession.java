@@ -1184,11 +1184,18 @@ public class CameraSession {
         try {
             cameraEx.setStoreImageCompleteListener(new CameraEx.StoreImageCompleteListener() {
                 @Override
-                public void onDone(int status, final CameraEx.StoreImageInfo info, CameraEx ex) {
+                public void onDone(final int status, final CameraEx.StoreImageInfo info, final CameraEx ex) {
+                    if (ex == null || ex != cameraEx) return;
                     post(new Runnable() {
                         @Override
                         public void run() {
-                            listener.onStored(info != null ? info.DirectoryName + "/" + info.FileName : "?");
+                            if (ex != cameraEx || cameraEx == null) return;
+                            if (OMEGA_PREVIEW_ONLY) return;
+                            if (status != 0 || info == null) {
+                                if (rcSession != null) rcSession.markUncertain();
+                                return;
+                            }
+                            listener.onStored(info.DirectoryName + "/" + info.FileName);
                         }
                     });
                 }

@@ -38,6 +38,18 @@ public final class AlphaRcSessionManager {
             new java.util.HashSet<Integer>();
     private boolean captureUncertain = false;
     private AlphaRcCaptureJournal persistentJournal;
+    private boolean persistentJournalRequired = false;
+
+    public synchronized void requirePersistentJournal() {
+        persistentJournalRequired = true;
+    }
+
+    public synchronized boolean isCaptureBlocked() {
+        return captureUncertain
+                || (persistentJournalRequired && persistentJournal == null)
+                || (persistentJournal != null
+                    && persistentJournal.hasUnresolvedCapture());
+    }
     private int shutterCount = 0;
     private long nextTxId = 1L;
     private long activeTxId = -1L;
@@ -124,7 +136,7 @@ public final class AlphaRcSessionManager {
         if (frameCount < MIN_RC_BURST_FRAMES || frameCount > MAX_RC_BURST_FRAMES) {
             return false;
         }
-        if (captureUncertain || batteryPercent < 15
+        if (isCaptureBlocked() || batteryPercent < 15
                 || batteryPercent > 100
                 || requiredBytes <= 0L
                 || freeCardBytes < requiredBytes || cameraBusy) {
@@ -135,7 +147,7 @@ public final class AlphaRcSessionManager {
 
     /** Task 1: Explicit pre-shutter authorization with unique txId and outstanding-request rejection. */
     public synchronized long authorizeShutterBeforeCapture(String source, boolean explicitUserAction) {
-        if (captureUncertain || !explicitUserAction || !previewActive || uiState != UiState.PREVIEW || activeTxId != -1L) {
+        if (isCaptureBlocked() || !explicitUserAction || !previewActive || uiState != UiState.PREVIEW || activeTxId != -1L) {
             return -1L;
         }
         long txId = nextTxId++;

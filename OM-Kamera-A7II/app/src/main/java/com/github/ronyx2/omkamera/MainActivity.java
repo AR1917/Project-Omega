@@ -141,6 +141,16 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
             return;
         }
         Log.init();
+        rcSession.requirePersistentJournal();
+        try {
+            rcSession.attachJournal(
+                    new AlphaRcCaptureJournal(getFilesDir()));
+            if (rcSession.isCaptureBlocked()) {
+                Log.info("OMEGA: unresolved capture; capture locked");
+            }
+        } catch (Exception e) {
+            Log.error("OMEGA: persistent journal unavailable", e);
+        }
         Log.info(AlphaNativeProbe.report(getClassLoader()));
 
         FrameLayout root = new FrameLayout(this);
