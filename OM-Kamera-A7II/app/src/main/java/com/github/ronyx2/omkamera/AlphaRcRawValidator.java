@@ -30,15 +30,21 @@ public final class AlphaRcRawValidator {
             if (!"SONY".equalsIgnoreCase(raw.make)
                     || !"ILCE-7M2".equalsIgnoreCase(raw.model)
                     || raw.width <= 0
-                    || raw.height <= 0) {
+                    || raw.height <= 0
+                    || raw.width > 8192
+                    || raw.height > 8192
+                    || (long) raw.width * raw.height > 40000000L) {
                 return false;
             }
 
             int[] row = new int[raw.width];
 
-            raw.readBand(0, 1, row);
-            raw.readBand(raw.height / 2, 1, row);
-            raw.readBand(raw.height - 1, 1, row);
+            for (int y = 0; y < raw.height; y++) {
+                if (Thread.currentThread().isInterrupted()) {
+                    return false;
+                }
+                raw.readBand(y, 1, row);
+            }
 
             return file.length() == originalLength
                     && file.lastModified() == originalModified;

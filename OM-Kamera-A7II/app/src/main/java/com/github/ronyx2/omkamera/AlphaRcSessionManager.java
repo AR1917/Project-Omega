@@ -174,7 +174,12 @@ public final class AlphaRcSessionManager {
     }
 
     public synchronized boolean isShutterAuthorized(long txId) {
-        return txId > 0L && txId == activeTxId && journalState == JournalState.SHUTTER_REQUESTED;
+        return !captureUncertain
+                && previewActive
+                && uiState == UiState.PREVIEW
+                && txId > 0L
+                && txId == activeTxId
+                && journalState == JournalState.SHUTTER_REQUESTED;
     }
 
     /** Task 1: Validate actual file existence, non-empty size, and valid extension (never "?"). */
