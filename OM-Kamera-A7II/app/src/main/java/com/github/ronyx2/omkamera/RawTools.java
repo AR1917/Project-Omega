@@ -1271,4 +1271,26 @@ public final class RawTools {
     public static int sampleCfaSafe(int[] src, int width, int height, int dstY, int dstX, double[] affine2x3) {
         return AlphaRcComputationalModes.sampleCfaAffineSamePhase(src, width, height, dstY, dstX, affine2x3);
     }
+
+    /** End-to-end production adapter: combineAdaptiveRc -> RawTools.Rows -> writeTiff. */
+    public static void writeAdaptiveRcTiff(
+            File outTiff,
+            final RawFile meta,
+            final int[][] frames,
+            int blackLevel,
+            int whiteLevel,
+            double motionSigma,
+            AlphaRcSessionManager session) throws IOException {
+        final int width = meta.width;
+        final int height = meta.height;
+        final int[] fused = combineAdaptiveRc(frames, width, height, blackLevel, whiteLevel, motionSigma, session);
+        Rows rows = new Rows() {
+            @Override public RawFile meta() { return meta; }
+            @Override public void row(int y, int[] out) {
+                System.arraycopy(fused, y * width, out, 0, width);
+            }
+            @Override public void close() {}
+        };
+        writeTiff(outTiff, rows, null, "OM-Kamera RC1", null);
+    }
 }
