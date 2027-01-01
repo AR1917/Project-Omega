@@ -25,6 +25,20 @@ import java.util.Map;
  * All callbacks are delivered on the main thread.
  */
 public class CameraSession {
+    private static final boolean OMEGA_PREVIEW_ONLY = true;
+
+    private AlphaRcSessionManager rcSession;
+
+    public void setRcSessionManager(AlphaRcSessionManager rcSession) {
+        this.rcSession = rcSession;
+    }
+
+    private boolean authorizeRcShutter(String source) {
+        if (rcSession == null) {
+            return false;
+        }
+        return rcSession.authorizeShutterBeforeCapture(source, rcSession.isShutterArmed()) > 0L;
+    }
 
     /** Current parameters: the Android part and Sony's extension on top of it. */
     public static final class Params {
@@ -238,6 +252,9 @@ public class CameraSession {
     }
 
     public void open() {
+        // OMEGA_LIFECYCLE_HARDENED
+        try {
+
         if (cameraEx != null) {
             return;
         }
@@ -257,6 +274,16 @@ public class CameraSession {
             setHistogramEnabled(true);
         }
         handler.postDelayed(poll, 1500);
+        } catch (Throwable failure) {
+            try {
+                close();
+            } catch (Throwable cleanup) {
+                Log.error("Initialization rollback", cleanup);
+            }
+            throw new IllegalStateException(
+                "Camera initialization failed", failure);
+        }
+
     }
 
     // ---- live view histogram (computed by the camera's image processor) ----
@@ -859,12 +886,17 @@ public class CameraSession {
 
     /** One picture without self-timer, for sequences run by the app */
     public boolean captureSingle() {
+        if (OMEGA_PREVIEW_ONLY) return false;
         if (cameraEx == null || capturing) {
             return false;
         }
         alphaAfRequest.cancel();
         capturing = true;
         burstCapture = false;
+        if (!authorizeRcShutter("sequence")) {
+            capturing = false;
+            return false;
+        }
         try {
             shutterGate.arm();
             cameraEx.burstableTakePicture();
@@ -880,12 +912,17 @@ public class CameraSession {
 
     /** Opens the shutter in BULB; it stays open until {@link #stopBulb()} */
     public boolean startBulb() {
+        if (OMEGA_PREVIEW_ONLY) return false;
         if (cameraEx == null || capturing || !isBulb()) {
             return false;
         }
         alphaAfRequest.cancel();
         capturing = true;
         burstCapture = true;
+        if (!authorizeRcShutter("bulb")) {
+            capturing = false;
+            return false;
+        }
         try {
             shutterGate.arm();
             cameraEx.burstableTakePicture();
@@ -937,6 +974,10 @@ public class CameraSession {
     }
 
     public void driveFocus(final int steps, final boolean far, final ShiftResult result) {
+        if (OMEGA_PREVIEW_ONLY) {
+            if (result != null) result.done(null);
+            return;
+        }
         final int[] left = {steps};
         final int before = focusPos;
         final Runnable[] step = new Runnable[1];
@@ -1143,11 +1184,18 @@ public class CameraSession {
         try {
             cameraEx.setStoreImageCompleteListener(new CameraEx.StoreImageCompleteListener() {
                 @Override
-                public void onDone(int status, final CameraEx.StoreImageInfo info, CameraEx ex) {
+                public void onDone(final int status, final CameraEx.StoreImageInfo info, final CameraEx ex) {
+                    if (ex == null || ex != cameraEx) return;
                     post(new Runnable() {
                         @Override
                         public void run() {
-                            listener.onStored(info != null ? info.DirectoryName + "/" + info.FileName : "?");
+                            if (ex != cameraEx || cameraEx == null) return;
+                            if (OMEGA_PREVIEW_ONLY) return;
+                            if (status != 0 || info == null) {
+                                if (rcSession != null) rcSession.markUncertain();
+                                return;
+                            }
+                            listener.onStored(info.DirectoryName + "/" + info.FileName);
                         }
                     });
                 }
@@ -1341,6 +1389,7 @@ public class CameraSession {
      *               false: the app starts AF and capture itself
      */
     public void startPreview(SurfaceHolder holder, boolean direct) {
+        if (OMEGA_PREVIEW_ONLY) direct = false;
         directShutter = direct;
         if (camera == null || previewRunning) {
             return;
@@ -1377,6 +1426,7 @@ public class CameraSession {
 
     /** Half press: start the autofocus. The result arrives through the AF listener. */
     public void startFocus() {
+        if (OMEGA_PREVIEW_ONLY) return;
         if (camera == null || focusing || capturing) {
             return;
         }
@@ -1420,6 +1470,7 @@ public class CameraSession {
 
     /** Full press: take a picture (or start a burst while the button is held). */
     public void capture(boolean burst) {
+        if (OMEGA_PREVIEW_ONLY) return;
         if (cameraEx == null || capturing) {
             return;
         }
@@ -1442,6 +1493,11 @@ public class CameraSession {
         if (timer > 0) {
             // The camera counts down itself (lamp and beeps) and reports the exposure via onShutter
             burstCapture = false;
+            if (!authorizeRcShutter("native_self_timer")) {
+                capturing = false;
+                selfTimerEnd = 0;
+                return;
+            }
             try {
                 shutterGate.arm();
                 cameraEx.startSelfTimerShutter();
@@ -1453,6 +1509,10 @@ public class CameraSession {
                 selfTimerEnd = 0;
                 Log.error("startSelfTimerShutter", t);
             }
+            return;
+        }
+        if (!authorizeRcShutter("capture")) {
+            capturing = false;
             return;
         }
         try {
@@ -1498,6 +1558,7 @@ public class CameraSession {
         appTimerTick=null;
     }
     private void startAppTimerTick(){
+        if (OMEGA_PREVIEW_ONLY) return;
         clearAppTimerTick();
         final long token=appTimerGate.start();
         appTimerTick = new Runnable() {
@@ -1512,6 +1573,10 @@ public class CameraSession {
                 appTimerTick=null;
                 selfTimerEnd = 0;
                 appTimerRunning = false;
+                if (!authorizeRcShutter("self_timer")) {
+                    capturing = false;
+                    return;
+                }
                 try {
                     shutterGate.arm();
                     cameraEx.burstableTakePicture();
@@ -1615,20 +1680,26 @@ public class CameraSession {
     }
 
     public void close() {
-        capabilities.close();
-        shutterGate.clear();
-        clearAppTimerTick();
+        try { capabilities.close(); } catch (Throwable t) { Log.error("Cleanup operation", t); }
+        try { shutterGate.clear(); } catch (Throwable t) { Log.error("Cleanup operation", t); }
+        try { clearAppTimerTick(); } catch (Throwable t) { Log.error("Cleanup operation", t); }
         selfTimerEnd=0;
         appTimerRunning=false;
-        portraitState.stop();
-        alphaAfRequest.cancel();
+        try { portraitState.stop(); } catch (Throwable t) { Log.error("Cleanup operation", t); }
+        try { alphaAfRequest.cancel(); } catch (Throwable t) { Log.error("Cleanup operation", t); }
         if (cameraEx == null) {
             return;
         }
         Log.info("close camera");
+        try {
+            cameraEx.setPreviewAnalizeListener(null);
+        } catch (Throwable t) {
+            Log.error("Histogram detach", t);
+        }
+
         try { cameraEx.setFaceDetectionListener(null); } catch (Throwable t) { Log.error("portrait detach",t); }
-        handler.removeCallbacks(poll);
-        liveView.stop();
+        try { handler.removeCallbacks(poll); } catch (Throwable t) { Log.error("Cleanup operation", t); }
+        try { liveView.stop(); } catch (Throwable t) { Log.error("Cleanup operation", t); }
         try {
             if (previewRunning) {
                 camera.stopPreview();
@@ -1651,7 +1722,7 @@ public class CameraSession {
         }
         previewRunning = false;
         focusing = false;
-        shutterGate.clear();
+        try { shutterGate.clear(); } catch (Throwable t) { Log.error("Cleanup operation", t); }
         capturing = false;
         focusFrames = new ArrayList<FocusFrame>();
         focusFramesKey = null;

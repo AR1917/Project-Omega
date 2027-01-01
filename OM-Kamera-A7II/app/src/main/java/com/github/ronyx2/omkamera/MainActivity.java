@@ -72,6 +72,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
     private final AlphaWheelGuard wheelGuard = new AlphaWheelGuard();
     private final AlphaApiGuard apiGuard = new AlphaApiGuard(false, 60, 1000L);
     private final AlphaRingLog ringLog = new AlphaRingLog(128);
+    private final AlphaRcSessionManager rcSession = new AlphaRcSessionManager();
     /** Last auto power off state sent to the camera, null = not sent yet */
     private Boolean apoState;
 
@@ -140,6 +141,16 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
             return;
         }
         Log.init();
+        rcSession.requirePersistentJournal();
+        try {
+            rcSession.attachJournal(
+                    new AlphaRcCaptureJournal(getFilesDir()));
+            if (rcSession.isCaptureBlocked()) {
+                Log.info("OMEGA: unresolved capture; capture locked");
+            }
+        } catch (Exception e) {
+            Log.error("OMEGA: persistent journal unavailable", e);
+        }
         Log.info(AlphaNativeProbe.report(getClassLoader()));
 
         FrameLayout root = new FrameLayout(this);
@@ -228,9 +239,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
             @Override
             public void onWritingChanged(boolean writing) {
                 ui.setWriting(writing);
-                if (!writing && processor != null) {
-                    processor.onCardWritten(ui.autoExport());
-                }
+                // Automatic processing disabled pending RAW validation.
             }
         });
         processor = new Processor(new Processor.Host() {
@@ -392,6 +401,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
         super.onResume();
         if (session == null) return;
         Log.info("onResume");
+        rcSession.startupPreviewOnly();
+        session.setRcSessionManager(rcSession);
         SonySystem.notifyAppInfo(this, ui.resumePlay());
         Log.info("app info, Wiedergabe-Taste zurück in die App: " + ui.resumePlay());
         lastActivity = SystemClock.uptimeMillis();
@@ -412,48 +423,57 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
         // Follow the mode dial position the camera had when the app started
         int dial = ModeDial.position();
         if (dial > 0) {
-            ui.onModeDial(dial);
+            // Disabled for initial validation: ui.onModeDial(dial);
         }
-        restoreDrive();
-        ui.applyManualLens();
+        // Disabled for initial validation: restoreDrive();
+        // Disabled for initial validation: ui.applyManualLens();
         registerReceiver(batteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         applyNetwork();
         applyDisplay();
-        autoIso.apply();
-        clock.start();
-        ftp.start();
+        // Disabled for initial validation: autoIso.apply();
+        // Clock sync disabled.
+        // FTP disabled.
         handler.post(cardTick);
         redraw();
     }
 
     @Override
     protected void onPause() {
-        if (session == null) { super.onPause(); return; }
-        Log.info("onPause");
-        AppListReceiver.markLeft(this);
         try {
-            unregisterReceiver(batteryReceiver);
-        } catch (Throwable ignored) {
+            if (session != null) {
+                try { rcSession.closeSafely(); }
+                catch (Throwable t) { Log.error("RC close", t); }
+
+                try { sequencer.stop("App closed"); }
+                catch (Throwable t) { Log.error("Sequence stop", t); }
+
+                try { AppListReceiver.markLeft(this); }
+                catch (Throwable t) { Log.error("App exit", t); }
+                try {
+                    unregisterReceiver(batteryReceiver);
+                } catch (Throwable ignored) {}
+                handler.removeCallbacks(networkTick);
+                handler.removeCallbacks(standbyTick);
+                handler.removeCallbacks(cardTick);
+                try { stopLevel(); } catch (Throwable ignored) {}
+                try { liveAnalysis.stop(); } catch (Throwable ignored) {}
+                try { autoIso.stop(); } catch (Throwable ignored) {}
+                try { clock.stop(); } catch (Throwable ignored) {}
+                try { ftp.stop(); } catch (Throwable ignored) {}
+                try { debugServer.stop(); } catch (Throwable ignored) {}
+                try { writeMonitor.reset(); } catch (Throwable ignored) {}
+            }
+        } finally {
+            try {
+                if (session != null) session.close();
+            } finally {
+                try { focusBeep.release(); } catch (Throwable ignored) {}
+                try {
+                    SonySystem.setAutoPowerOff(this, true);
+                } catch (Throwable ignored) {}
+                super.onPause();
+            }
         }
-        handler.removeCallbacks(networkTick);
-        handler.removeCallbacks(standbyTick);
-        handler.removeCallbacks(cardTick);
-        stopLevel();
-        liveAnalysis.stop();
-        autoIso.stop();
-        clock.stop();
-        ftp.stop();
-        sequencer.stop("abgebrochen (App beendet)");
-        SonySystem.setAutoPowerOff(this, true);
-        debugServer.stop();
-        if (ui.wifiEnabled()) {
-            // The camera's own interface expects WLAN to be off
-            network.setEnabled(false);
-        }
-        writeMonitor.reset();
-        session.close();
-        focusBeep.release();
-        super.onPause();
     }
 
     // ---- surface ----
@@ -480,7 +500,17 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (omegaPreviewOnly()) {
+            Keys.Key previewKey = Keys.map(event);
+            if (previewKey == Keys.Key.MENU ||
+                previewKey == Keys.Key.BACK) {
+                finish();
+            }
+            return true;
+        }
+
         Keys.Key key = Keys.map(event);
+        rcSession.handleKeyEvent(omegaSessionKey(event), true, event.getRepeatCount() > 0);
         lastActivity = SystemClock.uptimeMillis();
         if (apoState != null && apoState && ui.standbyMinutes() > 0) {
             applyStandby();
@@ -567,7 +597,12 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
 
     @Override
     public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (omegaPreviewOnly()) {
+            return true;
+        }
+
         Keys.Key key = Keys.map(event);
+        rcSession.handleKeyEvent(omegaSessionKey(event), false, false);
         if (KeyFunctions.assignable(key)) {
             ui.onKeyRelease(key);
         }
@@ -588,6 +623,27 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
             return super.onKeyUp(keyCode, event);
         }
         // Key up of keys handled on key down must not reach the system (e.g. MENU would close the app)
+        return true;
+    }
+
+
+
+    private int omegaSessionKey(KeyEvent event) {
+        switch (Keys.map(event)) {
+            case MENU:
+                return AlphaRcSessionManager.KEY_MENU;
+            case BACK:
+                return AlphaRcSessionManager.KEY_BACK;
+            case SHUTTER_HALF:
+                return AlphaRcSessionManager.KEY_SHUTTER_HALF;
+            case SHUTTER_FULL:
+                return AlphaRcSessionManager.KEY_SHUTTER_FULL;
+            default:
+                return -1;
+        }
+    }
+
+    private boolean omegaPreviewOnly() {
         return true;
     }
 
@@ -650,6 +706,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
     @Override
     public void onStored(String file) {
         Log.info("stored " + file);
+        rcSession.markWriteObserved(file);
         writeMonitor.onStored();
     }
 
@@ -657,16 +714,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Ca
 
     @Override
     public void applyNetwork() {
-        network.setEnabled(ui.wifiEnabled());
-        if (ui.debugEnabled()) {
-            debugServer.start();
-        } else {
-            debugServer.stop();
-        }
         handler.removeCallbacks(networkTick);
-        if (ui.wifiEnabled()) {
-            handler.postDelayed(networkTick, 2000);
-        }
+        debugServer.stop();
     }
 
     @Override

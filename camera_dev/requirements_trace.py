@@ -37,6 +37,8 @@ IMPLEMENTATION = {
     68: ('SPRINT23_CHECKPOINT.json', ''),
     69: ('NEXT_TASK.md', ''),
     70: ('camera_dev/development.py', 'camera_dev/test_development.py'),
+    74: ('camera_dev/omega_usb_capture.py', 'camera_dev/test_omega_usb_capture.py'),
+    75: ('camera_dev/omega_usb_capture.py', 'camera_dev/test_omega_usb_capture.py'),
 }
 POLICY = {1, 2, 3, 57, 58, 62, 63, 64, 65, 66, 67, 69, 70, 71, 72, 73}
 
@@ -67,7 +69,12 @@ def collect():
         implementation, tests = IMPLEMENTATION.get(section, ('', ''))
         # Section evidence is relevant context, never proof of a specific feature.
         status = 'policy recorded' if section in POLICY else 'unassessed' if implementation else 'planned'
-        if section == 11 and 'DSC00627.ARW' in item:
+        if section in (74, 75):
+            status = 'host_contract, physical_verified=false'
+            if section == 75 and item.startswith('Reject stale simulated preview'):
+                implementation, tests = ('camera_dev/omega_usb_offline.py',
+                                         'camera_dev/test_omega_usb_offline.py')
+        elif section == 11 and 'DSC00627.ARW' in item:
             status = 'blocked, fixture missing'
         elif section == 11 and 'DSC00628.ARW' in item:
             status = 'decoder parity verified, other checks open'

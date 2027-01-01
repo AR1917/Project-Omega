@@ -2,7 +2,7 @@ package com.github.ronyx2.omkamera;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
+import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -127,7 +127,7 @@ public final class AlphaBurstScheduler {
         }
 
         public void commitAtomic(File destination, long headroomBytes) throws IOException {
-            byte[] payload = toJson().getBytes(StandardCharsets.UTF_8);
+            byte[] payload = toJson().getBytes(Charset.forName("UTF-8"));
             AlphaSafeWrite.writeAtomic(destination, payload, headroomBytes);
         }
     }

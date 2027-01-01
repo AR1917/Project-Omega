@@ -307,3 +307,266 @@ def aperture_compatible(aperture_a, aperture_b, *, rel_tol=0.02):
     if not (np.isfinite(aperture_a) and np.isfinite(aperture_b) and aperture_a > 0 and aperture_b > 0):
         return False
     return abs(aperture_a - aperture_b) <= max(aperture_a, aperture_b) * rel_tol
+
+
+# ---------------------------------------------------------------------------
+# End-to-end pixel-based registration (Sprint 3)
+# ---------------------------------------------------------------------------
+
+def _prepare_reg_pair(ref, src):
+    a = np.asarray(ref, dtype=np.float32)
+    b = np.asarray(src, dtype=np.float32)
+    if a.ndim != 2 or b.ndim != 2 or a.shape != b.shape or min(a.shape) < 32:
+        raise ValueError("Expected equal-sized 2D arrays with min side >= 32")
+    if not (np.isfinite(a).all() and np.isfinite(b).all()):
+        raise ValueError("Input arrays contain non-finite values")
+    a_std = float(a.std())
+    b_std = float(b.std())
+    if a_std < 1e-5 or b_std < 1e-5:
+        return None, None
+    a_norm = (a - float(a.mean())) / a_std
+    b_norm = (b - float(b.mean())) / b_std
+    return a_norm, b_norm
+
+
+def _to_u8(img_norm):
+    clipped = np.clip(img_norm * 40.0 + 128.0, 0.0, 255.0)
+    return clipped.astype(np.uint8)
+
+
+def _overlap_fraction(shape, H_3x3):
+    h, w = shape
+    xs = np.linspace(0, w - 1, 16)
+    ys = np.linspace(0, h - 1, 16)
+    gx, gy = np.meshgrid(xs, ys)
+    pts = np.stack([gx.ravel(), gy.ravel(), np.ones(gx.size)], axis=0)
+    warped = H_3x3 @ pts
+    denom = warped[2, :]
+    if np.any(np.abs(denom) < 1e-6):
+        return 0.0
+    wx = warped[0, :] / denom
+    wy = warped[1, :] / denom
+    inside = (wx >= 0.0) & (wx <= w - 1.0) & (wy >= 0.0) & (wy <= h - 1.0)
+    return float(inside.mean())
+
+
+def _match_features(ref_norm, src_norm, *, max_features=800):
+    u8_ref = _to_u8(ref_norm)
+    u8_src = _to_u8(src_norm)
+    detector = cv2.AKAZE_create()
+    kp1, des1 = detector.detectAndCompute(u8_ref, None)
+    kp2, des2 = detector.detectAndCompute(u8_src, None)
+    if des1 is None or des2 is None or len(kp1) < 8 or len(kp2) < 8:
+        orb = cv2.ORB_create(nfeatures=max_features)
+        kp1, des1 = orb.detectAndCompute(u8_ref, None)
+        kp2, des2 = orb.detectAndCompute(u8_src, None)
+    if des1 is None or des2 is None or len(kp1) < 6 or len(kp2) < 6:
+        return None, None
+    bf = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=False)
+    matches = bf.knnMatch(des1, des2, k=2)
+    good = []
+    for pair in matches:
+        if len(pair) == 2 and pair[0].distance < 0.78 * pair[1].distance:
+            good.append(pair[0])
+    if len(good) < 6:
+        return None, None
+    pts_ref = np.float32([kp1[m.queryIdx].pt for m in good]).reshape(-1, 1, 2)
+    pts_src = np.float32([kp2[m.trainIdx].pt for m in good]).reshape(-1, 1, 2)
+    return pts_ref, pts_src
+
+
+def estimate_translation_from_pixels(ref, src, *, max_shift=48.0, min_response=0.05):
+    """Estimate 2D translation (src -> ref) directly from pixels."""
+    a_norm, b_norm = _prepare_reg_pair(ref, src)
+    if a_norm is None:
+        return None
+    fb = forward_backward_translation_error(a_norm, b_norm)
+    if fb is None:
+        return None
+    dy, dx = fb["fwd_yx"]
+    if max(abs(dy), abs(dx)) > max_shift:
+        return None
+    warp = np.array([[1.0, 0.0, dx], [0.0, 1.0, dy]], dtype=np.float32)
+    criteria = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 40, 1e-4)
+    try:
+        cc, warp = cv2.findTransformECC(a_norm, b_norm, warp, cv2.MOTION_TRANSLATION, criteria)
+        dx, dy = -float(warp[0, 2]), -float(warp[1, 2])
+    except cv2.error:
+        cc = float(fb["fwd_response"])
+    H = np.array([[1.0, 0.0, dx], [0.0, 1.0, dy], [0.0, 0.0, 1.0]], dtype=np.float64)
+    conf = translation_confidence(max(float(cc), fb["fwd_response"]), fb["fb_error_px"], min_response=min_response)
+    return {
+        "model": "translation",
+        "matrix": H,
+        "shift_yx": (float(dy), float(dx)),
+        "confidence": float(conf),
+        "fb_error_px": float(fb["fb_error_px"]),
+        "overlap_fraction": _overlap_fraction(a_norm.shape, H),
+    }
+
+
+def estimate_similarity_from_pixels(ref, src, *, min_inliers=6):
+    """Estimate 2D similarity (scale, rotation, translation) directly from pixels."""
+    a_norm, b_norm = _prepare_reg_pair(ref, src)
+    if a_norm is None:
+        return None
+    pts_ref, pts_src = _match_features(a_norm, b_norm)
+    if pts_ref is None:
+        return None
+    M, inliers = cv2.estimateAffinePartial2D(
+        pts_src, pts_ref, method=cv2.RANSAC, ransacReprojThreshold=3.0, maxIters=2000
+    )
+    if M is None or inliers is None or int(inliers.sum()) < min_inliers:
+        return None
+    try:
+        info = decompose_similarity(M)
+    except ValueError:
+        return None
+    if not validate_similarity_bounds(M, min_scale=0.70, max_scale=1.40, max_angle_deg=25.0):
+        return None
+    cc = float(inliers.sum()) / max(len(pts_ref), 1)
+    H = np.vstack([M.astype(np.float64), [0.0, 0.0, 1.0]])
+    return {
+        "model": "similarity",
+        "matrix": H,
+        "scale": float(info["scale"]),
+        "angle_deg": float(info["angle_deg"]),
+        "shift_yx": info["translation_yx"],
+        "inliers": int(inliers.sum()),
+        "confidence": float(np.clip(cc, 0.0, 1.0)),
+        "overlap_fraction": _overlap_fraction(a_norm.shape, H),
+    }
+
+
+def estimate_affine_from_pixels(ref, src, *, min_inliers=8):
+    """Estimate 2D affine transformation directly from pixels."""
+    a_norm, b_norm = _prepare_reg_pair(ref, src)
+    if a_norm is None:
+        return None
+    pts_ref, pts_src = _match_features(a_norm, b_norm)
+    if pts_ref is None:
+        return None
+    M, inliers = cv2.estimateAffine2D(
+        pts_src, pts_ref, method=cv2.RANSAC, ransacReprojThreshold=3.0, maxIters=2000
+    )
+    if M is None or inliers is None or int(inliers.sum()) < min_inliers:
+        return None
+    det = float(M[0, 0] * M[1, 1] - M[0, 1] * M[1, 0])
+    if det <= 0.2 or det >= 5.0:
+        return None
+    cc = float(inliers.sum()) / max(len(pts_ref), 1)
+    H = np.vstack([M.astype(np.float64), [0.0, 0.0, 1.0]])
+    return {
+        "model": "affine",
+        "matrix": H,
+        "inliers": int(inliers.sum()),
+        "confidence": float(np.clip(cc, 0.0, 1.0)),
+        "overlap_fraction": _overlap_fraction(a_norm.shape, H),
+    }
+
+
+def _valid_homography(H):
+    m = np.asarray(H, dtype=np.float64)
+    if m.shape != (3, 3) or not np.isfinite(m).all():
+        return False
+    det = float(np.linalg.det(m))
+    if abs(det) < 1e-4 or abs(det) > 1e4:
+        return False
+    if np.linalg.cond(m) > 1e5:
+        return False
+    return True
+
+
+def estimate_homography_from_pixels(ref, src, *, min_inliers=10):
+    """Estimate 3x3 homography directly from pixels."""
+    a_norm, b_norm = _prepare_reg_pair(ref, src)
+    if a_norm is None:
+        return None
+    pts_ref, pts_src = _match_features(a_norm, b_norm)
+    if pts_ref is None:
+        return None
+    H, inliers = cv2.findHomography(pts_src, pts_ref, cv2.RANSAC, 3.0)
+    if H is None or inliers is None or int(inliers.sum()) < min_inliers:
+        return None
+    if not _valid_homography(H):
+        return None
+    cc = float(inliers.sum()) / max(len(pts_ref), 1)
+    return {
+        "model": "homography",
+        "matrix": H.astype(np.float64),
+        "inliers": int(inliers.sum()),
+        "confidence": float(np.clip(cc, 0.0, 1.0)),
+        "overlap_fraction": _overlap_fraction(a_norm.shape, H.astype(np.float64)),
+    }
+
+
+def estimate_registration_auto(ref, src, *, model_hint=None):
+    """End-to-end pixel-based registration with optional model hint."""
+    if model_hint == "translation":
+        return estimate_translation_from_pixels(ref, src)
+    if model_hint == "similarity":
+        return estimate_similarity_from_pixels(ref, src)
+    if model_hint == "affine":
+        return estimate_affine_from_pixels(ref, src)
+    if model_hint == "homography":
+        return estimate_homography_from_pixels(ref, src)
+    for fn in (
+        estimate_homography_from_pixels,
+        estimate_affine_from_pixels,
+        estimate_similarity_from_pixels,
+        estimate_translation_from_pixels,
+    ):
+        res = fn(ref, src)
+        if res is not None and res["confidence"] >= 0.25 and res["overlap_fraction"] >= 0.35:
+            return res
+    return None
+
+
+def estimate_local_displacement_and_masks(
+    ref,
+    src,
+    *,
+    fb_thresh_px=1.2,
+    motion_thresh_px=1.5,
+    weight_sigma_px=1.0,
+):
+    """Estimate dense local displacement, forward-backward occlusion, and motion/parallax masks from pixels."""
+    a_norm, b_norm = _prepare_reg_pair(ref, src)
+    if a_norm is None:
+        return None
+    u8_a = _to_u8(a_norm)
+    u8_b = _to_u8(b_norm)
+    flow_fwd = cv2.calcOpticalFlowFarneback(
+        u8_a, u8_b, None, pyr_scale=0.5, levels=3, winsize=15, iterations=3, poly_n=5, poly_sigma=1.2, flags=0
+    )
+    flow_bwd = cv2.calcOpticalFlowFarneback(
+        u8_b, u8_a, None, pyr_scale=0.5, levels=3, winsize=15, iterations=3, poly_n=5, poly_sigma=1.2, flags=0
+    )
+    fb_err = np.hypot(flow_fwd[..., 0] + flow_bwd[..., 0], flow_fwd[..., 1] + flow_bwd[..., 1])
+    occlusion_mask = fb_err > fb_thresh_px
+
+    # Robust global background displacement (median of non-occluded flow)
+    valid_bg = ~occlusion_mask
+    if int(valid_bg.sum()) < 16:
+        med_dx, med_dy = 0.0, 0.0
+    else:
+        med_dx = float(np.median(flow_fwd[..., 0][valid_bg]))
+        med_dy = float(np.median(flow_fwd[..., 1][valid_bg]))
+
+    local_dev = np.hypot(flow_fwd[..., 0] - med_dx, flow_fwd[..., 1] - med_dy)
+    motion_parallax_mask = (local_dev > motion_thresh_px) | occlusion_mask
+
+    confidence_weights = np.exp(-0.5 * (local_dev / max(weight_sigma_px, 1e-6)) ** 2)
+    confidence_weights[motion_parallax_mask] = 0.0
+
+    return {
+        "flow_fwd_xy": flow_fwd,
+        "fb_error_px": fb_err,
+        "global_shift_xy": (med_dx, med_dy),
+        "local_deviation_px": local_dev,
+        "occlusion_mask": occlusion_mask,
+        "motion_parallax_mask": motion_parallax_mask,
+        "confidence_weights": confidence_weights.astype(np.float32),
+    }
+
+

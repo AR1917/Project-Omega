@@ -1,0 +1,9 @@
+# USB workflow continuation
+
+The offline coordinator in `camera_dev/omega_usb_offline.py` adds a simulated persistent session, readiness checks, bounded reconnect before a shutter, generated Live View samples, validated simulated exposure settings, motion-adaptive burst length, and a verified handoff to the existing RAW importer. The original capture engine still stages each payload and journals every shutter intent. The simulated controls and preview stream do not establish Sony native API support.
+
+The handoff requires a completed capture manifest, at least two distinct ARW paths, a rawpy decode record for each frame, and matching byte count and SHA-256. It then calls the existing `computational.verified_arw.import_raw` without changing source files. `process_verified_stack` loads the imported mosaics through the existing verified manifest loader and invokes the established RAW stacking pipeline. A simulated `.sim` frame cannot enter the RAW stack. Existing photographs may be used to test the handoff by building a local manifest from independently verified files.
+
+The offline tests cover pre-shutter disconnect, transfer interruption with same-object retry, unresolved shutter stop, simulated movement, continuous preview sequence, control bounds, adaptive burst choice, and changed-file rejection. No native preview, native camera control, driver watchdog, cross-process USB lock, or physical reconnection has been verified. The 6000×4000 Sony geometry and ten-second cadence remain the capture engine's conservative limits.
+
+An offline handoff used user-provided DSC00626.ARW and DSC00627.ARW and produced two imported mosaics plus an input manifest. SHA-256 hashes of both original ARWs matched before and after. This proves import provenance and preservation. Their different apertures make them unsuitable for a matched burst image-quality claim.

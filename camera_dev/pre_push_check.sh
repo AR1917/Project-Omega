@@ -12,6 +12,8 @@ echo "==> Python pytest ($PYTHON)"
 "$PYTHON" -m pytest -q
 echo "==> Java host contract tests"
 sh test.sh
+echo "==> Persistent journal regression"
+sh camera_dev/round5_tests/run.sh
 echo "==> Strict monotonic non-regression gate"
 "$PYTHON" camera_dev/regression_gate.py
 echo "==> Requirements traceability CSV integrity"

@@ -1,0 +1,7 @@
+{
+  "seed": 707,
+  "physical_verified": false,
+  "obs_psnr_db": 33.40267471173106,
+  "reconstructed_psnr_db": 34.43598865719546,
+  "overshoot_max": 0.06913011768795863
+}

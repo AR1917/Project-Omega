@@ -1,0 +1,26 @@
+{
+  "seed": 401,
+  "physical_verified": false,
+  "similarity": {
+    "scale": 1.02,
+    "angle_deg": 3.5000000000000004,
+    "bounds_ok": true
+  },
+  "tiled_registration": {
+    "grid_shape": [
+      3,
+      4
+    ],
+    "clean_safe_fraction": 1.0,
+    "parallax_center_flagged": true,
+    "parallax_center_excluded": true
+  },
+  "model_selection": {
+    "selected": "similarity",
+    "identity_homography_ok": true
+  },
+  "sampling_diversity": {
+    "qualified_mode": "48mp_candidate",
+    "aliasing_risk": 0.75
+  }
+}

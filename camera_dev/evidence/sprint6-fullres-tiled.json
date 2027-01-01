@@ -1,0 +1,36 @@
+{
+  "physical_verified": false,
+  "input_shape": [
+    4000,
+    6000
+  ],
+  "modes": {
+    "24mp_1x": {
+      "shape": [
+        4000,
+        6000
+      ],
+      "runtime_s": 1.9756,
+      "peak_rss_mb": 579.35,
+      "seam_max_diff": 0.747089
+    },
+    "48mp_1.5x": {
+      "shape": [
+        6000,
+        9000
+      ],
+      "runtime_s": 5.9104,
+      "peak_rss_mb": 1053.58,
+      "seam_max_diff": 0.373544
+    },
+    "96mp_2x": {
+      "shape": [
+        8000,
+        12000
+      ],
+      "runtime_s": 6.364,
+      "peak_rss_mb": 1701.49,
+      "seam_max_diff": 0.367551
+    }
+  }
+}
