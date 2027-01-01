@@ -177,46 +177,177 @@ public final class AlphaRcTiledStacker {
     }
 
     /** Task 3: Coarse-to-fine even-pixel (Bayer-preserving) shift + confidence [0..1]. */
+
+    private static void checkCancelled() {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new java.util.concurrent.CancellationException(
+                    "RAW processing cancelled");
+        }
+    }
+
+    private static double correlation(
+            int[] ref, int[] src,
+            int pw, int ph, int sw,
+            int margin, int dy, int dx,
+            int stride) {
+
+        double ar = 0.0, as = 0.0;
+        double rr = 0.0, ss = 0.0, rs = 0.0;
+        int n = 0;
+
+        for (int y = 0; y < ph; y += stride) {
+            int r = y * pw;
+            int q = (y + margin + dy) * sw + margin + dx;
+
+            for (int x = 0; x < pw; x += stride) {
+                double a = ref[r + x];
+                double b = src[q + x];
+
+                ar += a;
+                as += b;
+                rr += a * a;
+                ss += b * b;
+                rs += a * b;
+                n++;
+            }
+        }
+
+        if (n < 16) return -1.0;
+
+        double vr = rr - ar * ar / n;
+        double vs = ss - as * as / n;
+
+        if (vr < n * 16.0 || vs < n * 16.0) {
+            return -1.0;
+        }
+
+        double c = (rs - ar * as / n)
+                / Math.sqrt(vr * vs);
+
+        return Math.max(-1.0, Math.min(1.0, c));
+    }
+
     public static double[] estimateMultiscaleEvenShift(
-            TileReader reader, int width, int height, int frameIdx, int maxEvenShift) {
-        int patchW = Math.min(128, width - 2 * maxEvenShift) & ~1;
-        int patchH = Math.min(128, height - 2 * maxEvenShift) & ~1;
-        if (patchW < 16 || patchH < 16) {
+            TileReader reader, int width, int height,
+            int frameIdx, int maxEvenShift) {
+
+        if (reader == null || frameIdx < 1
+                || maxEvenShift < 0 || maxEvenShift > 64
+                || (maxEvenShift & 1) != 0) {
+            throw new IllegalArgumentException(
+                    "Invalid registration parameters");
+        }
+
+        int pw = Math.min(128, width - 2 * maxEvenShift) & ~1;
+        int ph = Math.min(128, height - 2 * maxEvenShift) & ~1;
+
+        if (pw < 16 || ph < 16) {
             return new double[]{0.0, 0.0, 0.0};
         }
-        int cx = ((width - patchW) / 2) & ~1;
-        int cy = ((height - patchH) / 2) & ~1;
-        int[] refPatch = new int[patchW * patchH];
-        int[] srcPatch = new int[(patchW + 2 * maxEvenShift) * (patchH + 2 * maxEvenShift)];
-        reader.readTile(0, cx, cy, patchW, patchH, refPatch);
-        int sw = patchW + 2 * maxEvenShift;
-        reader.readTile(frameIdx, cx - maxEvenShift, cy - maxEvenShift, sw, patchH + 2 * maxEvenShift, srcPatch);
 
-        long bestSad = Long.MAX_VALUE;
-        long refEnergy = 0L;
-        for (int i = 0; i < refPatch.length; i += 2) {
-            refEnergy += Math.abs(refPatch[i] - refPatch[0]);
-        }
-        int bestDy = 0, bestDx = 0;
-        for (int dy = -maxEvenShift; dy <= maxEvenShift; dy += 2) {
-            for (int dx = -maxEvenShift; dx <= maxEvenShift; dx += 2) {
-                long sad = 0L;
-                for (int y = 0; y < patchH; y += 2) {
-                    int rRow = y * patchW;
-                    int sRow = (y + maxEvenShift + dy) * sw + (maxEvenShift + dx);
-                    for (int x = 0; x < patchW; x += 2) {
-                        sad += Math.abs(refPatch[rRow + x] - srcPatch[sRow + x]);
-                    }
-                }
-                if (sad < bestSad) {
-                    bestSad = sad;
-                    bestDy = dy;
-                    bestDx = dx;
+        int cx = ((width - pw) / 2) & ~1;
+        int cy = ((height - ph) / 2) & ~1;
+
+        int sw = pw + 2 * maxEvenShift;
+        int sh = ph + 2 * maxEvenShift;
+
+        int[] ref = new int[pw * ph];
+        int[] src = new int[sw * sh];
+
+        checkCancelled();
+
+        reader.readTile(0, cx, cy, pw, ph, ref);
+        reader.readTile(frameIdx,
+                cx - maxEvenShift,
+                cy - maxEvenShift,
+                sw, sh, src);
+
+        int bestY = 0, bestX = 0;
+        double best = -2.0;
+
+        // Coarse sampling, retaining even Bayer displacement.
+        for (int dy = -maxEvenShift;
+                dy <= maxEvenShift; dy += 2) {
+
+            checkCancelled();
+
+            for (int dx = -maxEvenShift;
+                    dx <= maxEvenShift; dx += 2) {
+
+                double score = correlation(
+                        ref, src, pw, ph, sw,
+                        maxEvenShift, dy, dx, 4);
+
+                if (score > best) {
+                    best = score;
+                    bestY = dy;
+                    bestX = dx;
                 }
             }
         }
-        double conf = refEnergy > 0L ? Math.max(0.0, 1.0 - (double) bestSad / (double) (refEnergy + 1L)) : 0.0;
-        return new double[]{bestDy, bestDx, conf};
+
+        // Refine the strongest coarse candidate.
+        int coarseY = bestY;
+        int coarseX = bestX;
+        best = -2.0;
+
+        for (int dy = Math.max(-maxEvenShift, coarseY - 4);
+                dy <= Math.min(maxEvenShift, coarseY + 4);
+                dy += 2) {
+
+            checkCancelled();
+
+            for (int dx = Math.max(-maxEvenShift, coarseX - 4);
+                    dx <= Math.min(maxEvenShift, coarseX + 4);
+                    dx += 2) {
+
+                double score = correlation(
+                        ref, src, pw, ph, sw,
+                        maxEvenShift, dy, dx, 2);
+
+                if (score > best) {
+                    best = score;
+                    bestY = dy;
+                    bestX = dx;
+                }
+            }
+        }
+
+        if (best < 0.65) {
+            return new double[]{0.0, 0.0, 0.0};
+        }
+
+        // Detect competing distant registration peaks.
+        double alternative = -1.0;
+
+        for (int dy = -maxEvenShift;
+                dy <= maxEvenShift; dy += 2) {
+
+            checkCancelled();
+
+            for (int dx = -maxEvenShift;
+                    dx <= maxEvenShift; dx += 2) {
+
+                if (Math.abs(dy - bestY) <= 2
+                        && Math.abs(dx - bestX) <= 2) {
+                    continue;
+                }
+
+                alternative = Math.max(
+                        alternative,
+                        correlation(ref, src, pw, ph, sw,
+                                maxEvenShift, dy, dx, 2));
+            }
+        }
+
+        if (alternative >= best - 0.015) {
+            return new double[]{0.0, 0.0, 0.0};
+        }
+
+        double confidence = Math.max(
+                0.0, Math.min(1.0, best));
+
+        return new double[]{bestY, bestX, confidence};
     }
 
     /** Task 2+3: Bounded-memory streaming alignment and Bayer-aware fusion (no full-frame arrays). */
@@ -271,7 +402,7 @@ public final class AlphaRcTiledStacker {
             accepted[0] = true;
             for (int fi = 1; fi < frameCount; fi++) {
                 double[] est = estimateMultiscaleEvenShift(reader, width, height, fi, maxEvenShift);
-                if (est[2] >= minConfidence) {
+                if (est[2] > 0.0 && est[2] >= minConfidence) {
                     dy[fi] = (int) est[0];
                     dx[fi] = (int) est[1];
                     accepted[fi] = true;
@@ -284,6 +415,7 @@ public final class AlphaRcTiledStacker {
             int[] outTile = new int[tileW * tileH];
 
             for (int y0 = 0; y0 < height; y0 += tileH) {
+                checkCancelled();
                 int th = Math.min(tileH, height - y0);
                 for (int x0 = 0; x0 < width; x0 += tileW) {
                     int tw = Math.min(tileW, width - x0);
@@ -314,6 +446,7 @@ public final class AlphaRcTiledStacker {
                         int rVal = refTile[i];
                         outTile[i] = (rVal >= whiteLevel) ? rVal : (int) ((sumBuf[i] + (cntBuf[i] / 2)) / cntBuf[i]);
                     }
+                    checkCancelled();
                     writer.writeTile(x0, y0, tw, th, outTile);
                 }
             }
