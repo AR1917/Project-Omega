@@ -974,6 +974,10 @@ public class CameraSession {
     }
 
     public void driveFocus(final int steps, final boolean far, final ShiftResult result) {
+        if (OMEGA_PREVIEW_ONLY) {
+            if (result != null) result.done(null);
+            return;
+        }
         final int[] left = {steps};
         final int before = focusPos;
         final Runnable[] step = new Runnable[1];
@@ -1482,6 +1486,11 @@ public class CameraSession {
         if (timer > 0) {
             // The camera counts down itself (lamp and beeps) and reports the exposure via onShutter
             burstCapture = false;
+            if (!authorizeRcShutter("native_self_timer")) {
+                capturing = false;
+                selfTimerEnd = 0;
+                return;
+            }
             try {
                 shutterGate.arm();
                 cameraEx.startSelfTimerShutter();

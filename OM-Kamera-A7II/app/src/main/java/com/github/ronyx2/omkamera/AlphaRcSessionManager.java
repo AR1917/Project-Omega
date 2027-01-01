@@ -37,6 +37,7 @@ public final class AlphaRcSessionManager {
     private final java.util.Set<Integer> heldKeys =
             new java.util.HashSet<Integer>();
     private boolean captureUncertain = false;
+    private AlphaRcCaptureJournal persistentJournal;
     private int shutterCount = 0;
     private long nextTxId = 1L;
     private long activeTxId = -1L;
@@ -53,6 +54,21 @@ public final class AlphaRcSessionManager {
             throw new IllegalArgumentException("workspaceBudgetBytes must be positive");
         }
         this.workspaceBudgetBytes = workspaceBudgetBytes;
+    }
+
+    public synchronized void attachJournal(
+            AlphaRcCaptureJournal journal) {
+        if (journal == null || persistentJournal != null
+                || activeTxId != -1L || shutterCount != 0) {
+            throw new IllegalStateException("Invalid journal attachment");
+        }
+
+        persistentJournal = journal;
+
+        if (journal.hasUnresolvedCapture()) {
+            captureUncertain = true;
+            journalState = JournalState.UNCERTAIN;
+        }
     }
 
     /** Sprint 1: Startup displays live preview without changing settings, focusing, or firing shutter. */
@@ -87,8 +103,7 @@ public final class AlphaRcSessionManager {
                 if (uiState != UiState.PREVIEW) {
                     uiState = UiState.PREVIEW;
                 } else {
-                    uiState = UiState.EXIT;
-                    previewActive = false;
+                    closeSafely();
                 }
             } else if (keyCode == KEY_SHUTTER_HALF && previewActive && uiState == UiState.PREVIEW) {
                 focusLocked = true;
@@ -124,6 +139,21 @@ public final class AlphaRcSessionManager {
             return -1L;
         }
         long txId = nextTxId++;
+
+        if (persistentJournal != null) {
+            try {
+                if (!persistentJournal.begin(txId)) {
+                    captureUncertain = true;
+                    journalState = JournalState.UNCERTAIN;
+                    return -1L;
+                }
+            } catch (Exception e) {
+                captureUncertain = true;
+                journalState = JournalState.UNCERTAIN;
+                return -1L;
+            }
+        }
+
         activeTxId = txId;
         journalState = JournalState.SHUTTER_REQUESTED;
         shutterCount++;
