@@ -249,6 +249,43 @@ public final class AlphaRcComputationalModes {
     public static double[] estimateFractionalShift(
             AlphaRcTiledStacker.TileReader reader, int width, int height, int frameIdx, int maxEvenShift) {
         double[] base = AlphaRcTiledStacker.estimateMultiscaleEvenShift(reader, width, height, frameIdx, maxEvenShift);
-        return new double[]{base[0], base[1], base[2]};
+        int dy0 = (int) base[0];
+        int dx0 = (int) base[1];
+        double conf = base[2];
+        int patchW = Math.min(64, width - 2 * maxEvenShift - 4) & ~1;
+        int patchH = Math.min(64, height - 2 * maxEvenShift - 4) & ~1;
+        if (patchW < 16 || patchH < 16) {
+            return new double[]{dy0, dx0, conf};
+        }
+        int cx = ((width - patchW) / 2) & ~1;
+        int cy = ((height - patchH) / 2) & ~1;
+        int[] ref = new int[patchW * patchH];
+        int[] src = new int[patchW * patchH];
+        reader.readTile(0, cx, cy, patchW, patchH, ref);
+
+        double sYm = sadAt(reader, frameIdx, cx + dx0, cy + dy0 - 2, patchW, patchH, ref, src);
+        double sY0 = sadAt(reader, frameIdx, cx + dx0, cy + dy0, patchW, patchH, ref, src);
+        double sYp = sadAt(reader, frameIdx, cx + dx0, cy + dy0 + 2, patchW, patchH, ref, src);
+        double sXm = sadAt(reader, frameIdx, cx + dx0 - 2, cy + dy0, patchW, patchH, ref, src);
+        double sXp = sadAt(reader, frameIdx, cx + dx0 + 2, cy + dy0, patchW, patchH, ref, src);
+
+        double denomY = sYm - 2.0 * sY0 + sYp;
+        double denomX = sXm - 2.0 * sY0 + sXp;
+        double offY = (denomY > 1e-6) ? Math.max(-1.0, Math.min(1.0, (sYm - sYp) / denomY)) : 0.0;
+        double offX = (denomX > 1e-6) ? Math.max(-1.0, Math.min(1.0, (sXm - sXp) / denomX)) : 0.0;
+        return new double[]{dy0 + offY, dx0 + offX, conf};
+    }
+
+    private static double sadAt(
+            AlphaRcTiledStacker.TileReader reader, int frameIdx, int x0, int y0, int w, int h, int[] ref, int[] src) {
+        reader.readTile(frameIdx, x0, y0, w, h, src);
+        long sad = 0L;
+        for (int y = 0; y < h; y += 2) {
+            int row = y * w;
+            for (int x = 0; x < w; x += 2) {
+                sad += Math.abs(ref[row + x] - src[row + x]);
+            }
+        }
+        return (double) sad;
     }
 }
